@@ -1,0 +1,83 @@
+.page {
+  padding: 1rem 1.25rem;
+
+  h1 {
+    font-size: 1.4rem;
+    margin-bottom: 0.2rem;
+  }
+}
+
+.sous-titre {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+}
+
+.vide {
+  color: var(--text-muted);
+}
+
+.carte-globale {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+  margin-bottom: 1.25rem;
+  max-width: 24rem;
+
+  h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1rem;
+  }
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.carte {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+  }
+}
+
+.indicateur {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+
+  .libelle {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .valeur {
+    font-size: 0.8rem;
+    color: var(--text-color);
+  }
+}
+
+.barre {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.remplissage {
+  height: 100%;
+  background: var(--accent-color);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}

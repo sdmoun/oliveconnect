@@ -1,0 +1,67 @@
+export type RoleUtilisateur =
+  | 'AGRICULTEUR'
+  | 'RESPONSABLE_COLLECTE'
+  | 'CHEF_EQUIPE'
+  | 'RESPONSABLE_LOGISTIQUE'
+  | 'RESPONSABLE_PRESSOIR'
+  | 'ADMINISTRATEUR';
+
+export type StatutVerger =
+  | 'EN_ATTENTE'
+  | 'MATURITE_OPTIMALE'
+  | 'EN_COURS_RECOLTE'
+  | 'RECOLTE'
+  | 'PROBLEME_SIGNALE';
+
+export type TypeAlerte = 'MATURITE_OPTIMALE' | 'PLUIE' | 'RAVAGEUR' | 'AUTRE';
+
+export type StatutAlerte = 'NOUVELLE' | 'EN_COURS_TRAITEMENT' | 'TRAITEE' | 'IGNOREE';
+
+export type TypeRecolte = 'PLANIFIEE' | 'URGENTE';
+
+export type StatutRecolte =
+  | 'DEMANDEE'
+  | 'VALIDEE'
+  | 'PLANIFIEE'
+  | 'EN_COURS'
+  | 'TERMINEE'
+  | 'ANNULEE';
+
+export type StatutTournee = 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
+
+export type TypeRessource = 'OUVRIER' | 'TRACTEUR' | 'BENNE' | 'MATERIEL';
+
+export type StatutRessource = 'DISPONIBLE' | 'AFFECTE' | 'MAINTENANCE' | 'INDISPONIBLE';
+
+export type QualiteOlive = 'EXTRA' | 'COURANTE' | 'LAMPANTE';
+
+export const LABELS_STATUT_VERGER: Record<StatutVerger, string> = {
+  EN_ATTENTE: 'En attente',
+  MATURITE_OPTIMALE: 'Maturité optimale',
+  EN_COURS_RECOLTE: 'En cours de récolte',
+  RECOLTE: 'Récolté',
+  PROBLEME_SIGNALE: 'Problème signalé',
+};
+
+export const LABELS_STATUT_ALERTE: Record<StatutAlerte, string> = {
+  NOUVELLE: 'Nouvelle',
+  EN_COURS_TRAITEMENT: 'En cours de traitement',
+  TRAITEE: 'Traitée',
+  IGNOREE: 'Ignorée',
+};
+
+export const LABELS_STATUT_RECOLTE: Record<StatutRecolte, string> = {
+  DEMANDEE: 'Demandée',
+  VALIDEE: 'Validée',
+  PLANIFIEE: 'Planifiée',
+  EN_COURS: 'En cours',
+  TERMINEE: 'Terminée',
+  ANNULEE: 'Annulée',
+};
+
+export const LABELS_STATUT_TOURNEE: Record<StatutTournee, string> = {
+  PLANIFIEE: 'Planifiée',
+  EN_COURS: 'En cours',
+  TERMINEE: 'Terminée',
+  ANNULEE: 'Annulée',
+};

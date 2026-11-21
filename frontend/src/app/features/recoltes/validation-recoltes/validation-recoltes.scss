@@ -1,0 +1,51 @@
+.page {
+  padding: 1rem 1.25rem;
+
+  h1 {
+    font-size: 1.4rem;
+  }
+}
+
+.vide {
+  color: var(--text-muted);
+}
+
+.liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.carte {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+
+  p {
+    margin: 0.25rem 0;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  .type {
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .commentaire {
+    font-style: italic;
+  }
+
+  button {
+    margin-top: 0.6rem;
+    width: 100%;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    border: none;
+    background: var(--accent-color);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

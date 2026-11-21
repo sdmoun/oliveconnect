@@ -1,0 +1,22 @@
+<section class="page">
+  <header class="entete">
+    <h1>Mes vergers</h1>
+    <a routerLink="/vergers/nouveau" class="bouton">+ Nouveau verger</a>
+  </header>
+
+  @if (vergers().length === 0) {
+    <p class="vide">Aucun verger enregistré pour le moment.</p>
+  }
+
+  <div class="grille">
+    @for (verger of vergers(); track verger.id) {
+      <article class="carte">
+        <h2>{{ verger.nom }}</h2>
+        <p class="badge">{{ labelsStatut[verger.statut] }}</p>
+        <p>Superficie: {{ verger.superficie }} ha</p>
+        <p>Maturité: {{ (verger.niveauMaturite * 100) | number: '1.0-0' }}%</p>
+        <p>{{ verger.parcelles.length }} parcelle(s)</p>
+      </article>
+    }
+  </div>
+</section>

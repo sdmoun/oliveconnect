@@ -1,0 +1,16 @@
+[
+  {
+    "vergerId": "REMPLACER_PAR_UN_ID_DE_VERGER",
+    "date": "2026-11-20T06:00:00Z",
+    "temperature": 18.5,
+    "pluviometrieMm": 0.0,
+    "humidite": 55
+  },
+  {
+    "vergerId": "REMPLACER_PAR_UN_ID_DE_VERGER",
+    "date": "2026-11-20T12:00:00Z",
+    "temperature": 23.1,
+    "pluviometrieMm": 2.4,
+    "humidite": 48
+  }
+]

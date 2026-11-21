@@ -1,0 +1,27 @@
+<div class="notifications">
+  <button type="button" class="cloche" (click)="basculer()" [attr.aria-expanded]="ouvert()">
+    🔔
+    @if (nonLues() > 0) {
+      <span class="compteur">{{ nonLues() }}</span>
+    }
+  </button>
+
+  @if (ouvert()) {
+    <div class="panneau">
+      @if (notifications().length === 0) {
+        <p class="vide">Aucune notification.</p>
+      }
+      @for (notification of notifications(); track notification.id) {
+        <button
+          type="button"
+          class="item"
+          [class.non-lue]="!notification.lue"
+          (click)="marquerLue(notification)"
+        >
+          <span class="message">{{ notification.message }}</span>
+          <span class="date">{{ notification.dateEnvoi | date: 'short' }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>

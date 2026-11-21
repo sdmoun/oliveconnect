@@ -1,0 +1,14 @@
+de:
+  flapdoodle:
+    mongodb:
+      embedded:
+        version: 7.0.5
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost/oliveconnect-test
+
+oliveconnect:
+  import:
+    data-dir: ./build/non-existent-test-import-dir

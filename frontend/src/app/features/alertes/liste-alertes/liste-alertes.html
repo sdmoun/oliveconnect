@@ -1,0 +1,30 @@
+<section class="page">
+  <h1>Alertes terrain</h1>
+
+  @if (alertes().length === 0) {
+    <p class="vide">Aucune alerte pour le moment.</p>
+  }
+
+  <div class="liste">
+    @for (alerte of alertes(); track alerte.id) {
+      <article class="carte">
+        <div class="entete-carte">
+          <h2>{{ alerte.vergerNom }}</h2>
+          <span class="badge">{{ labelsStatut[alerte.statut] }}</span>
+        </div>
+        <p class="type">{{ alerte.type }}</p>
+        <p>{{ alerte.description }}</p>
+        <p class="date">{{ alerte.dateSignalement | date: 'short' }}</p>
+
+        @if (alerte.statut === 'NOUVELLE' || alerte.statut === 'EN_COURS_TRAITEMENT') {
+          <div class="actions">
+            <button type="button" (click)="traiter(alerte, 'TRAITEE')">Marquer traitée</button>
+            <button type="button" class="secondaire" (click)="traiter(alerte, 'IGNOREE')">
+              Ignorer
+            </button>
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>

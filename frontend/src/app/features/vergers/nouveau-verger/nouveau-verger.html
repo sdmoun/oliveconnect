@@ -1,0 +1,27 @@
+<section class="page">
+  <h1>Nouveau verger</h1>
+
+  <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
+    <label for="nom">Nom du verger</label>
+    <input id="nom" type="text" formControlName="nom" />
+
+    <label for="superficie">Superficie (hectares)</label>
+    <input id="superficie" type="number" step="0.1" formControlName="superficie" />
+
+    <button type="button" class="bouton-secondaire" (click)="localiserAutomatiquement()">
+      📍 Utiliser ma position actuelle
+    </button>
+
+    @if (positionAcquise()) {
+      <p class="info">Position enregistrée.</p>
+    }
+
+    @if (erreur()) {
+      <p class="erreur" role="alert">{{ erreur() }}</p>
+    }
+
+    <button type="submit" [disabled]="enCours()">
+      {{ enCours() ? 'Création...' : 'Créer le verger' }}
+    </button>
+  </form>
+</section>

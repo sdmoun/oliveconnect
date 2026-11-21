@@ -1,0 +1,66 @@
+<section class="page">
+  <h1>Réceptions au pressoir</h1>
+
+  <div class="selecteur-pressoir">
+    @for (pressoir of pressoirs(); track pressoir.id) {
+      <button
+        type="button"
+        [class.actif]="pressoirSelectionne() === pressoir.id"
+        (click)="selectionnerPressoir(pressoir.id)"
+      >
+        {{ pressoir.nom }} ({{ pressoir.capaciteDisponible }} / {{ pressoir.capaciteTotale }} kg)
+      </button>
+    }
+  </div>
+
+  @if (pressoirSelectionne()) {
+    <form class="formulaire" [formGroup]="form" (ngSubmit)="enregistrer()">
+      <label for="tourneeId">Identifiant de la tournée</label>
+      <input id="tourneeId" type="text" formControlName="tourneeId" />
+
+      <label for="benneRessourceId">Benne</label>
+      <select id="benneRessourceId" formControlName="benneRessourceId">
+        <option value="" disabled selected>Choisir une benne</option>
+        @for (benne of bennes(); track benne.id) {
+          <option [value]="benne.id">{{ benne.libelle }}</option>
+        }
+      </select>
+
+      <label for="poids">Poids (kg)</label>
+      <input id="poids" type="number" formControlName="poids" />
+
+      <label for="qualite">Qualité</label>
+      <select id="qualite" formControlName="qualite">
+        @for (qualite of qualites; track qualite) {
+          <option [value]="qualite">{{ qualite }}</option>
+        }
+      </select>
+
+      @if (erreur()) {
+        <p class="erreur" role="alert">{{ erreur() }}</p>
+      }
+
+      <button type="submit">Enregistrer la réception</button>
+    </form>
+
+    <h2>Historique</h2>
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Poids</th>
+          <th>Qualité</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (reception of receptions(); track reception.id) {
+          <tr>
+            <td>{{ reception.dateReception | date: 'short' }}</td>
+            <td>{{ reception.poids }} kg</td>
+            <td>{{ reception.qualite }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

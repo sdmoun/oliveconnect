@@ -1,0 +1,14 @@
+[
+  {
+    "vergerId": "REMPLACER_PAR_UN_ID_DE_VERGER",
+    "date": "2026-11-20T06:00:00Z",
+    "niveauMaturiteMesure": 0.72,
+    "capteurId": "CAPT-001"
+  },
+  {
+    "vergerId": "REMPLACER_PAR_UN_ID_DE_VERGER",
+    "date": "2026-11-20T18:00:00Z",
+    "niveauMaturiteMesure": 0.81,
+    "capteurId": "CAPT-001"
+  }
+]

@@ -1,0 +1,62 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
+
+@Component({
+  imports: [ReactiveFormsModule, RouterLink],
+  selector: 'app-inscription',
+  styleUrl: './inscription.scss',
+  templateUrl: './inscription.html',
+})
+export class Inscription {
+  private readonly fb = inject(FormBuilder);
+
+  readonly erreur = signal<string | null>(null);
+  readonly enCours = signal(false);
+
+  readonly form = this.fb.group({
+    nom: ['', Validators.required],
+    prenom: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    motDePasse: ['', [Validators.required, Validators.minLength(8)]],
+    telephone: [''],
+    cin: [''],
+    adresse: [''],
+  });
+
+  constructor(
+    private readonly authService: AuthService,
+    private readonly router: Router,
+  ) {}
+
+  soumettre(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.erreur.set(null);
+    this.enCours.set(true);
+    const valeurs = this.form.getRawValue();
+    this.authService
+      .inscription({
+        nom: valeurs.nom!,
+        prenom: valeurs.prenom!,
+        email: valeurs.email!,
+        motDePasse: valeurs.motDePasse!,
+        telephone: valeurs.telephone ?? undefined,
+        cin: valeurs.cin ?? undefined,
+        adresse: valeurs.adresse ?? undefined,
+      })
+      .subscribe({
+        next: () => {
+          this.enCours.set(false);
+          this.router.navigate(['/accueil']);
+        },
+        error: (err) => {
+          this.enCours.set(false);
+          this.erreur.set(err?.error?.message ?? 'Impossible de créer le compte.');
+        },
+      });
+  }
+}

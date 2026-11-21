@@ -1,0 +1,14 @@
+.page-carte {
+  padding: 1rem;
+
+  h1 {
+    font-size: 1.4rem;
+  }
+}
+
+.carte-leaflet {
+  height: 70vh;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-color);
+}

@@ -1,0 +1,262 @@
+# Schéma NoSQL (MongoDB) — OliveConnect
+
+SGBD retenu : **MongoDB** (via Spring Data MongoDB). Justifié en détail dans
+[04-api-persistance.md](04-api-persistance.md).
+
+Convention : les identifiants référencés sont des `ObjectId` Mongo stockés
+sous forme de `DBRef`-like manuel (`xxxId: ObjectId`) plutôt que des `DBRef`
+natifs, pour rester compatibles avec les projections légères et les index.
+
+## 1. Vue d'ensemble des collections
+
+| # | Collection | Nature | Volume / croissance |
+|---|-----------|--------|----------------------|
+| 1 | `utilisateurs` | référentiel | centaines, croissance lente |
+| 2 | `varietesOlive` | référentiel | dizaine, statique |
+| 3 | `vergers` | métier | centaines, stable |
+| 4 | `alertes` | métier, forte écriture | pic en saison |
+| 5 | `recoltes` | métier | centaines/saison |
+| 6 | `tournees` | métier | dizaines/jour en saison |
+| 7 | `ressources` | métier | centaines, stable |
+| 8 | `pressoirs` | référentiel | quelques unités |
+| 9 | `receptionsPressoir` | métier, forte écriture | plusieurs/tournée |
+| 10 | `notifications` | métier, volatile | forte écriture, TTL |
+| 11 | `donneesMeteo` | **time series** | très forte écriture |
+| 12 | `donneesCapteurMaturite` | **time series** | très forte écriture |
+| 13 | `statistiquesAgregees` | vue matérialisée | recalculée, petite |
+
+## 2. Détail par collection
+
+### 2.1 `utilisateurs`
+Toutes les classes filles de `Utilisateur` sont fusionnées dans **une seule
+collection** avec un champ discriminant `role`, et un sous-document
+`profil` propre à chaque rôle (ex. `cin`/`adresse` pour un agriculteur).
+
+```json
+{
+  "_id": ObjectId,
+  "nom": "...", "prenom": "...", "email": "...",
+  "motDePasseHash": "...", "telephone": "...",
+  "role": "AGRICULTEUR",
+  "actif": true,
+  "dateCreation": ISODate,
+  "profil": { "cin": "...", "adresse": "..." }
+}
+```
+- **Index** : `{email: 1}` unique (authentification) ; `{role: 1}`.
+- Raison d'une collection unique : l'authentification/connexion interroge
+  « un utilisateur par email » indépendamment du rôle ; séparer en
+  collections par rôle obligerait soit un scatter-gather au login, soit une
+  collection de redirection — complexité non justifiée vu le volume
+  (quelques centaines de comptes).
+
+### 2.2 `varietesOlive`
+Référentiel simple, chargé par le flux externe (III.2). Pas de référence
+circulaire : les vergers/parcelles copient un **instantané dénormalisé**
+`{ varieteId, nom }` plutôt qu'une jointure à chaque lecture.
+- **Index** : aucun index spécifique nécessaire (collection minuscule).
+
+### 2.3 `vergers`
+```json
+{
+  "_id": ObjectId,
+  "nom": "...",
+  "agriculteurId": ObjectId,
+  "localisation": { "type": "Point", "coordinates": [lon, lat] },
+  "superficie": 3.5,
+  "statut": "MATURITE_OPTIMALE",
+  "niveauMaturite": 0.82,
+  "parcelles": [
+    { "_id": ObjectId, "nom": "P1", "superficie": 1.2,
+      "nombreArbres": 140, "niveauMaturite": 0.8,
+      "variete": { "varieteId": ObjectId, "nom": "Chemlali" } }
+  ],
+  "dateCreation": ISODate
+}
+```
+- `parcelles` est **embarqué** : toujours lu/affiché avec son verger,
+  cardinalité bornée (quelques parcelles par verger), pas besoin de
+  pagination ni d'index propre.
+- **Index** : `{localisation: "2dsphere"}` (carte interactive, recherche de
+  proximité) ; `{agriculteurId: 1}` ; `{statut: 1}`.
+- Répond à l'exigence de performance (carte < 10 s) : une requête géospatiale
+  indexée sur une collection de quelques centaines de documents est
+  immédiate.
+
+### 2.4 `alertes`
+```json
+{
+  "_id": ObjectId,
+  "vergerId": ObjectId,
+  "vergerSnapshot": { "nom": "...", "localisation": {...} },
+  "agriculteurId": ObjectId,
+  "type": "RAVAGEUR",
+  "description": "...",
+  "geolocalisation": { "type": "Point", "coordinates": [lon, lat] },
+  "statut": "NOUVELLE",
+  "dateSignalement": ISODate,
+  "traitePar": ObjectId,
+  "dateTraitement": ISODate
+}
+```
+- **Référencée** (pas embarquée dans `vergers`) : les alertes ont un cycle de
+  vie et un volume d'écriture propres (pic en saison), indépendants du
+  document verger qui ne doit pas grossir/être réécrit à chaque alerte.
+- `vergerSnapshot` dénormalise nom + localisation pour afficher la carte des
+  alertes sans jointure.
+- **Index** : `{statut: 1, dateSignalement: -1}` (file de traitement) ;
+  `{geolocalisation: "2dsphere"}` ; `{vergerId: 1}`.
+
+### 2.5 `recoltes`
+```json
+{
+  "_id": ObjectId,
+  "vergerId": ObjectId,
+  "agriculteurId": ObjectId,
+  "type": "URGENTE",
+  "statut": "VALIDEE",
+  "dateSouhaitee": ISODate,
+  "quantiteEstimee": 1200,
+  "quantiteRecoltee": null,
+  "tourneeId": null,
+  "commentaire": "...",
+  "dateCreation": ISODate,
+  "dateModification": ISODate
+}
+```
+- Référencée depuis `tournees` (voir 2.6), pas l'inverse : l'agriculteur doit
+  pouvoir consulter/modifier/annuler sa demande indépendamment de l'état de
+  planification (section du sujet : « avant le démarrage de la tournée »).
+- **Index** : `{agriculteurId: 1, statut: 1}` ; `{statut: 1, dateSouhaitee: 1}`
+  (file de planification du responsable de collecte).
+
+### 2.6 `tournees`
+```json
+{
+  "_id": ObjectId,
+  "dateTournee": ISODate,
+  "responsableCollecteId": ObjectId,
+  "chefEquipeId": ObjectId,
+  "statut": "EN_COURS",
+  "recolteIds": [ObjectId, ObjectId],
+  "ressourcesAffectees": [
+    { "ressourceId": ObjectId, "type": "TRACTEUR",
+      "creneauDebut": ISODate, "creneauFin": ISODate }
+  ],
+  "avancement": 0.6,
+  "quantiteTotaleRecoltee": 3400,
+  "dateDebut": ISODate,
+  "dateFin": null
+}
+```
+- `ressourcesAffectees` **embarqué** : liste bornée (quelques ressources par
+  tournée), toujours lue avec la tournée, mise à jour atomique en un seul
+  `updateOne`.
+- `recolteIds` : **référence** (array d'ObjectId) — la tournée est le point
+  d'entrée naturel pour « qu'est-ce qui est prévu aujourd'hui », mais la
+  donnée de référence reste `recoltes` pour éviter la duplication de son
+  cycle de vie propre.
+- **Index** : `{dateTournee: 1, statut: 1}` ; `{chefEquipeId: 1}`.
+
+### 2.7 `ressources`
+```json
+{
+  "_id": ObjectId,
+  "type": "TRACTEUR",
+  "libelle": "Tracteur 3",
+  "statut": "DISPONIBLE",
+  "responsableLogistiqueId": ObjectId,
+  "attributsSpecifiques": { "immatriculation": "..." },
+  "disponibilites": [
+    { "debut": ISODate, "fin": ISODate, "statut": "RESERVE" }
+  ]
+}
+```
+- Une seule collection avec discriminant `type` (même logique que
+  `utilisateurs`) : le calendrier logistique interroge « toutes les
+  ressources disponibles à telle date », tous types confondus.
+- `disponibilites` embarqué : petite liste bornée par ressource.
+- **Index** : `{type: 1, statut: 1}`.
+
+### 2.8 `pressoirs`
+Référentiel minuscule (quelques unités). `capaciteDisponible` est un champ
+mis à jour fréquemment par incrément atomique (`$inc`) plutôt que recalculé,
+pour éviter les lectures-avant-écriture concurrentes.
+- **Index** : aucun nécessaire au-delà de `_id`.
+
+### 2.9 `receptionsPressoir`
+```json
+{
+  "_id": ObjectId,
+  "tourneeId": ObjectId,
+  "pressoirId": ObjectId,
+  "benneRessourceId": ObjectId,
+  "poids": 850.5,
+  "qualite": "EXTRA",
+  "dateReception": ISODate,
+  "responsablePressoirId": ObjectId
+}
+```
+- **Index** : `{pressoirId: 1, dateReception: -1}` ; `{tourneeId: 1}`.
+
+### 2.10 `notifications`
+```json
+{
+  "_id": ObjectId,
+  "destinataireId": ObjectId,
+  "typeEvenement": "RECOLTE_PLANIFIEE",
+  "message": "...",
+  "lue": false,
+  "dateEnvoi": ISODate
+}
+```
+- **Index** : `{destinataireId: 1, lue: 1}` (compteur non-lus) ; **index TTL**
+  `{dateEnvoi: 1}, expireAfterSeconds: 7776000` (purge auto après 90 jours).
+
+### 2.11 `donneesMeteo` / `donneesCapteurMaturite`
+Déclarées comme **collections time series** MongoDB natives :
+```js
+db.createCollection("donneesMeteo", {
+  timeseries: { timeField: "date", metaField: "vergerId", granularity: "hours" }
+})
+```
+- Justification : flux externe simulé à forte fréquence (III.2), c'est le
+  cas d'usage exact des time series MongoDB — compression automatique,
+  pas d'index manuel à gérer sur le temps, purge facile via TTL sur `date`.
+- **Index** additionnel : `{metaField: 1, date: -1}` (auto-créé par Mongo).
+
+### 2.12 `statistiquesAgregees`
+```json
+{
+  "_id": ObjectId,
+  "vergerId": ObjectId,
+  "periode": "2026-11",
+  "rendementMoyen": 7.8,
+  "delaiMoyenCollecteHeures": 14.2,
+  "tauxRemplissageBennes": 0.91,
+  "calculeLe": ISODate
+}
+```
+- **Vue matérialisée**, recalculée par un job planifié (pipeline
+  d'agrégation `$group`/`$merge` sur `recoltes` + `tournees` +
+  `receptionsPressoir`), **jamais** interrogée en agrégation live depuis
+  l'UI — c'est la seule façon de garantir le seuil des 10 s du cahier des
+  charges quand le volume de données brutes grossit en pleine saison.
+- **Index** : `{vergerId: 1, periode: 1}` unique.
+
+## 3. Clés de partitionnement (perspective sharding)
+
+Le volume annoncé (quelques centaines d'agriculteurs, une centaine de
+connexions simultanées) ne nécessite pas de sharding en production, mais le
+cahier des charges demande d'en justifier le choix :
+
+| Collection | Shard key candidate | Raison |
+|---|---|---|
+| `alertes` | `{vergerId: 1, dateSignalement: 1}` | co-localise les alertes d'un même verger, étale l'écriture par date en saison |
+| `donneesMeteo` / `donneesCapteurMaturite` | `{metaField: 1, timeField: 1}` (shard key imposée par MongoDB pour les time series) | distribution naturelle par verger et par temps |
+| `receptionsPressoir` | `{pressoirId: 1, dateReception: 1}` | peu de pressoirs, écriture répartie dans le temps |
+
+Les autres collections (référentiels, `recoltes`, `tournees`,
+`ressources`) restent non shardées : volumétrie trop faible pour en tirer un
+bénéfice, et cela préserve les transactions multi-documents (sessions
+causales) utilisées lors de la planification d'une tournée.

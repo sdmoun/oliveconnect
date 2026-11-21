@@ -1,0 +1,43 @@
+<div class="auth-page">
+  <form class="auth-card" [formGroup]="form" (ngSubmit)="soumettre()">
+    <h1>Inscription agriculteur</h1>
+
+    <div class="grille-2">
+      <div>
+        <label for="nom">Nom</label>
+        <input id="nom" type="text" formControlName="nom" />
+      </div>
+      <div>
+        <label for="prenom">Prénom</label>
+        <input id="prenom" type="text" formControlName="prenom" />
+      </div>
+    </div>
+
+    <label for="email">Email</label>
+    <input id="email" type="email" formControlName="email" autocomplete="email" />
+
+    <label for="motDePasse">Mot de passe</label>
+    <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="new-password" />
+
+    <label for="telephone">Téléphone</label>
+    <input id="telephone" type="tel" formControlName="telephone" />
+
+    <label for="cin">CIN</label>
+    <input id="cin" type="text" formControlName="cin" />
+
+    <label for="adresse">Adresse</label>
+    <input id="adresse" type="text" formControlName="adresse" />
+
+    @if (erreur()) {
+      <p class="erreur" role="alert">{{ erreur() }}</p>
+    }
+
+    <button type="submit" [disabled]="enCours()">
+      {{ enCours() ? 'Création...' : 'Créer mon compte' }}
+    </button>
+
+    <p class="lien-secondaire">
+      Déjà inscrit ? <a routerLink="/connexion">Se connecter</a>
+    </p>
+  </form>
+</div>

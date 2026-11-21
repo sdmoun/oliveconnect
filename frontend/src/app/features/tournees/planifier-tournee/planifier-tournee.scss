@@ -1,0 +1,83 @@
+.page {
+  max-width: 32rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+
+  h1 {
+    font-size: 1.4rem;
+  }
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  label {
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  select,
+  input[type='date'] {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+  }
+
+  fieldset {
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+
+    legend {
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0 0.3rem;
+    }
+  }
+
+  .case {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 400;
+    font-size: 0.875rem;
+  }
+
+  .vide {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  button {
+    padding: 0.65rem;
+    border-radius: 0.5rem;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--accent-color);
+    color: #fff;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  .info {
+    color: var(--accent-color);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .erreur {
+    color: var(--danger-color);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+}

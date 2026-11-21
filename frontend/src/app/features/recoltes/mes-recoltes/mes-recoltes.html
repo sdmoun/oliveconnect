@@ -1,0 +1,37 @@
+<section class="page">
+  <header class="entete">
+    <h1>Mes récoltes</h1>
+    <a routerLink="/recoltes/declarer" class="bouton">+ Déclarer une récolte</a>
+  </header>
+
+  @if (recoltes().length === 0) {
+    <p class="vide">Aucune récolte déclarée.</p>
+  }
+
+  <table class="tableau">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Statut</th>
+        <th>Date souhaitée</th>
+        <th>Quantité estimée</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (recolte of recoltes(); track recolte.id) {
+        <tr>
+          <td>{{ recolte.type }}</td>
+          <td><span class="badge">{{ labelsStatut[recolte.statut] }}</span></td>
+          <td>{{ recolte.dateSouhaitee | date: 'mediumDate' }}</td>
+          <td>{{ recolte.quantiteEstimee }} kg</td>
+          <td>
+            @if (estAnnulable(recolte)) {
+              <button type="button" (click)="annuler(recolte)">Annuler</button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

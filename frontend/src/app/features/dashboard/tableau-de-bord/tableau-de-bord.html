@@ -1,0 +1,52 @@
+<section class="page">
+  <h1>Tableau de bord des performances</h1>
+  <p class="sous-titre">
+    Indicateurs recalculés périodiquement par agrégation (vue matérialisée).
+  </p>
+
+  @if (statistiqueGlobale()) {
+    <article class="carte-globale">
+      <h2>Taux de remplissage moyen des bennes</h2>
+      <div class="barre">
+        <div
+          class="remplissage"
+          [style.width.%]="pourcentage(statistiqueGlobale()!.tauxRemplissageBennes, 1)"
+        ></div>
+      </div>
+      <p class="valeur">
+        {{ ((statistiqueGlobale()!.tauxRemplissageBennes ?? 0) * 100) | number: '1.0-0' }}%
+      </p>
+    </article>
+  }
+
+  @if (statistiquesVergers().length === 0) {
+    <p class="vide">Aucune statistique disponible pour cette période.</p>
+  }
+
+  <div class="grille">
+    @for (stat of statistiquesVergers(); track stat.id) {
+      <article class="carte">
+        <h2>{{ nomVerger(stat.vergerId) }}</h2>
+
+        <div class="indicateur">
+          <span class="libelle">Rendement moyen</span>
+          <div class="barre">
+            <div class="remplissage" [style.width.%]="pourcentage(stat.rendementMoyen, 10)"></div>
+          </div>
+          <span class="valeur">{{ (stat.rendementMoyen ?? 0) | number: '1.1-1' }} kg/ha</span>
+        </div>
+
+        <div class="indicateur">
+          <span class="libelle">Délai moyen de collecte</span>
+          <div class="barre">
+            <div
+              class="remplissage"
+              [style.width.%]="pourcentage(stat.delaiMoyenCollecteHeures, 48)"
+            ></div>
+          </div>
+          <span class="valeur">{{ (stat.delaiMoyenCollecteHeures ?? 0) | number: '1.0-1' }} h</span>
+        </div>
+      </article>
+    }
+  </div>
+</section>

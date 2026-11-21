@@ -1,0 +1,108 @@
+# Règles de transformation — du diagramme de classes au schéma NoSQL
+
+Ces règles expliquent, pour chaque décision prise dans
+[02-schema-nosql.md](02-schema-nosql.md), *pourquoi* elle découle du
+diagramme de classes de [01-diagramme-classes.md](01-diagramme-classes.md).
+Elles servent de grille de lecture reproductible pour le rapport.
+
+## R1 — Une classe racine (agrégat) → une collection
+Toute classe qui possède un cycle de vie autonome et est l'entrée d'un cas
+d'utilisation (`Verger`, `AlerteVerger`, `Recolte`, `Tournee`, `Ressource`,
+`Pressoir`, `ReceptionPressoir`, `Notification`, `Utilisateur`) devient une
+collection racine.
+
+## R2 — Composition à cardinalité bornée et cycle de vie partagé → embarquement
+Si `A *-- B` (composition UML) et que :
+- `B` n'est jamais consultée indépendamment de `A`,
+- le nombre d'instances de `B` par `A` reste petit et borné,
+
+alors `B` est intégrée comme sous-document (ou tableau de sous-documents)
+dans `A`.
+Exemples : `Verger *-- Parcelle` → `parcelles` embarqué ;
+`AffectationRessource` (classe-association `Tournee`↔`Ressource`) → tableau
+`ressourcesAffectees` embarqué dans `tournees`.
+
+## R3 — Association avec cycle de vie indépendant ou forte volumétrie → référence
+Si l'une des classes associées :
+- est modifiée/consultée indépendamment de l'autre (ex. l'agriculteur
+  modifie sa `Recolte` avant planification), ou
+- a un volume d'écriture propre et élevé (ex. `AlerteVerger`),
+
+alors l'association devient une **référence** (`ObjectId`) plutôt qu'un
+embarquement, pour éviter de réécrire/grossir sans borne le document parent.
+Exemples : `Verger → AlerteVerger`, `Tournee → Recolte` (tableau de
+références), `Pressoir → ReceptionPressoir`.
+
+## R4 — Référence fréquemment lue en même temps que son origine → dénormalisation partielle
+Quand une référence (R3) est systématiquement affichée avec quelques
+attributs de la classe référencée (ex. nom et localisation du verger sur la
+carte des alertes), on duplique un **instantané en lecture seule** de ces
+attributs dans le document source (`vergerSnapshot` dans `alertes`,
+`variete.nom` dans `parcelles`). Ce choix accepte un surcoût d'écriture (mise
+à jour à répercuter si la source change rarement) contre un gain de lecture
+indispensable pour tenir le seuil de performance de 10 s.
+
+## R5 — Hiérarchie d'héritage → collection unique avec discriminant
+Toute hiérarchie UML (`Utilisateur` → 6 sous-classes, `Ressource` → 4
+sous-classes) se traduit par **une seule collection**, un champ
+discriminant (`role`, `type`) et un sous-document `profil` /
+`attributsSpecifiques` portant les attributs propres à la sous-classe.
+Raison : les requêtes transverses (authentification par email, recherche de
+« toute ressource disponible ») doivent rester des requêtes à une seule
+collection ; répartir par sous-classe imposerait un scatter-gather
+applicatif pour ces cas d'usage très fréquents.
+
+## R6 — Association *-* → tableau de références côté agrégat « point d'entrée »
+`Tournee ↔ Ressource` (via `AffectationRessource`) et `Tournee ↔ Recolte`
+sont des associations many-to-many. On stocke le tableau de références (ou
+de sous-documents d'affectation) du côté de la classe qui constitue le point
+d'entrée naturel des requêtes : `Tournee`, car les cas d'usage (« planning du
+jour », « ressources mobilisées ») partent toujours de la tournée.
+
+## R7 — Agrégations coûteuses et seuil de performance → vue matérialisée
+Le cahier des charges impose qu'une consultation ne dépasse pas 10 s. Pour
+toute donnée du diagramme qui est un **résultat calculé** par agrégation sur
+plusieurs collections (`StatistiqueAgregee`, dérivée de `Recolte` +
+`Tournee` + `ReceptionPressoir`), on ne modélise pas de requête
+d'agrégation à la volée : la classe devient une collection distincte,
+remplie par un job planifié (pipeline `$group`/`$merge`). Le tableau de bord
+lit uniquement cette collection pré-calculée.
+
+## R8 — Flux externes à très forte fréquence → collections time series
+`DonneeMeteo` et `DonneeCapteurMaturite` proviennent de systèmes externes
+simulés (III.2 du sujet) et croissent en continu pendant la récolte. Toute
+classe de ce profil (horodatée, méta-attachée à une entité métier,
+volumétrie élevée) devient une **collection time series** MongoDB
+(`timeField`/`metaField`) plutôt qu'une collection documentaire classique.
+
+## R9 — Entrée pilotée par l'utilisateur et volatile → TTL
+`Notification` a une durée de vie fonctionnelle courte et un volume
+d'écriture élevé sans valeur archivistique. Elle est modélisée comme
+collection classique mais avec un **index TTL** sur sa date de création —
+règle appliquée à toute classe du diagramme qualifiée de « volatile » dans
+sa description.
+
+## R10 — Énumérations UML → chaînes validées, pas de collection
+Les `<<enumeration>>` du diagramme (`StatutRecolte`, `TypeAlerte`, etc.) ne
+deviennent jamais des collections séparées : ce sont des champs `String`
+contraints par une validation de schéma MongoDB (`$jsonSchema` / `enum`) au
+niveau de la collection qui les porte, et par l'énumération Java côté
+`Entity` Spring Data.
+
+## Tableau récapitulatif
+
+| Relation UML | Règle | Résultat MongoDB |
+|---|---|---|
+| `Utilisateur` ◁— 6 sous-classes | R5 | 1 collection `utilisateurs` + discriminant `role` |
+| `Verger *-- Parcelle` | R2 | sous-document embarqué |
+| `Parcelle --> VarieteOlive` | R3 + R4 | référence + snapshot dénormalisé |
+| `Verger --> AlerteVerger` | R3 + R4 | référence + `vergerSnapshot` |
+| `Agriculteur --> Recolte` | R3 | référence simple |
+| `Tournee --> Recolte` | R3 + R6 | tableau de références côté `Tournee` |
+| `Tournee *-- AffectationRessource --> Ressource` | R2 + R6 | sous-documents embarqués dans `tournees` |
+| `Ressource` ◁— 4 sous-classes | R5 | 1 collection `ressources` + discriminant `type` |
+| `Pressoir --> ReceptionPressoir` | R3 | référence simple |
+| `Utilisateur --> Notification` | R3 + R9 | référence + index TTL |
+| `Verger --> DonneeMeteo` / `DonneeCapteurMaturite` | R8 | collections time series |
+| `Verger --> StatistiqueAgregee` | R7 | vue matérialisée (job planifié) |
+| Toutes les `<<enumeration>>` | R10 | champs `String` validés |

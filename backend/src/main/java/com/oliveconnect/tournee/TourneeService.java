@@ -1,0 +1,135 @@
+package com.oliveconnect.tournee;
+
+import com.oliveconnect.common.enums.StatutRessource;
+import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.exception.BusinessRuleException;
+import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.notification.NotificationService;
+import com.oliveconnect.recolte.Recolte;
+import com.oliveconnect.recolte.RecolteService;
+import com.oliveconnect.ressource.Ressource;
+import com.oliveconnect.ressource.RessourceService;
+import com.oliveconnect.ressource.dto.ReserverCreneauRequest;
+import com.oliveconnect.tournee.dto.AvancementRequest;
+import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
+import java.util.List;
+
+@Service
+public class TourneeService {
+
+    private final TourneeRepository tourneeRepository;
+    private final RecolteService recolteService;
+    private final RessourceService ressourceService;
+    private final NotificationService notificationService;
+
+    public TourneeService(TourneeRepository tourneeRepository,
+                           RecolteService recolteService,
+                           RessourceService ressourceService,
+                           NotificationService notificationService) {
+        this.tourneeRepository = tourneeRepository;
+        this.recolteService = recolteService;
+        this.ressourceService = ressourceService;
+        this.notificationService = notificationService;
+    }
+
+    /** Planification d'une tournée : affecte récoltes validées + ressources disponibles. */
+    public Tournee planifier(String responsableCollecteId, PlanifierTourneeRequest request) {
+        Tournee tournee = new Tournee();
+        tournee.setDateTournee(request.dateTournee());
+        tournee.setResponsableCollecteId(responsableCollecteId);
+        tournee.setChefEquipeId(request.chefEquipeId());
+        tournee.setStatut(StatutTournee.PLANIFIEE);
+        Tournee saved = tourneeRepository.save(tournee);
+
+        String dateFormatee = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                .withZone(ZoneId.systemDefault())
+                .format(request.dateTournee());
+        request.recolteIds().forEach(recolteId -> {
+            Recolte recolte = recolteService.affecterATournee(recolteId, saved.getId());
+            notificationService.envoyer(
+                    recolte.getAgriculteurId(), "RECOLTE_PLANIFIEE",
+                    "Votre récolte du verger " + recolte.getVergerId() + " est planifiée le " + dateFormatee
+            );
+        });
+        saved.setRecolteIds(request.recolteIds());
+
+        if (request.ressources() != null) {
+            request.ressources().forEach(affectationRequest -> {
+                Ressource ressource = ressourceService.reserver(
+                        affectationRequest.ressourceId(),
+                        new ReserverCreneauRequest(
+                                affectationRequest.creneauDebut(), affectationRequest.creneauFin(), saved.getId()
+                        )
+                );
+                saved.getRessourcesAffectees().add(new AffectationRessource(
+                        ressource.getId(), ressource.getType(),
+                        affectationRequest.creneauDebut(), affectationRequest.creneauFin()
+                ));
+            });
+        }
+
+        return tourneeRepository.save(saved);
+    }
+
+    public Tournee findById(String id) {
+        return tourneeRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Tournee", id));
+    }
+
+    public List<Tournee> findAll() {
+        return tourneeRepository.findAll();
+    }
+
+    public List<Tournee> findByStatut(StatutTournee statut) {
+        return tourneeRepository.findByStatut(statut);
+    }
+
+    public List<Tournee> findByChefEquipe(String chefEquipeId) {
+        return tourneeRepository.findByChefEquipeId(chefEquipeId);
+    }
+
+    public Tournee demarrer(String id) {
+        Tournee tournee = findById(id);
+        if (tournee.getStatut() != StatutTournee.PLANIFIEE) {
+            throw new BusinessRuleException("Seule une tournée PLANIFIEE peut démarrer");
+        }
+        tournee.setStatut(StatutTournee.EN_COURS);
+        tournee.setDateDebut(Instant.now());
+        tournee.getRecolteIds().forEach(recolteService::demarrer);
+        return tourneeRepository.save(tournee);
+    }
+
+    public Tournee mettreAJourAvancement(String id, AvancementRequest request) {
+        Tournee tournee = findById(id);
+        if (tournee.getStatut() != StatutTournee.EN_COURS) {
+            throw new BusinessRuleException("La tournée doit être EN_COURS pour mettre à jour l'avancement");
+        }
+        tournee.setAvancement(request.avancement());
+        tournee.setQuantiteTotaleRecoltee(request.quantiteTotaleRecoltee());
+        return tourneeRepository.save(tournee);
+    }
+
+    public Tournee terminer(String id) {
+        Tournee tournee = findById(id);
+        tournee.setStatut(StatutTournee.TERMINEE);
+        tournee.setDateFin(Instant.now());
+        tournee.setAvancement(1.0);
+        tournee.getRessourcesAffectees().forEach(a -> ressourceService.changerStatut(a.getRessourceId(), StatutRessource.DISPONIBLE));
+        return tourneeRepository.save(tournee);
+    }
+
+    public Tournee annuler(String id) {
+        Tournee tournee = findById(id);
+        if (tournee.getStatut() == StatutTournee.TERMINEE) {
+            throw new BusinessRuleException("Une tournée terminée ne peut pas être annulée");
+        }
+        tournee.setStatut(StatutTournee.ANNULEE);
+        tournee.getRecolteIds().forEach(recolteService::retirerDeTournee);
+        tournee.getRessourcesAffectees().forEach(a -> ressourceService.changerStatut(a.getRessourceId(), StatutRessource.DISPONIBLE));
+        return tourneeRepository.save(tournee);
+    }
+}

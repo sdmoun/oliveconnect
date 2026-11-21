@@ -1,0 +1,21 @@
+<section class="page">
+  <h1>File de validation des récoltes</h1>
+
+  @if (recoltes().length === 0) {
+    <p class="vide">Aucune demande en attente de validation.</p>
+  }
+
+  <div class="liste">
+    @for (recolte of recoltes(); track recolte.id) {
+      <article class="carte">
+        <p class="type">{{ recolte.type }}</p>
+        <p>Date souhaitée : {{ recolte.dateSouhaitee | date: 'mediumDate' }}</p>
+        <p>Quantité estimée : {{ recolte.quantiteEstimee }} kg</p>
+        @if (recolte.commentaire) {
+          <p class="commentaire">« {{ recolte.commentaire }} »</p>
+        }
+        <button type="button" (click)="valider(recolte)">Valider cette demande</button>
+      </article>
+    }
+  </div>
+</section>

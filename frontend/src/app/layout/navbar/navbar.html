@@ -1,0 +1,45 @@
+<nav class="navbar">
+  <a class="brand" routerLink="/accueil">🫒 OliveConnect</a>
+
+  <div class="liens">
+    <a routerLink="/carte" routerLinkActive="actif">Carte des vergers</a>
+
+    @if (authService.hasAnyRole(['AGRICULTEUR'])) {
+      <a routerLink="/vergers" routerLinkActive="actif">Mes vergers</a>
+      <a routerLink="/recoltes/mes-recoltes" routerLinkActive="actif">Mes récoltes</a>
+      <a routerLink="/alertes/signaler" routerLinkActive="actif">Signaler</a>
+    }
+
+    @if (authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])) {
+      <a routerLink="/recoltes/validation" routerLinkActive="actif">File de collecte</a>
+      <a routerLink="/alertes" routerLinkActive="actif">Alertes</a>
+      <a routerLink="/tournees/planifier" routerLinkActive="actif">Planifier tournée</a>
+    }
+
+    @if (authService.hasAnyRole(['CHEF_EQUIPE', 'ADMINISTRATEUR'])) {
+      <a routerLink="/tournees/mes-tournees" routerLinkActive="actif">Mes tournées</a>
+    }
+
+    @if (authService.hasAnyRole(['RESPONSABLE_LOGISTIQUE', 'RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])) {
+      <a routerLink="/ressources" routerLinkActive="actif">Ressources</a>
+    }
+
+    @if (authService.hasAnyRole(['RESPONSABLE_PRESSOIR', 'ADMINISTRATEUR'])) {
+      <a routerLink="/pressoir/receptions" routerLinkActive="actif">Pressoir</a>
+    }
+
+    @if (authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'RESPONSABLE_PRESSOIR', 'ADMINISTRATEUR'])) {
+      <a routerLink="/dashboard" routerLinkActive="actif">Tableau de bord</a>
+    }
+  </div>
+
+  <div class="compte">
+    @if (authService.estConnecte()) {
+      <app-notifications-menu />
+      <span class="utilisateur">{{ authService.utilisateur()?.prenom }}</span>
+      <button type="button" (click)="deconnexion()">Déconnexion</button>
+    } @else {
+      <a routerLink="/connexion">Connexion</a>
+    }
+  </div>
+</nav>

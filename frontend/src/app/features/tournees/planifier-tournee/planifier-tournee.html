@@ -1,0 +1,58 @@
+<section class="page">
+  <h1>Planifier une tournée</h1>
+
+  <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
+    <label for="dateTournee">Date de la tournée</label>
+    <input id="dateTournee" type="date" formControlName="dateTournee" />
+
+    <label for="chefEquipeId">Chef d'équipe</label>
+    <select id="chefEquipeId" formControlName="chefEquipeId">
+      <option value="" disabled selected>Choisir un chef d'équipe</option>
+      @for (chef of chefsEquipe(); track chef.id) {
+        <option [value]="chef.id">{{ chef.prenom }} {{ chef.nom }}</option>
+      }
+    </select>
+
+    <fieldset>
+      <legend>Récoltes validées à inclure</legend>
+      @if (recoltesValidees().length === 0) {
+        <p class="vide">Aucune récolte validée en attente de planification.</p>
+      }
+      @for (recolte of recoltesValidees(); track recolte.id) {
+        <label class="case">
+          <input
+            type="checkbox"
+            [checked]="recolteIdsChoisies().has(recolte.id)"
+            (change)="basculerRecolte(recolte.id)"
+          />
+          {{ recolte.quantiteEstimee }} kg — souhaitée le {{ recolte.dateSouhaitee | date: 'mediumDate' }}
+        </label>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>Ressources à affecter</legend>
+      @for (ressource of ressourcesDisponibles(); track ressource.id) {
+        <label class="case">
+          <input
+            type="checkbox"
+            [checked]="ressourceIdsChoisies().has(ressource.id)"
+            (change)="basculerRessource(ressource.id)"
+          />
+          {{ ressource.type }} — {{ ressource.libelle }}
+        </label>
+      }
+    </fieldset>
+
+    @if (succes()) {
+      <p class="info">Tournée planifiée avec succès.</p>
+    }
+    @if (erreur()) {
+      <p class="erreur" role="alert">{{ erreur() }}</p>
+    }
+
+    <button type="submit" [disabled]="enCours()">
+      {{ enCours() ? 'Planification...' : 'Planifier la tournée' }}
+    </button>
+  </form>
+</section>

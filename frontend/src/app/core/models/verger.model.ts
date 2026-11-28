@@ -33,6 +33,6 @@ export interface CreateVergerRequest {
 export interface VarieteOlive {
   id: string;
   nom: string;
-  typeHuile?: string;
-  periodeMaturiteTypique?: string;
+  typeHuile: string;
+  periodeMaturiteTypique: string;
 }

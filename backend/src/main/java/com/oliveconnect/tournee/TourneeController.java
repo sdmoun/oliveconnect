@@ -3,6 +3,7 @@ package com.oliveconnect.tournee;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import com.oliveconnect.tournee.dto.TourneeResponse;
 import com.oliveconnect.utilisateur.UtilisateurService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -27,52 +28,53 @@ public class TourneeController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public ResponseEntity<Tournee> planifier(Authentication authentication,
-                                              @Valid @RequestBody PlanifierTourneeRequest request) {
+    public ResponseEntity<TourneeResponse> planifier(Authentication authentication,
+                                                       @Valid @RequestBody PlanifierTourneeRequest request) {
         String responsableId = utilisateurService.findByEmail(authentication.getName()).getId();
         Tournee created = tourneeService.planifier(responsableId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(TourneeResponse.from(created));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public List<Tournee> findAll(@RequestParam(required = false) StatutTournee statut) {
-        return statut != null ? tourneeService.findByStatut(statut) : tourneeService.findAll();
+    public List<TourneeResponse> findAll(@RequestParam(required = false) StatutTournee statut) {
+        List<Tournee> tournees = statut != null ? tourneeService.findByStatut(statut) : tourneeService.findAll();
+        return tournees.stream().map(TourneeResponse::from).toList();
     }
 
     @GetMapping("/mes-tournees")
     @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
-    public List<Tournee> mesTournees(Authentication authentication) {
+    public List<TourneeResponse> mesTournees(Authentication authentication) {
         String chefEquipeId = utilisateurService.findByEmail(authentication.getName()).getId();
-        return tourneeService.findByChefEquipe(chefEquipeId);
+        return tourneeService.findByChefEquipe(chefEquipeId).stream().map(TourneeResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Tournee findById(@PathVariable String id) {
-        return tourneeService.findById(id);
+    public TourneeResponse findById(@PathVariable String id) {
+        return TourneeResponse.from(tourneeService.findById(id));
     }
 
     @PatchMapping("/{id}/demarrer")
     @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
-    public Tournee demarrer(@PathVariable String id) {
-        return tourneeService.demarrer(id);
+    public TourneeResponse demarrer(@PathVariable String id) {
+        return TourneeResponse.from(tourneeService.demarrer(id));
     }
 
     @PatchMapping("/{id}/avancement")
     @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
-    public Tournee mettreAJourAvancement(@PathVariable String id, @Valid @RequestBody AvancementRequest request) {
-        return tourneeService.mettreAJourAvancement(id, request);
+    public TourneeResponse mettreAJourAvancement(@PathVariable String id, @Valid @RequestBody AvancementRequest request) {
+        return TourneeResponse.from(tourneeService.mettreAJourAvancement(id, request));
     }
 
     @PatchMapping("/{id}/terminer")
     @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
-    public Tournee terminer(@PathVariable String id) {
-        return tourneeService.terminer(id);
+    public TourneeResponse terminer(@PathVariable String id) {
+        return TourneeResponse.from(tourneeService.terminer(id));
     }
 
     @PatchMapping("/{id}/annuler")
     @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public Tournee annuler(@PathVariable String id) {
-        return tourneeService.annuler(id);
+    public TourneeResponse annuler(@PathVariable String id) {
+        return TourneeResponse.from(tourneeService.annuler(id));
     }
 }

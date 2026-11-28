@@ -1,5 +1,6 @@
 package com.oliveconnect.notification;
 
+import com.oliveconnect.notification.dto.NotificationResponse;
 import com.oliveconnect.utilisateur.UtilisateurService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -20,9 +21,9 @@ public class NotificationController {
     }
 
     @GetMapping
-    public List<Notification> mesNotifications(Authentication authentication) {
+    public List<NotificationResponse> mesNotifications(Authentication authentication) {
         String userId = utilisateurService.findByEmail(authentication.getName()).getId();
-        return notificationService.findByDestinataire(userId);
+        return notificationService.findByDestinataire(userId).stream().map(NotificationResponse::from).toList();
     }
 
     @GetMapping("/non-lues/count")
@@ -32,7 +33,7 @@ public class NotificationController {
     }
 
     @PatchMapping("/{id}/lue")
-    public Notification marquerLue(@PathVariable String id) {
-        return notificationService.marquerLue(id);
+    public NotificationResponse marquerLue(@PathVariable String id) {
+        return NotificationResponse.from(notificationService.marquerLue(id));
     }
 }

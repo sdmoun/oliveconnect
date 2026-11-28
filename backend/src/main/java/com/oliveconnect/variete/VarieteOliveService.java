@@ -1,6 +1,8 @@
 package com.oliveconnect.variete;
 
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.variete.dto.CreateVarieteOliveRequest;
+import com.oliveconnect.variete.dto.UpdateVarieteOliveRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,7 +16,11 @@ public class VarieteOliveService {
         this.repository = repository;
     }
 
-    public VarieteOlive create(VarieteOlive variete) {
+    public VarieteOlive create(CreateVarieteOliveRequest request) {
+        VarieteOlive variete = new VarieteOlive();
+        variete.setNom(request.nom());
+        variete.setTypeHuile(request.typeHuile());
+        variete.setPeriodeMaturiteTypique(request.periodeMaturiteTypique());
         return repository.save(variete);
     }
 
@@ -26,11 +32,11 @@ public class VarieteOliveService {
         return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("VarieteOlive", id));
     }
 
-    public VarieteOlive update(String id, VarieteOlive payload) {
+    public VarieteOlive update(String id, UpdateVarieteOliveRequest request) {
         VarieteOlive existing = findById(id);
-        existing.setNom(payload.getNom());
-        existing.setTypeHuile(payload.getTypeHuile());
-        existing.setPeriodeMaturiteTypique(payload.getPeriodeMaturiteTypique());
+        existing.setNom(request.nom());
+        existing.setTypeHuile(request.typeHuile());
+        existing.setPeriodeMaturiteTypique(request.periodeMaturiteTypique());
         return repository.save(existing);
     }
 

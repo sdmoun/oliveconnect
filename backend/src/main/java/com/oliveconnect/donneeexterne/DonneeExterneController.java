@@ -1,5 +1,7 @@
 package com.oliveconnect.donneeexterne;
 
+import com.oliveconnect.donneeexterne.dto.DonneeCapteurMaturiteResponse;
+import com.oliveconnect.donneeexterne.dto.DonneeMeteoResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,36 +12,35 @@ import java.util.Map;
 @RequestMapping("/api/donnees-externes")
 public class DonneeExterneController {
 
-    private final DonneeMeteoRepository meteoRepository;
-    private final DonneeCapteurMaturiteRepository capteurRepository;
+    private final DonneeExterneQueryService queryService;
     private final DonneeExterneImportService importService;
 
-    public DonneeExterneController(DonneeMeteoRepository meteoRepository,
-                                    DonneeCapteurMaturiteRepository capteurRepository,
+    public DonneeExterneController(DonneeExterneQueryService queryService,
                                     DonneeExterneImportService importService) {
-        this.meteoRepository = meteoRepository;
-        this.capteurRepository = capteurRepository;
+        this.queryService = queryService;
         this.importService = importService;
     }
 
     @GetMapping("/meteo/{vergerId}")
-    public List<DonneeMeteo> meteoParVerger(@PathVariable String vergerId) {
-        return meteoRepository.findByVergerIdOrderByDateDesc(vergerId);
+    public List<DonneeMeteoResponse> meteoParVerger(@PathVariable String vergerId) {
+        return queryService.meteoParVerger(vergerId).stream().map(DonneeMeteoResponse::from).toList();
     }
 
     @GetMapping("/meteo/{vergerId}/derniere")
-    public DonneeMeteo derniereMeteo(@PathVariable String vergerId) {
-        return meteoRepository.findTopByVergerIdOrderByDateDesc(vergerId).orElse(null);
+    public DonneeMeteoResponse derniereMeteo(@PathVariable String vergerId) {
+        DonneeMeteo derniere = queryService.derniereMeteo(vergerId);
+        return derniere != null ? DonneeMeteoResponse.from(derniere) : null;
     }
 
     @GetMapping("/maturite/{vergerId}")
-    public List<DonneeCapteurMaturite> maturiteParVerger(@PathVariable String vergerId) {
-        return capteurRepository.findByVergerIdOrderByDateDesc(vergerId);
+    public List<DonneeCapteurMaturiteResponse> maturiteParVerger(@PathVariable String vergerId) {
+        return queryService.maturiteParVerger(vergerId).stream().map(DonneeCapteurMaturiteResponse::from).toList();
     }
 
     @GetMapping("/maturite/{vergerId}/derniere")
-    public DonneeCapteurMaturite derniereMaturite(@PathVariable String vergerId) {
-        return capteurRepository.findTopByVergerIdOrderByDateDesc(vergerId).orElse(null);
+    public DonneeCapteurMaturiteResponse derniereMaturite(@PathVariable String vergerId) {
+        DonneeCapteurMaturite derniere = queryService.derniereMaturite(vergerId);
+        return derniere != null ? DonneeCapteurMaturiteResponse.from(derniere) : null;
     }
 
     @PostMapping("/importer")

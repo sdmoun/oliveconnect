@@ -9,7 +9,7 @@
   Toute modification d'une entité doit être répercutée dans docs/conception/.
 
 ## Architecture backend (obligatoire)
-- Package par domaine, avec sous-packages controller/ service/ repository/ entity/ dto/ mapper/.
+- Package par domaine, avec sous-packages controller/ service/ repository/ entity/ dto/ .
 - Controller : HTTP + @PreAuthorize + DTO uniquement, jamais d'accès Repository.
 - Service : règles métier, manipule des entités, lève des exceptions métier.
 - Repository : interfaces Spring Data MongoDB ; MongoTemplate seulement pour agrégations/updates atomiques.

@@ -2,6 +2,8 @@ package com.oliveconnect.pressoir;
 
 import com.oliveconnect.pressoir.dto.CreatePressoirRequest;
 import com.oliveconnect.pressoir.dto.CreateReceptionRequest;
+import com.oliveconnect.pressoir.dto.PressoirResponse;
+import com.oliveconnect.pressoir.dto.ReceptionPressoirResponse;
 import com.oliveconnect.utilisateur.UtilisateurService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -30,40 +32,41 @@ public class PressoirController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMINISTRATEUR')")
-    public ResponseEntity<Pressoir> create(@Valid @RequestBody CreatePressoirRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(pressoirService.create(request));
+    public ResponseEntity<PressoirResponse> create(@Valid @RequestBody CreatePressoirRequest request) {
+        Pressoir created = pressoirService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(PressoirResponse.from(created));
     }
 
     @GetMapping
-    public List<Pressoir> findAll() {
-        return pressoirService.findAll();
+    public List<PressoirResponse> findAll() {
+        return pressoirService.findAll().stream().map(PressoirResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Pressoir findById(@PathVariable String id) {
-        return pressoirService.findById(id);
+    public PressoirResponse findById(@PathVariable String id) {
+        return PressoirResponse.from(pressoirService.findById(id));
     }
 
     @PostMapping("/{id}/receptions")
     @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
-    public ResponseEntity<ReceptionPressoir> enregistrerReception(
+    public ResponseEntity<ReceptionPressoirResponse> enregistrerReception(
             Authentication authentication, @PathVariable String id,
             @Valid @RequestBody CreateReceptionRequest request
     ) {
         String responsableId = utilisateurService.findByEmail(authentication.getName()).getId();
         ReceptionPressoir created = receptionService.enregistrer(id, responsableId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ReceptionPressoirResponse.from(created));
     }
 
     @GetMapping("/{id}/receptions")
     @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public List<ReceptionPressoir> receptionsPressoir(@PathVariable String id) {
-        return receptionService.findByPressoir(id);
+    public List<ReceptionPressoirResponse> receptionsPressoir(@PathVariable String id) {
+        return receptionService.findByPressoir(id).stream().map(ReceptionPressoirResponse::from).toList();
     }
 
     @GetMapping("/receptions/par-tournee/{tourneeId}")
     @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public List<ReceptionPressoir> receptionsParTournee(@PathVariable String tourneeId) {
-        return receptionService.findByTournee(tourneeId);
+    public List<ReceptionPressoirResponse> receptionsParTournee(@PathVariable String tourneeId) {
+        return receptionService.findByTournee(tourneeId).stream().map(ReceptionPressoirResponse::from).toList();
     }
 }

@@ -4,6 +4,7 @@ import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
 import com.oliveconnect.ressource.dto.ReserverCreneauRequest;
+import com.oliveconnect.ressource.dto.RessourceResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,41 +25,45 @@ public class RessourceController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public ResponseEntity<Ressource> create(@Valid @RequestBody CreateRessourceRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ressourceService.create(request));
+    public ResponseEntity<RessourceResponse> create(@Valid @RequestBody CreateRessourceRequest request) {
+        Ressource created = ressourceService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(RessourceResponse.from(created));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public List<Ressource> findAll(@RequestParam(required = false) TypeRessource type,
-                                    @RequestParam(required = false) boolean disponiblesSeulement) {
+    public List<RessourceResponse> findAll(@RequestParam(required = false) TypeRessource type,
+                                            @RequestParam(required = false) boolean disponiblesSeulement) {
+        List<Ressource> ressources;
         if (disponiblesSeulement) {
-            return ressourceService.findDisponibles(type);
+            ressources = ressourceService.findDisponibles(type);
+        } else {
+            ressources = type != null ? ressourceService.findByType(type) : ressourceService.findAll();
         }
-        return type != null ? ressourceService.findByType(type) : ressourceService.findAll();
+        return ressources.stream().map(RessourceResponse::from).toList();
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public Ressource findById(@PathVariable String id) {
-        return ressourceService.findById(id);
+    public RessourceResponse findById(@PathVariable String id) {
+        return RessourceResponse.from(ressourceService.findById(id));
     }
 
     @PatchMapping("/{id}/statut")
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public Ressource changerStatut(@PathVariable String id, @RequestParam StatutRessource statut) {
-        return ressourceService.changerStatut(id, statut);
+    public RessourceResponse changerStatut(@PathVariable String id, @RequestParam StatutRessource statut) {
+        return RessourceResponse.from(ressourceService.changerStatut(id, statut));
     }
 
     @PostMapping("/{id}/reserver")
     @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public Ressource reserver(@PathVariable String id, @Valid @RequestBody ReserverCreneauRequest request) {
-        return ressourceService.reserver(id, request);
+    public RessourceResponse reserver(@PathVariable String id, @Valid @RequestBody ReserverCreneauRequest request) {
+        return RessourceResponse.from(ressourceService.reserver(id, request));
     }
 
     @PatchMapping("/{id}/liberer")
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public Ressource liberer(@PathVariable String id) {
-        return ressourceService.liberer(id);
+    public RessourceResponse liberer(@PathVariable String id) {
+        return RessourceResponse.from(ressourceService.liberer(id));
     }
 }

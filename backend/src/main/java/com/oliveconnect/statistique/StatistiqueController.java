@@ -1,11 +1,9 @@
 package com.oliveconnect.statistique;
 
+import com.oliveconnect.statistique.dto.StatistiqueAgregeeResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @RestController
@@ -13,27 +11,23 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
 public class StatistiqueController {
 
-    private static final DateTimeFormatter PERIODE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM")
-            .withZone(ZoneId.systemDefault());
-
-    private final StatistiqueAgregeeRepository statistiqueRepository;
+    private final StatistiqueQueryService queryService;
     private final StatistiqueAggregationService aggregationService;
 
-    public StatistiqueController(StatistiqueAgregeeRepository statistiqueRepository,
+    public StatistiqueController(StatistiqueQueryService queryService,
                                   StatistiqueAggregationService aggregationService) {
-        this.statistiqueRepository = statistiqueRepository;
+        this.queryService = queryService;
         this.aggregationService = aggregationService;
     }
 
     @GetMapping
-    public List<StatistiqueAgregee> tableauDeBord(@RequestParam(required = false) String periode) {
-        String p = periode != null ? periode : PERIODE_FORMAT.format(Instant.now());
-        return statistiqueRepository.findByPeriode(p);
+    public List<StatistiqueAgregeeResponse> tableauDeBord(@RequestParam(required = false) String periode) {
+        return queryService.tableauDeBord(periode).stream().map(StatistiqueAgregeeResponse::from).toList();
     }
 
     @GetMapping("/verger/{vergerId}")
-    public List<StatistiqueAgregee> historiqueVerger(@PathVariable String vergerId) {
-        return statistiqueRepository.findByVergerIdOrderByPeriodeDesc(vergerId);
+    public List<StatistiqueAgregeeResponse> historiqueVerger(@PathVariable String vergerId) {
+        return queryService.historiqueVerger(vergerId).stream().map(StatistiqueAgregeeResponse::from).toList();
     }
 
     @PostMapping("/recalculer")

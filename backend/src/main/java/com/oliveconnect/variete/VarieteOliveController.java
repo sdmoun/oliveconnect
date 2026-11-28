@@ -1,5 +1,8 @@
 package com.oliveconnect.variete;
 
+import com.oliveconnect.variete.dto.CreateVarieteOliveRequest;
+import com.oliveconnect.variete.dto.UpdateVarieteOliveRequest;
+import com.oliveconnect.variete.dto.VarieteOliveResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,25 +22,26 @@ public class VarieteOliveController {
     }
 
     @GetMapping
-    public List<VarieteOlive> findAll() {
-        return service.findAll();
+    public List<VarieteOliveResponse> findAll() {
+        return service.findAll().stream().map(VarieteOliveResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public VarieteOlive findById(@PathVariable String id) {
-        return service.findById(id);
+    public VarieteOliveResponse findById(@PathVariable String id) {
+        return VarieteOliveResponse.from(service.findById(id));
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_LOGISTIQUE')")
-    public ResponseEntity<VarieteOlive> create(@Valid @RequestBody VarieteOlive variete) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(variete));
+    public ResponseEntity<VarieteOliveResponse> create(@Valid @RequestBody CreateVarieteOliveRequest request) {
+        VarieteOlive created = service.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(VarieteOliveResponse.from(created));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_LOGISTIQUE')")
-    public VarieteOlive update(@PathVariable String id, @Valid @RequestBody VarieteOlive variete) {
-        return service.update(id, variete);
+    public VarieteOliveResponse update(@PathVariable String id, @Valid @RequestBody UpdateVarieteOliveRequest request) {
+        return VarieteOliveResponse.from(service.update(id, request));
     }
 
     @DeleteMapping("/{id}")

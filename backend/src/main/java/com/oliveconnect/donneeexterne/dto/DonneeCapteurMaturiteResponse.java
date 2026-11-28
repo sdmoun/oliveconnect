@@ -1,6 +1,6 @@
 package com.oliveconnect.donneeexterne.dto;
 
-import com.oliveconnect.donneeexterne.DonneeCapteurMaturite;
+import com.oliveconnect.donneeexterne.entity.DonneeCapteurMaturite;
 
 import java.time.Instant;
 

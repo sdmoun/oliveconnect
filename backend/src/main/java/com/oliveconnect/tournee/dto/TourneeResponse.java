@@ -1,7 +1,7 @@
 package com.oliveconnect.tournee.dto;
 
 import com.oliveconnect.common.enums.StatutTournee;
-import com.oliveconnect.tournee.Tournee;
+import com.oliveconnect.tournee.entity.Tournee;
 
 import java.time.Instant;
 import java.util.List;

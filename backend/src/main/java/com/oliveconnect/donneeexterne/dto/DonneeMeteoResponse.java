@@ -1,6 +1,6 @@
 package com.oliveconnect.donneeexterne.dto;
 
-import com.oliveconnect.donneeexterne.DonneeMeteo;
+import com.oliveconnect.donneeexterne.entity.DonneeMeteo;
 
 import java.time.Instant;
 

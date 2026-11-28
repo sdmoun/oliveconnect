@@ -1,7 +1,7 @@
 package com.oliveconnect.verger.dto;
 
 import com.oliveconnect.common.enums.StatutVerger;
-import com.oliveconnect.verger.Verger;
+import com.oliveconnect.verger.entity.Verger;
 
 import java.time.Instant;
 import java.util.List;

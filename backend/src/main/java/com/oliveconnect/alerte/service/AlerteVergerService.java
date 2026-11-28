@@ -1,0 +1,83 @@
+package com.oliveconnect.alerte.service;
+
+import com.oliveconnect.alerte.dto.CreateAlerteRequest;
+import com.oliveconnect.alerte.entity.AlerteVerger;
+import com.oliveconnect.alerte.entity.VergerSnapshot;
+import com.oliveconnect.alerte.repository.AlerteVergerRepository;
+import com.oliveconnect.common.enums.StatutAlerte;
+import com.oliveconnect.common.enums.StatutVerger;
+import com.oliveconnect.common.enums.TypeAlerte;
+import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.notification.service.NotificationService;
+import com.oliveconnect.verger.entity.Verger;
+import com.oliveconnect.verger.service.VergerService;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.List;
+
+@Service
+public class AlerteVergerService {
+
+    private final AlerteVergerRepository alerteRepository;
+    private final VergerService vergerService;
+    private final NotificationService notificationService;
+
+    public AlerteVergerService(AlerteVergerRepository alerteRepository, VergerService vergerService,
+                                NotificationService notificationService) {
+        this.alerteRepository = alerteRepository;
+        this.vergerService = vergerService;
+        this.notificationService = notificationService;
+    }
+
+    public AlerteVerger signaler(String agriculteurId, CreateAlerteRequest request) {
+        Verger verger = vergerService.findById(request.vergerId());
+
+        AlerteVerger alerte = new AlerteVerger();
+        alerte.setVergerId(verger.getId());
+        alerte.setVergerSnapshot(new VergerSnapshot(verger.getNom(), verger.getLocalisation()));
+        alerte.setAgriculteurId(agriculteurId);
+        alerte.setType(request.type());
+        alerte.setDescription(request.description());
+        alerte.setGeolocalisation(request.geolocalisation().toGeoJsonPoint());
+        alerte.setStatut(StatutAlerte.NOUVELLE);
+        alerte.setDateSignalement(Instant.now());
+        AlerteVerger saved = alerteRepository.save(alerte);
+
+        if (request.type() != TypeAlerte.MATURITE_OPTIMALE) {
+            vergerService.updateStatut(verger.getId(), StatutVerger.PROBLEME_SIGNALE);
+        } else {
+            vergerService.updateStatut(verger.getId(), StatutVerger.MATURITE_OPTIMALE);
+        }
+        return saved;
+    }
+
+    public AlerteVerger findById(String id) {
+        return alerteRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("AlerteVerger", id));
+    }
+
+    public List<AlerteVerger> findAll() {
+        return alerteRepository.findAllByOrderByDateSignalementDesc();
+    }
+
+    public List<AlerteVerger> findByStatut(StatutAlerte statut) {
+        return alerteRepository.findByStatutOrderByDateSignalementDesc(statut);
+    }
+
+    public List<AlerteVerger> findByAgriculteur(String agriculteurId) {
+        return alerteRepository.findByAgriculteurId(agriculteurId);
+    }
+
+    public AlerteVerger traiter(String id, String responsableId, StatutAlerte nouveauStatut) {
+        AlerteVerger alerte = findById(id);
+        alerte.setStatut(nouveauStatut);
+        alerte.setTraitePar(responsableId);
+        alerte.setDateTraitement(Instant.now());
+        AlerteVerger saved = alerteRepository.save(alerte);
+        notificationService.envoyer(
+                alerte.getAgriculteurId(), "ALERTE_TRAITEE",
+                "Votre signalement sur le verger " + alerte.getVergerSnapshot().getNom() + " a été " + nouveauStatut
+        );
+        return saved;
+    }
+}

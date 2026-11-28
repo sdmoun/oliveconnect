@@ -2,7 +2,7 @@ package com.oliveconnect.recolte.dto;
 
 import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.common.enums.TypeRecolte;
-import com.oliveconnect.recolte.Recolte;
+import com.oliveconnect.recolte.entity.Recolte;
 
 import java.time.Instant;
 

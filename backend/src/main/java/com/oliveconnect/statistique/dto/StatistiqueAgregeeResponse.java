@@ -1,6 +1,6 @@
 package com.oliveconnect.statistique.dto;
 
-import com.oliveconnect.statistique.StatistiqueAgregee;
+import com.oliveconnect.statistique.entity.StatistiqueAgregee;
 
 import java.time.Instant;
 

@@ -1,6 +1,6 @@
 package com.oliveconnect.security;
 
-import com.oliveconnect.utilisateur.UtilisateurRepository;
+import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;

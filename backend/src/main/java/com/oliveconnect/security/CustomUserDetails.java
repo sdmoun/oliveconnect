@@ -1,6 +1,6 @@
 package com.oliveconnect.security;
 
-import com.oliveconnect.utilisateur.Utilisateur;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

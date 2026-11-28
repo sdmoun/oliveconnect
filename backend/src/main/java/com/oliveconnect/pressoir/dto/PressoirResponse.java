@@ -1,6 +1,6 @@
 package com.oliveconnect.pressoir.dto;
 
-import com.oliveconnect.pressoir.Pressoir;
+import com.oliveconnect.pressoir.entity.Pressoir;
 import com.oliveconnect.verger.dto.GeoPointDto;
 
 public record PressoirResponse(

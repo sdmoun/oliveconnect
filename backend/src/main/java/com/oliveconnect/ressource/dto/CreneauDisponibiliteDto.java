@@ -1,6 +1,6 @@
 package com.oliveconnect.ressource.dto;
 
-import com.oliveconnect.ressource.CreneauDisponibilite;
+import com.oliveconnect.ressource.entity.CreneauDisponibilite;
 
 import java.time.Instant;
 

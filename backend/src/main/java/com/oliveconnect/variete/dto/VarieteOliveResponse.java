@@ -1,6 +1,6 @@
 package com.oliveconnect.variete.dto;
 
-import com.oliveconnect.variete.VarieteOlive;
+import com.oliveconnect.variete.entity.VarieteOlive;
 
 public record VarieteOliveResponse(
         String id,

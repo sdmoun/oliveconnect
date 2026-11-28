@@ -1,6 +1,6 @@
 package com.oliveconnect.alerte.dto;
 
-import com.oliveconnect.alerte.AlerteVerger;
+import com.oliveconnect.alerte.entity.AlerteVerger;
 import com.oliveconnect.common.enums.StatutAlerte;
 import com.oliveconnect.common.enums.TypeAlerte;
 import com.oliveconnect.verger.dto.GeoPointDto;

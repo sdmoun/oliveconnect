@@ -1,6 +1,6 @@
 package com.oliveconnect.notification.dto;
 
-import com.oliveconnect.notification.Notification;
+import com.oliveconnect.notification.entity.Notification;
 
 import java.time.Instant;
 

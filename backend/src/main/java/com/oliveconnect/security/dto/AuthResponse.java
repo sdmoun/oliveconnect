@@ -11,7 +11,7 @@ public record AuthResponse(
         String email,
         RoleUtilisateur role
 ) {
-    public static AuthResponse of(String token, com.oliveconnect.utilisateur.Utilisateur u) {
+    public static AuthResponse of(String token, com.oliveconnect.utilisateur.entity.Utilisateur u) {
         return new AuthResponse(token, "Bearer", u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getRole());
     }
 }

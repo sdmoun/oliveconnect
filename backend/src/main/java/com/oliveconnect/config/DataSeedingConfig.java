@@ -1,9 +1,9 @@
 package com.oliveconnect.config;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
-import com.oliveconnect.utilisateur.ProfilUtilisateur;
-import com.oliveconnect.utilisateur.Utilisateur;
-import com.oliveconnect.utilisateur.UtilisateurRepository;
+import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;

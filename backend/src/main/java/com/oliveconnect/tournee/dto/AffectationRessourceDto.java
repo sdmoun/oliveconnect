@@ -1,7 +1,7 @@
 package com.oliveconnect.tournee.dto;
 
 import com.oliveconnect.common.enums.TypeRessource;
-import com.oliveconnect.tournee.AffectationRessource;
+import com.oliveconnect.tournee.entity.AffectationRessource;
 
 import java.time.Instant;
 

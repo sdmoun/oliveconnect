@@ -1,7 +1,7 @@
 package com.oliveconnect.pressoir.dto;
 
 import com.oliveconnect.common.enums.QualiteOlive;
-import com.oliveconnect.pressoir.ReceptionPressoir;
+import com.oliveconnect.pressoir.entity.ReceptionPressoir;
 
 import java.time.Instant;
 

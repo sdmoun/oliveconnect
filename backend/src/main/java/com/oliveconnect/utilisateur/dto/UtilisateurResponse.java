@@ -1,8 +1,8 @@
 package com.oliveconnect.utilisateur.dto;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
-import com.oliveconnect.utilisateur.ProfilUtilisateur;
-import com.oliveconnect.utilisateur.Utilisateur;
+import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
 
 import java.time.Instant;
 

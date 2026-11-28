@@ -2,7 +2,7 @@ package com.oliveconnect.ressource.dto;
 
 import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.TypeRessource;
-import com.oliveconnect.ressource.Ressource;
+import com.oliveconnect.ressource.entity.Ressource;
 
 import java.util.List;
 import java.util.Map;

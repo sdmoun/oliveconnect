@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.oliveconnect.OliveConnectApiApplicationTests
--------------------------------------------------------------------------------
-Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.323 s -- in com.oliveconnect.OliveConnectApiApplicationTests

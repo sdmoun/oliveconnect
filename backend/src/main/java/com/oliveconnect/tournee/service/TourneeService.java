@@ -15,6 +15,7 @@ import com.oliveconnect.tournee.entity.AffectationRessource;
 import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.repository.TourneeRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -39,7 +40,12 @@ public class TourneeService {
         this.notificationService = notificationService;
     }
 
-    /** Planification d'une tournée : affecte récoltes validées + ressources disponibles. */
+    /**
+     * Planification d'une tournée : affecte récoltes validées + ressources disponibles.
+     * Transactionnel : écrit dans tournees, recoltes, notifications et ressources — si l'une
+     * de ces écritures échoue (ex. ressource devenue indisponible), tout est annulé.
+     */
+    @Transactional
     public Tournee planifier(String responsableCollecteId, PlanifierTourneeRequest request) {
         Tournee tournee = new Tournee();
         tournee.setDateTournee(request.dateTournee());

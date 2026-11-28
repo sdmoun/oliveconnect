@@ -23,7 +23,6 @@ public class AlerteVerger {
     @Id
     private String id;
 
-    @Indexed
     private String vergerId;
 
     private VergerSnapshot vergerSnapshot;

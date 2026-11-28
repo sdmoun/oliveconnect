@@ -5,14 +5,11 @@ import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
-import com.oliveconnect.ressource.dto.ReserverCreneauRequest;
-import com.oliveconnect.ressource.entity.CreneauDisponibilite;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class RessourceService {
@@ -59,16 +56,18 @@ public class RessourceService {
         return ressourceRepository.save(ressource);
     }
 
-    /** Réservation atomique pour une tournée (affectation, règle R2/R6). */
-    public Ressource reserver(String id, ReserverCreneauRequest request) {
+    /**
+     * Réservation pour une tournée (règle R2/R6) : méthode interne, appelée uniquement par
+     * TourneeService.planifier. Le créneau lui-même (dates, tourneeId) est porté par
+     * tournees.ressourcesAffectees, seule source de vérité du calendrier — ici on ne fait
+     * que la transition de statut, pour éviter de dupliquer la même donnée de planification
+     * dans deux collections (diapo 17 : « chaque copie a un prix »).
+     */
+    public Ressource reserver(String id) {
         Ressource ressource = findById(id);
         if (ressource.getStatut() != StatutRessource.DISPONIBLE) {
             throw new BusinessRuleException("Ressource non disponible: " + id);
         }
-        CreneauDisponibilite creneau = new CreneauDisponibilite(
-                UUID.randomUUID().toString(), request.debut(), request.fin(), "RESERVE", request.tourneeId()
-        );
-        ressource.getDisponibilites().add(creneau);
         ressource.setStatut(StatutRessource.AFFECTE);
         return ressourceRepository.save(ressource);
     }

@@ -2,6 +2,7 @@ package com.oliveconnect.verger.controller;
 
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.verger.dto.CreateVergerRequest;
+import com.oliveconnect.verger.dto.VergerCartePubliqueResponse;
 import com.oliveconnect.verger.dto.VergerResponse;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
@@ -24,7 +25,7 @@ public class VergerController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('AGRICULTEUR','ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('AGRICULTEUR','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
     public ResponseEntity<VergerResponse> create(@Valid @RequestBody CreateVergerRequest request) {
         Verger created = vergerService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(VergerResponse.from(created));
@@ -35,21 +36,13 @@ public class VergerController {
             @RequestParam(required = false) String agriculteurId,
             @RequestParam(required = false) StatutVerger statut
     ) {
-        List<Verger> vergers;
-        if (agriculteurId != null) {
-            vergers = vergerService.findByAgriculteur(agriculteurId);
-        } else if (statut != null) {
-            vergers = vergerService.findByStatut(statut);
-        } else {
-            vergers = vergerService.findAll();
-        }
-        return vergers.stream().map(VergerResponse::from).toList();
+        return vergerService.findAllVisibles(agriculteurId, statut).stream().map(VergerResponse::from).toList();
     }
 
     /** Carte interactive publique (Visiteur) : positions et statuts, sans données sensibles. */
     @GetMapping("/public/carte")
-    public List<VergerResponse> cartePublique() {
-        return vergerService.findAll().stream().map(VergerResponse::from).toList();
+    public List<VergerCartePubliqueResponse> cartePublique() {
+        return vergerService.findAll().stream().map(VergerCartePubliqueResponse::from).toList();
     }
 
     @GetMapping("/proches")
@@ -63,7 +56,7 @@ public class VergerController {
 
     @GetMapping("/{id}")
     public VergerResponse findById(@PathVariable String id) {
-        return VergerResponse.from(vergerService.findById(id));
+        return VergerResponse.from(vergerService.findByIdVisible(id));
     }
 
     @PatchMapping("/{id}/statut")

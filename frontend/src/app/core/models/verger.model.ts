@@ -22,6 +22,16 @@ export interface Verger {
   dateCreation?: string;
 }
 
+/** Carte publique (visiteur, sans authentification) : aucune donnée personnelle. */
+export interface VergerCartePublique {
+  id: string;
+  nom: string;
+  localisation: GeoPoint;
+  statut: StatutVerger;
+  niveauMaturite: number;
+  varietes: string[];
+}
+
 export interface CreateVergerRequest {
   nom: string;
   agriculteurId?: string;

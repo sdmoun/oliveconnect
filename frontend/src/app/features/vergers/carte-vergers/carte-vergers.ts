@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, OnDestroy } from '@angular/core';
 import * as L from 'leaflet';
 import { LABELS_STATUT_VERGER, StatutVerger } from '../../../core/models/enums';
-import { Verger } from '../../../core/models/verger.model';
+import { VergerCartePublique } from '../../../core/models/verger.model';
 import { VergerService } from '../../../core/services/verger.service';
 
 const COULEURS_STATUT: Record<StatutVerger, string> = {
@@ -41,7 +41,7 @@ export class CarteVergers implements AfterViewInit, OnDestroy {
     this.carte?.remove();
   }
 
-  private afficherVergers(vergers: Verger[]): void {
+  private afficherVergers(vergers: VergerCartePublique[]): void {
     if (!this.carte) {
       return;
     }
@@ -56,7 +56,8 @@ export class CarteVergers implements AfterViewInit, OnDestroy {
         .bindPopup(
           `<strong>${verger.nom}</strong><br/>` +
             `${LABELS_STATUT_VERGER[verger.statut]}<br/>` +
-            `Maturité: ${Math.round(verger.niveauMaturite * 100)}%`,
+            `Maturité: ${Math.round(verger.niveauMaturite * 100)}%<br/>` +
+            `Variétés: ${verger.varietes.length > 0 ? verger.varietes.join(', ') : 'non renseignées'}`,
         )
         .addTo(this.carte);
     }

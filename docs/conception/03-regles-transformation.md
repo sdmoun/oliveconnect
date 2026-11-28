@@ -59,6 +59,16 @@ de sous-documents d'affectation) du côté de la classe qui constitue le point
 d'entrée naturel des requêtes : `Tournee`, car les cas d'usage (« planning du
 jour », « ressources mobilisées ») partent toujours de la tournée.
 
+Corollaire : `tournees.ressourcesAffectees` est la **seule** source de
+vérité du planning d'une ressource. Un calendrier par ressource n'est pas
+stocké en plus côté `Ressource` — ce serait dupliquer la même information
+dans deux collections (diapo 17 : *« chaque copie a un prix »*) et créer un
+tableau qui grossit sans jamais être purgé, l'anti-patron de la diapo 13. Le
+calendrier d'une ressource est au contraire **reconstruit** par une requête
+sur `tournees`, filtrée par `"ressourcesAffectees.ressourceId"` et triée par
+`dateTournee`, servie par un index multikey dédié (motif de la diapo 14,
+« référence étendue » côté tableau).
+
 ## R7 — Agrégations coûteuses et seuil de performance → vue matérialisée
 Le cahier des charges impose qu'une consultation ne dépasse pas 10 s. Pour
 toute donnée du diagramme qui est un **résultat calculé** par agrégation sur
@@ -87,7 +97,25 @@ Les `<<enumeration>>` du diagramme (`StatutRecolte`, `TypeAlerte`, etc.) ne
 deviennent jamais des collections séparées : ce sont des champs `String`
 contraints par une validation de schéma MongoDB (`$jsonSchema` / `enum`) au
 niveau de la collection qui les porte, et par l'énumération Java côté
-`Entity` Spring Data.
+`Entity` Spring Data. Concrètement (diapo 5 et 35 : *« un validateur
+$jsonSchema peut imposer une structure minimale à chaque écriture »*),
+`SchemaValidationConfig` applique au démarrage un validateur
+`validationAction: "error"` sur `recoltes`, `receptionsPressoir` et
+`vergers` — champs obligatoires, `enum` des statuts/types, `poids`/
+`quantiteEstimee` positifs, `localisation` validée comme GeoJSON. Ce
+validateur protège l'intégrité même pour une écriture qui contournerait la
+couche Service (import de flux externes, section III.2).
+
+## R11 — Un index se justifie par une requête réelle, sinon il se supprime
+Tout index déclaré doit correspondre à une méthode de repository
+effectivement appelée par un Service ; sinon il coûte à chaque écriture sans
+bénéfice (diapo 58 : *« un index n'est jamais gratuit »*) et se supprime,
+avec la méthode de requête morte qui l'accompagne. Un index simple qui n'est
+que le **préfixe** d'un index composé existant est lui aussi supprimé
+(diapo 70, Exercice C) : il n'apporte rien que le composé ne couvre déjà. À
+l'inverse, un index composé doit respecter la règle **ESR** — Égalité, puis
+Sort, puis Range (diapo 52) — sous peine de ne pas servir une requête dont le
+filtre n'est pas en tête du composé.
 
 ## Tableau récapitulatif
 

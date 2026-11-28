@@ -21,7 +21,6 @@ public class Recolte {
     @Id
     private String id;
 
-    @Indexed
     private String vergerId;
 
     @Indexed
@@ -29,7 +28,6 @@ public class Recolte {
 
     private TypeRecolte type;
 
-    @Indexed
     private StatutRecolte statut = StatutRecolte.DEMANDEE;
 
     private Instant dateSouhaitee;

@@ -9,7 +9,6 @@ import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.service.RecolteService;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
-import com.oliveconnect.ressource.dto.ReserverCreneauRequest;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
 import com.oliveconnect.tournee.entity.AffectationRessource;
@@ -63,12 +62,7 @@ public class TourneeService {
 
         if (request.ressources() != null) {
             request.ressources().forEach(affectationRequest -> {
-                Ressource ressource = ressourceService.reserver(
-                        affectationRequest.ressourceId(),
-                        new ReserverCreneauRequest(
-                                affectationRequest.creneauDebut(), affectationRequest.creneauFin(), saved.getId()
-                        )
-                );
+                Ressource ressource = ressourceService.reserver(affectationRequest.ressourceId());
                 saved.getRessourcesAffectees().add(new AffectationRessource(
                         ressource.getId(), ressource.getType(),
                         affectationRequest.creneauDebut(), affectationRequest.creneauFin()
@@ -93,6 +87,11 @@ public class TourneeService {
 
     public List<Tournee> findByChefEquipe(String chefEquipeId) {
         return tourneeRepository.findByChefEquipeId(chefEquipeId);
+    }
+
+    /** Calendrier d'une ressource : tournées où elle est affectée, triées par date. */
+    public List<Tournee> findByRessource(String ressourceId) {
+        return tourneeRepository.findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc(ressourceId);
     }
 
     public Tournee demarrer(String id) {

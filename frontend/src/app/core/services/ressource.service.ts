@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TypeRessource } from '../models/enums';
-import { CreateRessourceRequest, Ressource } from '../models/ressource.model';
+import { CalendrierRessourceEntry, CreateRessourceRequest, Ressource } from '../models/ressource.model';
 
 @Injectable({ providedIn: 'root' })
 export class RessourceService {
@@ -20,5 +20,9 @@ export class RessourceService {
 
   create(request: CreateRessourceRequest): Observable<Ressource> {
     return this.http.post<Ressource>(this.baseUrl, request);
+  }
+
+  calendrier(id: string): Observable<CalendrierRessourceEntry[]> {
+    return this.http.get<CalendrierRessourceEntry[]>(`${this.baseUrl}/${id}/calendrier`);
   }
 }

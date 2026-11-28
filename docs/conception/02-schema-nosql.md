@@ -43,7 +43,8 @@ collection** avec un champ discriminant `role`, et un sous-document
   "profil": { "cin": "...", "adresse": "..." }
 }
 ```
-- **Index** : `{email: 1}` unique (authentification) ; `{role: 1}`.
+- **Index** : `{email: 1}` unique (authentification) ; `{role: 1}` (liste des
+  utilisateurs par rôle, `GET /utilisateurs?role=...`).
 - Raison d'une collection unique : l'authentification/connexion interroge
   « un utilisateur par email » indépendamment du rôle ; séparer en
   collections par rôle obligerait soit un scatter-gather au login, soit une
@@ -78,10 +79,19 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   cardinalité bornée (quelques parcelles par verger), pas besoin de
   pagination ni d'index propre.
 - **Index** : `{localisation: "2dsphere"}` (carte interactive, recherche de
-  proximité) ; `{agriculteurId: 1}` ; `{statut: 1}`.
+  proximité) ; `{agriculteurId: 1, statut: 1}` composé — sert à la fois
+  `findByAgriculteurId` seul (préfixe) et `findByAgriculteurIdAndStatut`
+  (égalité sur les deux champs, cf. règle ESR, diapo 52) ; `{statut: 1}`
+  séparé, car un filtre par statut seul n'est pas préfixe du composé
+  précédent (diapo 51 : *« score seul : non, ce n'est pas un préfixe »*).
 - Répond à l'exigence de performance (carte < 10 s) : une requête géospatiale
   indexée sur une collection de quelques centaines de documents est
   immédiate.
+- **Validateur `$jsonSchema`** (`validationAction: "error"`, cours diapo 5 et
+  35) : `nom`, `agriculteurId`, `localisation`, `superficie`, `statut`
+  obligatoires ; `statut` restreint à l'énumération `StatutVerger` ;
+  `localisation` validée comme un GeoJSON `Point` (`type` + `coordinates` à
+  2 éléments). Appliqué au démarrage par `SchemaValidationConfig`.
 
 ### 2.4 `alertes`
 ```json
@@ -127,8 +137,14 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
 - Référencée depuis `tournees` (voir 2.6), pas l'inverse : l'agriculteur doit
   pouvoir consulter/modifier/annuler sa demande indépendamment de l'état de
   planification (section du sujet : « avant le démarrage de la tournée »).
-- **Index** : `{agriculteurId: 1, statut: 1}` ; `{statut: 1, dateSouhaitee: 1}`
-  (file de planification du responsable de collecte).
+- **Index** : `{agriculteurId: 1}` (« mes récoltes ») ; `{statut: 1,
+  dateSouhaitee: 1}` (égalité puis tri, règle ESR — file de planification du
+  responsable de collecte). Aucun index sur `vergerId`/`tourneeId` : aucune
+  requête du code ne filtre dessus (diapo 58 : *« n'indexer que les champs
+  utilisés par les requêtes fréquentes »*).
+- **Validateur `$jsonSchema`** : `vergerId`, `agriculteurId`, `type`,
+  `statut`, `dateSouhaitee`, `quantiteEstimee` obligatoires ; `type`/`statut`
+  restreints à leurs énumérations ; `quantiteEstimee` strictement positive.
 
 ### 2.6 `tournees`
 ```json
@@ -156,7 +172,14 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   d'entrée naturel pour « qu'est-ce qui est prévu aujourd'hui », mais la
   donnée de référence reste `recoltes` pour éviter la duplication de son
   cycle de vie propre.
-- **Index** : `{dateTournee: 1, statut: 1}` ; `{chefEquipeId: 1}`.
+- **Index** : `{statut: 1, dateTournee: 1}` — composé réordonné (égalité sur
+  `statut`, qui est le filtre réellement utilisé par `GET /tournees?statut=`,
+  puis tri/plage sur `dateTournee` ; règle ESR, diapo 52 : *« Égalité, puis
+  Sort, puis Range »* — l'ancien ordre `{dateTournee:1, statut:1}` ne servait
+  pas une requête par statut seul, qui n'est pas préfixe) ; `{chefEquipeId:
+  1}` ; `{"ressourcesAffectees.ressourceId": 1, dateTournee: 1}` — **index
+  multikey** (diapo 14 : *« db.livres.createIndex({"auteurs._id": 1}) »*)
+  servant le calendrier d'une ressource (voir §2.7).
 
 ### 2.7 `ressources`
 ```json
@@ -166,16 +189,24 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   "libelle": "Tracteur 3",
   "statut": "DISPONIBLE",
   "responsableLogistiqueId": ObjectId,
-  "attributsSpecifiques": { "immatriculation": "..." },
-  "disponibilites": [
-    { "debut": ISODate, "fin": ISODate, "statut": "RESERVE" }
-  ]
+  "attributsSpecifiques": { "immatriculation": "..." }
 }
 ```
 - Une seule collection avec discriminant `type` (même logique que
   `utilisateurs`) : le calendrier logistique interroge « toutes les
   ressources disponibles à telle date », tous types confondus.
-- `disponibilites` embarqué : petite liste bornée par ressource.
+- **Pas de champ `disponibilites`** : un premier jet avait embarqué ici un
+  tableau de créneaux, mais ce tableau grossit à chaque réservation sans
+  jamais être purgé — exactement l'anti-patron du **tableau non borné**
+  (diapo 13) — et dupliquait la même information que
+  `tournees.ressourcesAffectees` (diapo 17 : *« chaque copie a un prix »*).
+  Le calendrier d'une ressource (exigé par le sujet) est désormais
+  **reconstruit par requête** sur `tournees`, seule source de vérité du
+  planning (diapo 6 : *« les données lues ensemble sont stockées
+  ensemble »* — ce planning est déjà lu avec la tournée) :
+  `db.tournees.find({ "ressourcesAffectees.ressourceId": id }).sort({ dateTournee: 1 })`,
+  servie par l'index multikey décrit en §2.6. Exposé par
+  `GET /api/ressources/{id}/calendrier`.
 - **Index** : `{type: 1, statut: 1}`.
 
 ### 2.8 `pressoirs`
@@ -198,6 +229,9 @@ pour éviter les lectures-avant-écriture concurrentes.
 }
 ```
 - **Index** : `{pressoirId: 1, dateReception: -1}` ; `{tourneeId: 1}`.
+- **Validateur `$jsonSchema`** : `tourneeId`, `pressoirId`, `benneRessourceId`,
+  `poids`, `qualite`, `dateReception` obligatoires ; `poids` strictement
+  positif ; `qualite` restreinte à l'énumération `QualiteOlive`.
 
 ### 2.10 `notifications`
 ```json
@@ -210,8 +244,13 @@ pour éviter les lectures-avant-écriture concurrentes.
   "dateEnvoi": ISODate
 }
 ```
-- **Index** : `{destinataireId: 1, lue: 1}` (compteur non-lus) ; **index TTL**
-  `{dateEnvoi: 1}, expireAfterSeconds: 7776000` (purge auto après 90 jours).
+- **Index** : `{destinataireId: 1, lue: 1}` (compteur non-lus) ;
+  `{destinataireId: 1, dateEnvoi: -1}` (liste « mes notifications » triée par
+  date — un simple `{destinataireId: 1}` existait auparavant mais était
+  **redondant**, préfixe strict de ces deux composés, diapo 70 ; il a été
+  supprimé et remplacé par ce second composé qui le couvre en préfixe tout en
+  servant en plus le tri) ; **index TTL** `{dateEnvoi: 1}, expireAfterSeconds:
+  7776000` (purge auto après 90 jours).
 
 ### 2.11 `donneesMeteo` / `donneesCapteurMaturite`
 Déclarées comme **collections time series** MongoDB natives :
@@ -242,7 +281,9 @@ db.createCollection("donneesMeteo", {
   `receptionsPressoir`), **jamais** interrogée en agrégation live depuis
   l'UI — c'est la seule façon de garantir le seuil des 10 s du cahier des
   charges quand le volume de données brutes grossit en pleine saison.
-- **Index** : `{vergerId: 1, periode: 1}` unique.
+- **Index** : `{vergerId: 1, periode: 1}` unique ; `{periode: 1}` — le
+  tableau de bord par défaut (`GET /statistiques` sans `vergerId`) interroge
+  `periode` seul, qui n'est pas préfixe du composé précédent (diapo 51).
 
 ## 3. Clés de partitionnement (perspective sharding)
 

@@ -4,6 +4,7 @@ import com.oliveconnect.common.enums.StatutVerger;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.GeoSpatialIndexed;
 import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Document(collection = "vergers")
+@CompoundIndex(name = "agriculteur_statut_idx", def = "{'agriculteurId': 1, 'statut': 1}")
 public class Verger {
 
     @Id
@@ -21,7 +23,6 @@ public class Verger {
 
     private String nom;
 
-    @Indexed
     private String agriculteurId;
 
     @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)

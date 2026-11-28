@@ -24,6 +24,7 @@
         <th>Type</th>
         <th>Libellé</th>
         <th>Statut</th>
+        <th>Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -32,7 +33,32 @@
           <td>{{ ressource.type }}</td>
           <td>{{ ressource.libelle }}</td>
           <td><span class="badge">{{ ressource.statut }}</span></td>
+          <td>
+            <button type="button" (click)="voirCalendrier(ressource)">
+              {{ calendrierRessourceId() === ressource.id ? 'Masquer' : 'Calendrier' }}
+            </button>
+          </td>
         </tr>
+        @if (calendrierRessourceId() === ressource.id) {
+          <tr>
+            <td colspan="4">
+              @if (calendrierEntrees().length === 0) {
+                <p>Aucune tournée planifiée pour cette ressource.</p>
+              } @else {
+                <ul class="calendrier">
+                  @for (entree of calendrierEntrees(); track entree.tourneeId) {
+                    <li>
+                      {{ entree.dateTournee | date: 'dd/MM/yyyy' }} — {{ entree.statutTournee }}
+                      @if (entree.creneauDebut && entree.creneauFin) {
+                        ({{ entree.creneauDebut | date: 'HH:mm' }} - {{ entree.creneauFin | date: 'HH:mm' }})
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </td>
+          </tr>
+        }
       }
     </tbody>
   </table>

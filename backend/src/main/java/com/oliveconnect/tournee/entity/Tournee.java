@@ -13,7 +13,8 @@ import java.util.List;
 
 @Document(collection = "tournees")
 @CompoundIndexes({
-        @CompoundIndex(name = "date_statut_idx", def = "{'dateTournee': 1, 'statut': 1}")
+        @CompoundIndex(name = "statut_date_idx", def = "{'statut': 1, 'dateTournee': 1}"),
+        @CompoundIndex(name = "ressource_date_idx", def = "{'ressourcesAffectees.ressourceId': 1, 'dateTournee': 1}")
 })
 public class Tournee {
 

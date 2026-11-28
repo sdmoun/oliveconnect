@@ -23,7 +23,8 @@ une équipe de 3 étudiants.
   `RecolteRepository`, `TourneeRepository`, `RessourceRepository`,
   `AlerteVergerRepository`, …).
 - **Requêtes dérivées** pour les cas simples :
-  `findByAgriculteurIdAndStatut(String agriculteurId, StatutRecolte statut)`.
+  `findByAgriculteurIdAndStatut(String agriculteurId, StatutVerger statut)`
+  sur `VergerRepository`.
 - **`@Query` avec opérateurs géospatiaux** pour la carte interactive :
   `@Query("{ 'localisation': { $nearSphere: { $geometry: ?0, $maxDistance: ?1 } } }")`.
 - **`MongoTemplate` + `Aggregation` (API Java)** pour :
@@ -31,10 +32,13 @@ une équipe de 3 étudiants.
     (règle R7) via un pipeline `$group` + `$merge` ;
   - les mises à jour atomiques (`$inc` sur `capaciteDisponible` d'un
     pressoir).
-- **Validation de schéma** : `@Document` + Bean Validation (`@NotNull`,
-  `@Min`…) côté couche Entity, doublée d'un validateur MongoDB
-  (`$jsonSchema`) sur chaque collection pour garantir l'intégrité même en
-  cas d'écriture hors API (import des flux externes, section III.2).
+- **Validation de schéma** : Bean Validation (`@NotNull`, `@Min`…) côté DTO
+  (frontière Controller), doublée d'un validateur MongoDB `$jsonSchema`
+  (`validationAction: "error"`, cours diapo 5 et 35) sur `recoltes`,
+  `receptionsPressoir` et `vergers` — appliqué au démarrage par
+  `SchemaValidationConfig` (via `collMod`/`create` selon que la collection
+  existe déjà), pour garantir l'intégrité même en cas d'écriture hors API
+  (import des flux externes, section III.2).
 - **Index déclaratifs** : annotations `@Indexed`, `@GeoSpatialIndexed`,
   `@CompoundIndex` sur les entités, appliqués au démarrage
   (`MongoMappingContext` + `IndexOperations`), plutôt que des scripts

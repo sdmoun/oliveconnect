@@ -53,22 +53,19 @@ public class RecolteController {
 
     @GetMapping("/{id}")
     public RecolteResponse findById(@PathVariable String id) {
-        return RecolteResponse.from(recolteService.findById(id));
+        return RecolteResponse.from(recolteService.findByIdVisible(id));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('AGRICULTEUR')")
-    public RecolteResponse modifier(Authentication authentication, @PathVariable String id,
-                                     @Valid @RequestBody UpdateRecolteRequest request) {
-        String agriculteurId = utilisateurService.findByEmail(authentication.getName()).getId();
-        return RecolteResponse.from(recolteService.modifier(id, agriculteurId, request));
+    public RecolteResponse modifier(@PathVariable String id, @Valid @RequestBody UpdateRecolteRequest request) {
+        return RecolteResponse.from(recolteService.modifier(id, request));
     }
 
     @PatchMapping("/{id}/annuler")
     @PreAuthorize("hasRole('AGRICULTEUR')")
-    public RecolteResponse annuler(Authentication authentication, @PathVariable String id) {
-        String agriculteurId = utilisateurService.findByEmail(authentication.getName()).getId();
-        return RecolteResponse.from(recolteService.annuler(id, agriculteurId));
+    public RecolteResponse annuler(@PathVariable String id) {
+        return RecolteResponse.from(recolteService.annuler(id));
     }
 
     @PatchMapping("/{id}/valider")

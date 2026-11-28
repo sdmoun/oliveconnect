@@ -1,12 +1,15 @@
 package com.oliveconnect.recolte.service;
 
 import com.oliveconnect.common.enums.StatutRecolte;
+import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.recolte.dto.CreateRecolteRequest;
 import com.oliveconnect.recolte.dto.UpdateRecolteRequest;
 import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.repository.RecolteRepository;
+import com.oliveconnect.security.CurrentUser;
+import com.oliveconnect.security.CurrentUserProvider;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -21,9 +24,11 @@ public class RecolteService {
     );
 
     private final RecolteRepository recolteRepository;
+    private final CurrentUserProvider currentUserProvider;
 
-    public RecolteService(RecolteRepository recolteRepository) {
+    public RecolteService(RecolteRepository recolteRepository, CurrentUserProvider currentUserProvider) {
         this.recolteRepository = recolteRepository;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public Recolte declarer(String agriculteurId, CreateRecolteRequest request) {
@@ -44,6 +49,13 @@ public class RecolteService {
         return recolteRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Recolte", id));
     }
 
+    /** Utilisé par l'endpoint exposé : applique le contrôle de propriété pour un AGRICULTEUR. */
+    public Recolte findByIdVisible(String id) {
+        Recolte recolte = findById(id);
+        verifierProprietaireSiAgriculteur(recolte);
+        return recolte;
+    }
+
     public List<Recolte> findAll() {
         return recolteRepository.findAll();
     }
@@ -56,13 +68,9 @@ public class RecolteService {
         return recolteRepository.findByStatutOrderByDateSouhaiteeAsc(statut);
     }
 
-    public List<Recolte> findByTournee(String tourneeId) {
-        return recolteRepository.findByTourneeId(tourneeId);
-    }
-
-    public Recolte modifier(String id, String agriculteurId, UpdateRecolteRequest request) {
+    public Recolte modifier(String id, UpdateRecolteRequest request) {
         Recolte recolte = findById(id);
-        verifierProprietaire(recolte, agriculteurId);
+        verifierProprietaireSiAgriculteur(recolte);
         verifierModifiable(recolte);
         recolte.setDateSouhaitee(request.dateSouhaitee());
         recolte.setQuantiteEstimee(request.quantiteEstimee());
@@ -71,9 +79,9 @@ public class RecolteService {
         return recolteRepository.save(recolte);
     }
 
-    public Recolte annuler(String id, String agriculteurId) {
+    public Recolte annuler(String id) {
         Recolte recolte = findById(id);
-        verifierProprietaire(recolte, agriculteurId);
+        verifierProprietaireSiAgriculteur(recolte);
         verifierModifiable(recolte);
         recolte.setStatut(StatutRecolte.ANNULEE);
         recolte.setDateModification(Instant.now());
@@ -126,9 +134,10 @@ public class RecolteService {
         return recolteRepository.save(recolte);
     }
 
-    private void verifierProprietaire(Recolte recolte, String agriculteurId) {
-        if (!recolte.getAgriculteurId().equals(agriculteurId)) {
-            throw new BusinessRuleException("Cette récolte n'appartient pas à cet agriculteur");
+    private void verifierProprietaireSiAgriculteur(Recolte recolte) {
+        CurrentUser currentUser = currentUserProvider.get();
+        if (currentUser.isAgriculteur() && !recolte.getAgriculteurId().equals(currentUser.id())) {
+            throw new AccessDeniedBusinessException("Cette récolte n'appartient pas à l'utilisateur courant");
         }
     }
 

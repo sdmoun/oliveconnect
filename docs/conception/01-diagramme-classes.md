@@ -218,7 +218,7 @@ classDiagram
       +Date creneauDebut
       +Date creneauFin
     }
-    Tournee "0..*" --> "0..*" AffectationRessource : mobilise
+    Tournee "1" *-- "0..*" AffectationRessource : mobilise
     AffectationRessource "0..*" --> "1" Ressource : concerne
 
     %% ===================== PRESSOIR =====================
@@ -232,7 +232,7 @@ classDiagram
     class ReceptionPressoir {
       +String id
       +double poids
-      +String qualite
+      +QualiteOlive qualite
       +Date dateReception
     }
     class QualiteOlive {
@@ -289,9 +289,15 @@ classDiagram
 
 - `Utilisateur` est une classe abstraite : chaque sous-type correspond à un
   profil métier de la section IV du cahier des charges.
-- `AffectationRessource` est une **classe-association** : elle porte la
-  période d'affectation d'une ressource à une tournée (plusieurs ressources
-  par tournée, une ressource pouvant être réaffectée dans le temps).
+- `AffectationRessource` est une **classe-association en composition** avec
+  `Tournee` (`Tournee "1" *-- "0..*" AffectationRessource`) : elle porte la
+  période d'affectation d'une ressource à une tournée, n'existe pas en dehors
+  de sa tournée, et son nombre est borné (quelques ressources par tournée) —
+  c'est la traduction directe du motif « classe d'association » (cours,
+  diapo 15) et de la règle R2 ([03-regles-transformation.md](03-regles-transformation.md)).
+  Sa relation vers `Ressource`, elle, reste une **référence** simple
+  (`AffectationRessource "0..*" --> "1" Ressource`) : une ressource a un cycle
+  de vie indépendant et est partagée entre plusieurs tournées dans le temps.
 - `DonneeMeteo` et `DonneeCapteurMaturite` matérialisent les flux externes
   simulés (section III.2 du sujet) — volumétrie élevée, écritures en continu,
   c'est le principal argument justifiant le choix NoSQL (cf.

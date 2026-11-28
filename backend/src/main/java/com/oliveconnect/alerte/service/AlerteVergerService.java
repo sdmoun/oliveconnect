@@ -7,8 +7,11 @@ import com.oliveconnect.alerte.repository.AlerteVergerRepository;
 import com.oliveconnect.common.enums.StatutAlerte;
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.enums.TypeAlerte;
+import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.notification.service.NotificationService;
+import com.oliveconnect.security.CurrentUser;
+import com.oliveconnect.security.CurrentUserProvider;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
 import org.springframework.stereotype.Service;
@@ -22,12 +25,14 @@ public class AlerteVergerService {
     private final AlerteVergerRepository alerteRepository;
     private final VergerService vergerService;
     private final NotificationService notificationService;
+    private final CurrentUserProvider currentUserProvider;
 
     public AlerteVergerService(AlerteVergerRepository alerteRepository, VergerService vergerService,
-                                NotificationService notificationService) {
+                                NotificationService notificationService, CurrentUserProvider currentUserProvider) {
         this.alerteRepository = alerteRepository;
         this.vergerService = vergerService;
         this.notificationService = notificationService;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public AlerteVerger signaler(String agriculteurId, CreateAlerteRequest request) {
@@ -54,6 +59,16 @@ public class AlerteVergerService {
 
     public AlerteVerger findById(String id) {
         return alerteRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("AlerteVerger", id));
+    }
+
+    /** Utilisé par l'endpoint exposé : applique le contrôle de propriété pour un AGRICULTEUR. */
+    public AlerteVerger findByIdVisible(String id) {
+        AlerteVerger alerte = findById(id);
+        CurrentUser currentUser = currentUserProvider.get();
+        if (currentUser.isAgriculteur() && !alerte.getAgriculteurId().equals(currentUser.id())) {
+            throw new AccessDeniedBusinessException("Cette alerte n'appartient pas à l'utilisateur courant");
+        }
+        return alerte;
     }
 
     public List<AlerteVerger> findAll() {

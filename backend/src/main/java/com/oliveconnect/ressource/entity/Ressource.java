@@ -7,9 +7,7 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @Document(collection = "ressources")
@@ -26,7 +24,6 @@ public class Ressource {
     private StatutRessource statut = StatutRessource.DISPONIBLE;
     private String responsableLogistiqueId;
     private Map<String, Object> attributsSpecifiques = new HashMap<>();
-    private List<CreneauDisponibilite> disponibilites = new ArrayList<>();
 
     public Ressource() {
     }
@@ -77,13 +74,5 @@ public class Ressource {
 
     public void setAttributsSpecifiques(Map<String, Object> attributsSpecifiques) {
         this.attributsSpecifiques = attributsSpecifiques;
-    }
-
-    public List<CreneauDisponibilite> getDisponibilites() {
-        return disponibilites;
-    }
-
-    public void setDisponibilites(List<CreneauDisponibilite> disponibilites) {
-        this.disponibilites = disponibilites;
     }
 }

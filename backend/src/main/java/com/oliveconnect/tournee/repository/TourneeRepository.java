@@ -12,5 +12,5 @@ public interface TourneeRepository extends MongoRepository<Tournee, String> {
 
     List<Tournee> findByChefEquipeId(String chefEquipeId);
 
-    List<Tournee> findByDateTourneeBetween(java.time.Instant debut, java.time.Instant fin);
+    List<Tournee> findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc(String ressourceId);
 }

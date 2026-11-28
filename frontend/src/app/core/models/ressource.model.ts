@@ -1,12 +1,4 @@
-import { StatutRessource, TypeRessource } from './enums';
-
-export interface CreneauDisponibilite {
-  id?: string;
-  debut: string;
-  fin: string;
-  statut: string;
-  tourneeId?: string;
-}
+import { StatutRessource, StatutTournee, TypeRessource } from './enums';
 
 export interface Ressource {
   id: string;
@@ -15,7 +7,6 @@ export interface Ressource {
   statut: StatutRessource;
   responsableLogistiqueId?: string;
   attributsSpecifiques?: Record<string, unknown>;
-  disponibilites: CreneauDisponibilite[];
 }
 
 export interface CreateRessourceRequest {
@@ -23,4 +14,13 @@ export interface CreateRessourceRequest {
   libelle: string;
   responsableLogistiqueId?: string;
   attributsSpecifiques?: Record<string, unknown>;
+}
+
+/** Calendrier d'une ressource : une entrée par tournée où elle est affectée. */
+export interface CalendrierRessourceEntry {
+  tourneeId: string;
+  dateTournee: string;
+  statutTournee: StatutTournee;
+  creneauDebut?: string;
+  creneauFin?: string;
 }

@@ -1,8 +1,10 @@
 package com.oliveconnect.notification.service;
 
+import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.notification.entity.Notification;
 import com.oliveconnect.notification.repository.NotificationRepository;
+import com.oliveconnect.security.CurrentUserProvider;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -12,9 +14,11 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final CurrentUserProvider currentUserProvider;
 
-    public NotificationService(NotificationRepository notificationRepository) {
+    public NotificationService(NotificationRepository notificationRepository, CurrentUserProvider currentUserProvider) {
         this.notificationRepository = notificationRepository;
+        this.currentUserProvider = currentUserProvider;
     }
 
     public Notification envoyer(String destinataireId, String typeEvenement, String message) {
@@ -34,9 +38,14 @@ public class NotificationService {
         return notificationRepository.countByDestinataireIdAndLueFalse(destinataireId);
     }
 
+    /** Vérifie destinataireId pour tous les rôles, pas seulement AGRICULTEUR : une notification n'appartient qu'à son destinataire. */
     public Notification marquerLue(String id) {
         Notification notification = notificationRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Notification", id));
+        String currentUserId = currentUserProvider.get().id();
+        if (!notification.getDestinataireId().equals(currentUserId)) {
+            throw new AccessDeniedBusinessException("Cette notification n'appartient pas à l'utilisateur courant");
+        }
         notification.setLue(true);
         return notificationRepository.save(notification);
     }

@@ -53,7 +53,7 @@ public class AlerteVergerController {
 
     @GetMapping("/{id}")
     public AlerteResponse findById(@PathVariable String id) {
-        return AlerteResponse.from(alerteService.findById(id));
+        return AlerteResponse.from(alerteService.findByIdVisible(id));
     }
 
     @PatchMapping("/{id}/traiter")

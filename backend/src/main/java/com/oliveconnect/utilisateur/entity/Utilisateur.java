@@ -26,6 +26,7 @@ public class Utilisateur {
 
     private String telephone;
 
+    @Indexed
     private RoleUtilisateur role;
 
     private boolean actif = true;

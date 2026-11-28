@@ -10,8 +10,6 @@ public interface AlerteVergerRepository extends MongoRepository<AlerteVerger, St
 
     List<AlerteVerger> findByStatutOrderByDateSignalementDesc(StatutAlerte statut);
 
-    List<AlerteVerger> findByVergerId(String vergerId);
-
     List<AlerteVerger> findByAgriculteurId(String agriculteurId);
 
     List<AlerteVerger> findAllByOrderByDateSignalementDesc();

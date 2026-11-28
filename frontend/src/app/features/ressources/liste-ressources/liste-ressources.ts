@@ -1,11 +1,12 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TypeRessource } from '../../../core/models/enums';
-import { Ressource } from '../../../core/models/ressource.model';
+import { CalendrierRessourceEntry, Ressource } from '../../../core/models/ressource.model';
 import { RessourceService } from '../../../core/services/ressource.service';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe],
   selector: 'app-liste-ressources',
   styleUrl: './liste-ressources.scss',
   templateUrl: './liste-ressources.html',
@@ -16,6 +17,9 @@ export class ListeRessources implements OnInit {
   readonly ressources = signal<Ressource[]>([]);
   readonly afficherFormulaire = signal(false);
   readonly types: TypeRessource[] = ['OUVRIER', 'TRACTEUR', 'BENNE', 'MATERIEL'];
+
+  readonly calendrierRessourceId = signal<string | null>(null);
+  readonly calendrierEntrees = signal<CalendrierRessourceEntry[]>([]);
 
   readonly form = this.fb.group({
     type: ['OUVRIER' as TypeRessource, Validators.required],
@@ -45,5 +49,16 @@ export class ListeRessources implements OnInit {
         this.afficherFormulaire.set(false);
         this.charger();
       });
+  }
+
+  voirCalendrier(ressource: Ressource): void {
+    if (this.calendrierRessourceId() === ressource.id) {
+      this.calendrierRessourceId.set(null);
+      return;
+    }
+    this.ressourceService.calendrier(ressource.id).subscribe((entrees) => {
+      this.calendrierEntrees.set(entrees);
+      this.calendrierRessourceId.set(ressource.id);
+    });
   }
 }

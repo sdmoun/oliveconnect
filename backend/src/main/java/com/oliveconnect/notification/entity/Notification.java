@@ -11,14 +11,14 @@ import java.time.Instant;
 
 @Document(collection = "notifications")
 @CompoundIndexes({
-        @CompoundIndex(name = "destinataire_lue_idx", def = "{'destinataireId': 1, 'lue': 1}")
+        @CompoundIndex(name = "destinataire_lue_idx", def = "{'destinataireId': 1, 'lue': 1}"),
+        @CompoundIndex(name = "destinataire_date_idx", def = "{'destinataireId': 1, 'dateEnvoi': -1}")
 })
 public class Notification {
 
     @Id
     private String id;
 
-    @Indexed
     private String destinataireId;
 
     private String typeEvenement;

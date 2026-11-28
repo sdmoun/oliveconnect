@@ -1,7 +1,10 @@
 package com.oliveconnect.verger.service;
 
 import com.oliveconnect.common.enums.StatutVerger;
+import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.security.CurrentUser;
+import com.oliveconnect.security.CurrentUserProvider;
 import com.oliveconnect.variete.entity.VarieteOlive;
 import com.oliveconnect.variete.service.VarieteOliveService;
 import com.oliveconnect.verger.dto.CreateVergerRequest;
@@ -24,16 +27,31 @@ public class VergerService {
 
     private final VergerRepository vergerRepository;
     private final VarieteOliveService varieteOliveService;
+    private final CurrentUserProvider currentUserProvider;
 
-    public VergerService(VergerRepository vergerRepository, VarieteOliveService varieteOliveService) {
+    public VergerService(VergerRepository vergerRepository, VarieteOliveService varieteOliveService,
+                          CurrentUserProvider currentUserProvider) {
         this.vergerRepository = vergerRepository;
         this.varieteOliveService = varieteOliveService;
+        this.currentUserProvider = currentUserProvider;
     }
 
+    /** Pour un AGRICULTEUR, l'agriculteurId vient toujours du jeton ; pour les autres rôles, il est obligatoire dans la requête. */
     public Verger create(CreateVergerRequest request) {
+        CurrentUser currentUser = currentUserProvider.get();
+        String agriculteurId;
+        if (currentUser.isAgriculteur()) {
+            agriculteurId = currentUser.id();
+        } else {
+            if (request.agriculteurId() == null || request.agriculteurId().isBlank()) {
+                throw new IllegalArgumentException("agriculteurId est obligatoire pour ce rôle");
+            }
+            agriculteurId = request.agriculteurId();
+        }
+
         Verger verger = new Verger();
         verger.setNom(request.nom());
-        verger.setAgriculteurId(request.agriculteurId());
+        verger.setAgriculteurId(agriculteurId);
         verger.setLocalisation(request.localisation().toGeoJsonPoint());
         verger.setSuperficie(request.superficie());
         verger.setStatut(StatutVerger.EN_ATTENTE);
@@ -62,16 +80,32 @@ public class VergerService {
         return vergerRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Verger", id));
     }
 
+    /** Utilisé par les endpoints exposés : applique le contrôle de propriété pour un AGRICULTEUR. */
+    public Verger findByIdVisible(String id) {
+        Verger verger = findById(id);
+        verifierProprietaireSiAgriculteur(verger);
+        return verger;
+    }
+
     public List<Verger> findAll() {
         return vergerRepository.findAll();
     }
 
-    public List<Verger> findByAgriculteur(String agriculteurId) {
-        return vergerRepository.findByAgriculteurId(agriculteurId);
-    }
+    /** Un AGRICULTEUR ne voit que ses propres vergers : le paramètre agriculteurId est ignoré pour lui. */
+    public List<Verger> findAllVisibles(String agriculteurIdParam, StatutVerger statut) {
+        CurrentUser currentUser = currentUserProvider.get();
+        String agriculteurId = currentUser.isAgriculteur() ? currentUser.id() : agriculteurIdParam;
 
-    public List<Verger> findByStatut(StatutVerger statut) {
-        return vergerRepository.findByStatut(statut);
+        if (agriculteurId != null && statut != null) {
+            return vergerRepository.findByAgriculteurIdAndStatut(agriculteurId, statut);
+        }
+        if (agriculteurId != null) {
+            return vergerRepository.findByAgriculteurId(agriculteurId);
+        }
+        if (statut != null) {
+            return vergerRepository.findByStatut(statut);
+        }
+        return vergerRepository.findAll();
     }
 
     public List<Verger> findProche(double longitude, double latitude, double rayonKm) {
@@ -88,10 +122,18 @@ public class VergerService {
 
     public Verger updateNiveauMaturite(String id, double niveauMaturite) {
         Verger verger = findById(id);
+        verifierProprietaireSiAgriculteur(verger);
         verger.setNiveauMaturite(niveauMaturite);
         if (niveauMaturite >= 0.8 && verger.getStatut() == StatutVerger.EN_ATTENTE) {
             verger.setStatut(StatutVerger.MATURITE_OPTIMALE);
         }
         return vergerRepository.save(verger);
+    }
+
+    private void verifierProprietaireSiAgriculteur(Verger verger) {
+        CurrentUser currentUser = currentUserProvider.get();
+        if (currentUser.isAgriculteur() && !verger.getAgriculteurId().equals(currentUser.id())) {
+            throw new AccessDeniedBusinessException("Ce verger n'appartient pas à l'utilisateur courant");
+        }
     }
 }

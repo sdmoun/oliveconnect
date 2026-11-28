@@ -2,11 +2,12 @@ package com.oliveconnect.ressource.controller;
 
 import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.TypeRessource;
+import com.oliveconnect.ressource.dto.CalendrierRessourceResponse;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
-import com.oliveconnect.ressource.dto.ReserverCreneauRequest;
 import com.oliveconnect.ressource.dto.RessourceResponse;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
+import com.oliveconnect.tournee.service.TourneeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +21,11 @@ import java.util.List;
 public class RessourceController {
 
     private final RessourceService ressourceService;
+    private final TourneeService tourneeService;
 
-    public RessourceController(RessourceService ressourceService) {
+    public RessourceController(RessourceService ressourceService, TourneeService tourneeService) {
         this.ressourceService = ressourceService;
+        this.tourneeService = tourneeService;
     }
 
     @PostMapping
@@ -51,16 +54,20 @@ public class RessourceController {
         return RessourceResponse.from(ressourceService.findById(id));
     }
 
+    /** Calendrier d'une ressource : tournées triées par date, reconstruit depuis tournees.ressourcesAffectees. */
+    @GetMapping("/{id}/calendrier")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
+    public List<CalendrierRessourceResponse> calendrier(@PathVariable String id) {
+        ressourceService.findById(id);
+        return tourneeService.findByRessource(id).stream()
+                .map(tournee -> CalendrierRessourceResponse.from(tournee, id))
+                .toList();
+    }
+
     @PatchMapping("/{id}/statut")
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
     public RessourceResponse changerStatut(@PathVariable String id, @RequestParam StatutRessource statut) {
         return RessourceResponse.from(ressourceService.changerStatut(id, statut));
-    }
-
-    @PostMapping("/{id}/reserver")
-    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public RessourceResponse reserver(@PathVariable String id, @Valid @RequestBody ReserverCreneauRequest request) {
-        return RessourceResponse.from(ressourceService.reserver(id, request));
     }
 
     @PatchMapping("/{id}/liberer")

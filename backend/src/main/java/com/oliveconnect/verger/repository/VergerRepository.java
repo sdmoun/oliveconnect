@@ -12,6 +12,8 @@ public interface VergerRepository extends MongoRepository<Verger, String> {
 
     List<Verger> findByAgriculteurId(String agriculteurId);
 
+    List<Verger> findByAgriculteurIdAndStatut(String agriculteurId, StatutVerger statut);
+
     List<Verger> findByStatut(StatutVerger statut);
 
     List<Verger> findByLocalisationNear(Point point, Distance distance);

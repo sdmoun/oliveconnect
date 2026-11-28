@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StatutVerger } from '../models/enums';
-import { CreateVergerRequest, Verger, VarieteOlive } from '../models/verger.model';
+import { CreateVergerRequest, Verger, VarieteOlive, VergerCartePublique } from '../models/verger.model';
 
 @Injectable({ providedIn: 'root' })
 export class VergerService {
@@ -18,8 +18,8 @@ export class VergerService {
     return this.http.get<Verger[]>(this.baseUrl, { params });
   }
 
-  cartePublique(): Observable<Verger[]> {
-    return this.http.get<Verger[]>(`${this.baseUrl}/public/carte`);
+  cartePublique(): Observable<VergerCartePublique[]> {
+    return this.http.get<VergerCartePublique[]>(`${this.baseUrl}/public/carte`);
   }
 
   findById(id: string): Observable<Verger> {

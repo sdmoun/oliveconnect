@@ -1,5 +1,5 @@
 # OliveConnect — règles pour Claude Code
-
+- Au début de chaque session, lis docs/A_FAIRE.md et rappelle-moi la prochaine étape.
 ## Contexte
 - Sujet : docs/ENONCE.md. État : docs/RAPPORT_AVANCEMENT.md. Conception : docs/conception/.
 - Cours de référence : docs/cours/ChapitreIII_BigDataET_NOSQL.pdf. Toute décision de schéma

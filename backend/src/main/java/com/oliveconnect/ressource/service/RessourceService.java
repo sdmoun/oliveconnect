@@ -1,23 +1,32 @@
 package com.oliveconnect.ressource.service;
 
 import com.oliveconnect.common.enums.StatutRessource;
+import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.enums.TypeRessource;
-import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
+import com.oliveconnect.tournee.repository.TourneeRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class RessourceService {
 
-    private final RessourceRepository ressourceRepository;
+    private static final Set<StatutTournee> STATUTS_OCCUPANTS = Set.of(StatutTournee.PLANIFIEE, StatutTournee.EN_COURS);
 
-    public RessourceService(RessourceRepository ressourceRepository) {
+    private final RessourceRepository ressourceRepository;
+    private final TourneeRepository tourneeRepository;
+
+    public RessourceService(RessourceRepository ressourceRepository, TourneeRepository tourneeRepository) {
         this.ressourceRepository = ressourceRepository;
+        this.tourneeRepository = tourneeRepository;
     }
 
     public Ressource create(CreateRessourceRequest request) {
@@ -44,37 +53,40 @@ public class RessourceService {
         return ressourceRepository.findByType(type);
     }
 
-    public List<Ressource> findDisponibles(TypeRessource type) {
-        return type != null
+    /**
+     * Une ressource est disponible pour une date donnée si son statut est
+     * DISPONIBLE (état physique) ET si aucune tournée PLANIFIEE ou EN_COURS ce
+     * jour-là ne la contient dans ressourcesAffectees — la disponibilité se
+     * calcule par jour, pas par créneau horaire : une ressource affectée le
+     * matin est considérée indisponible toute la journée, pas seulement sur
+     * son créneau précis.
+     */
+    public List<Ressource> findDisponibles(TypeRessource type, LocalDate date) {
+        List<Ressource> candidats = type != null
                 ? ressourceRepository.findByTypeAndStatut(type, StatutRessource.DISPONIBLE)
                 : ressourceRepository.findByStatut(StatutRessource.DISPONIBLE);
+        return candidats.stream().filter(ressource -> estDisponible(ressource, date)).toList();
+    }
+
+    public boolean estDisponible(String ressourceId, LocalDate date) {
+        return estDisponible(findById(ressourceId), date);
+    }
+
+    private boolean estDisponible(Ressource ressource, LocalDate date) {
+        if (ressource.getStatut() != StatutRessource.DISPONIBLE) {
+            return false;
+        }
+        Instant debutJour = date.atStartOfDay(FuseauMetier.ZONE).toInstant();
+        Instant finJour = date.plusDays(1).atStartOfDay(FuseauMetier.ZONE).toInstant();
+        return tourneeRepository
+                .findByRessourcesAffecteesRessourceIdAndDateTourneeBetween(ressource.getId(), debutJour, finJour)
+                .stream()
+                .noneMatch(tournee -> STATUTS_OCCUPANTS.contains(tournee.getStatut()));
     }
 
     public Ressource changerStatut(String id, StatutRessource statut) {
         Ressource ressource = findById(id);
         ressource.setStatut(statut);
-        return ressourceRepository.save(ressource);
-    }
-
-    /**
-     * Réservation pour une tournée (règle R2/R6) : méthode interne, appelée uniquement par
-     * TourneeService.planifier. Le créneau lui-même (dates, tourneeId) est porté par
-     * tournees.ressourcesAffectees, seule source de vérité du calendrier — ici on ne fait
-     * que la transition de statut, pour éviter de dupliquer la même donnée de planification
-     * dans deux collections (diapo 17 : « chaque copie a un prix »).
-     */
-    public Ressource reserver(String id) {
-        Ressource ressource = findById(id);
-        if (ressource.getStatut() != StatutRessource.DISPONIBLE) {
-            throw new BusinessRuleException("Ressource non disponible: " + id);
-        }
-        ressource.setStatut(StatutRessource.AFFECTE);
-        return ressourceRepository.save(ressource);
-    }
-
-    public Ressource liberer(String id) {
-        Ressource ressource = findById(id);
-        ressource.setStatut(StatutRessource.DISPONIBLE);
         return ressourceRepository.save(ressource);
     }
 }

@@ -31,7 +31,7 @@ export type StatutTournee = 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
 
 export type TypeRessource = 'OUVRIER' | 'TRACTEUR' | 'BENNE' | 'MATERIEL';
 
-export type StatutRessource = 'DISPONIBLE' | 'AFFECTE' | 'MAINTENANCE' | 'INDISPONIBLE';
+export type StatutRessource = 'DISPONIBLE' | 'MAINTENANCE' | 'INDISPONIBLE';
 
 export type QualiteOlive = 'EXTRA' | 'COURANTE' | 'LAMPANTE';
 

@@ -47,8 +47,9 @@ Toute hiérarchie UML (`Utilisateur` → 6 sous-classes, `Ressource` → 4
 sous-classes) se traduit par **une seule collection**, un champ
 discriminant (`role`, `type`) et un sous-document `profil` /
 `attributsSpecifiques` portant les attributs propres à la sous-classe.
-Raison : les requêtes transverses (authentification par email, recherche de
-« toute ressource disponible ») doivent rester des requêtes à une seule
+Raison : les requêtes transverses (authentification par email, présélection
+de « toute ressource dont le statut physique est DISPONIBLE », avant le
+filtrage par date décrit en §2.7) doivent rester des requêtes à une seule
 collection ; répartir par sous-classe imposerait un scatter-gather
 applicatif pour ces cas d'usage très fréquents.
 

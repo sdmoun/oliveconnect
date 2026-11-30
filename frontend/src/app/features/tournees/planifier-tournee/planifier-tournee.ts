@@ -45,9 +45,16 @@ export class PlanifierTournee implements OnInit {
   ngOnInit(): void {
     this.recolteService.findAll('VALIDEE').subscribe((r) => this.recoltesValidees.set(r));
     this.utilisateurService.findByRole('CHEF_EQUIPE').subscribe((u) => this.chefsEquipe.set(u));
-    this.ressourceService
-      .findAll({ disponiblesSeulement: true })
-      .subscribe((r) => this.ressourcesDisponibles.set(r));
+    this.form.get('dateTournee')!.valueChanges.subscribe((date) => this.rechargerRessourcesDisponibles(date));
+  }
+
+  private rechargerRessourcesDisponibles(date: string | null | undefined): void {
+    this.ressourceIdsChoisies.set(new Set());
+    if (!date) {
+      this.ressourcesDisponibles.set([]);
+      return;
+    }
+    this.ressourceService.disponibles({ date }).subscribe((r) => this.ressourcesDisponibles.set(r));
   }
 
   basculerRecolte(id: string): void {

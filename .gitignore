@@ -10,3 +10,6 @@ dist/
 .idea/
 .vscode/
 *.iml
+# Fichiers personnels
+
+docs/A_FAIRE.md

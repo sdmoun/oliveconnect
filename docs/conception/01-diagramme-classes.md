@@ -200,7 +200,6 @@ classDiagram
     class StatutRessource {
       <<enumeration>>
       DISPONIBLE
-      AFFECTE
       MAINTENANCE
       INDISPONIBLE
     }

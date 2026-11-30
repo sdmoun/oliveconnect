@@ -1,0 +1,21 @@
+package com.oliveconnect.common.util;
+
+import java.time.ZoneId;
+
+/**
+ * Fuseau unique utilisé pour déterminer « la journée » d'un {@code Instant}
+ * (date d'une tournée, calcul début/fin de journée pour la disponibilité
+ * d'une ressource). Fixé à {@code Africa/Tunis} plutôt que
+ * {@code ZoneId.systemDefault()} : la frontière du jour ne doit pas dépendre
+ * du fuseau de l'OS de la machine qui exécute le serveur (poste de
+ * développement vs serveur Ubuntu de déploiement) — sans quoi une même
+ * tournée pourrait être rattachée à des jours différents selon où tourne
+ * l'application.
+ */
+public final class FuseauMetier {
+
+    public static final ZoneId ZONE = ZoneId.of("Africa/Tunis");
+
+    private FuseauMetier() {
+    }
+}

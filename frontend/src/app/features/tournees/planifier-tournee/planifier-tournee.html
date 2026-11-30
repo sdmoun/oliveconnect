@@ -32,6 +32,11 @@
 
     <fieldset>
       <legend>Ressources à affecter</legend>
+      @if (!form.getRawValue().dateTournee) {
+        <p class="vide">Choisissez une date pour voir les ressources disponibles ce jour-là.</p>
+      } @else if (ressourcesDisponibles().length === 0) {
+        <p class="vide">Aucune ressource disponible à cette date.</p>
+      }
       @for (ressource of ressourcesDisponibles(); track ressource.id) {
         <label class="case">
           <input

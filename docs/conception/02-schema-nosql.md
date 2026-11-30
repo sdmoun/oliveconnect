@@ -213,6 +213,49 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   servie par l'index multikey décrit en §2.6. Exposé par
   `GET /api/ressources/{id}/calendrier`.
 - **Index** : `{type: 1, statut: 1}`.
+- `statut` (`DISPONIBLE`/`MAINTENANCE`/`INDISPONIBLE`) décrit uniquement
+  l'**état physique** de la ressource. La disponibilité **pour une date
+  donnée** n'est pas stockée (bug corrigé : l'ancien statut incluait
+  `AFFECTE`, basculé par `TourneeService.planifier` et jamais reflété par
+  date — une ressource mobilisée le 2/12 semblait alors indisponible pour
+  *toutes* les dates, y compris le 10/12). Elle est désormais **calculée** :
+  `GET /api/ressources/disponibles?date=...` et
+  `TourneeService.planifier` considèrent une ressource disponible le jour
+  `D` si `statut = DISPONIBLE` **ET** si aucune tournée `PLANIFIEE` ou
+  `EN_COURS` ce jour-là ne la contient dans `ressourcesAffectees` — requête
+  à égalité sur `ressourcesAffectees.ressourceId` puis plage sur
+  `[début de D, début de D+1)` sur `dateTournee`, donc servie par l'index
+  multikey `{ressourcesAffectees.ressourceId: 1, dateTournee: 1}` déjà
+  décrit en §2.6 (le filtre sur le statut de la tournée s'applique ensuite
+  en mémoire, sur le petit résultat déjà borné par ressource + jour —
+  aucun index supplémentaire créé pour ça). `terminer`/`annuler` n'ont plus
+  besoin de « libérer » la ressource : la disponibilité se déduit
+  automatiquement du nouveau statut de la tournée.
+  - **Granularité jour, pas créneau** : bien qu'`AffectationRessource`
+    porte `creneauDebut`/`creneauFin`, la vérification de disponibilité
+    ignore les créneaux et raisonne à la journée — une ressource mobilisée
+    le matin est considérée indisponible toute la journée, pas seulement
+    sur son créneau. Choix volontaire pour rester simple (le sujet ne
+    demande pas de réservation à l'heure) ; à revoir si le besoin de
+    plusieurs créneaux par jour sur une même ressource apparaît.
+  - **Fuseau horaire unique** : les frontières « début/fin de journée »
+    (et `dateTournee` elle-même) sont calculées avec un fuseau fixe
+    (`Africa/Tunis`, voir `FuseauMetier`), pas `ZoneId.systemDefault()` —
+    sinon la journée associée à une tournée dépendrait du fuseau de l'OS du
+    serveur qui l'exécute, et changerait entre un poste de développement et
+    le serveur Ubuntu de déploiement.
+  - **Limitation connue (condition de course)** : il n'y a pas de verrou
+    entre la vérification `estDisponible` et l'écriture de la tournée dans
+    `TourneeService.planifier` — deux planifications concurrentes sur la
+    même ressource/date pourraient en théorie passer toutes les deux la
+    vérification avant que l'une des deux n'écrive (lecture-puis-écriture
+    non atomique). Acceptée pour l'instant : un seul responsable de
+    collecte planifie à la fois dans le périmètre actuel, donc pas de
+    concurrence réelle. Solution possible si le besoin apparaît : une
+    collection de réservations dédiée (`{ressourceId, jour}` par document)
+    avec un **index unique** sur `{ressourceId: 1, jour: 1}`, qui ferait
+    échouer au niveau base la deuxième écriture concurrente au lieu de
+    s'appuyer sur une lecture applicative.
 
 ### 2.8 `pressoirs`
 Référentiel minuscule (quelques unités). `capaciteDisponible` est un champ

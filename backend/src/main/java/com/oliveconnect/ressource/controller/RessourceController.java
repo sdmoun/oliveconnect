@@ -9,11 +9,13 @@ import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
 import com.oliveconnect.tournee.service.TourneeService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -37,15 +39,18 @@ public class RessourceController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public List<RessourceResponse> findAll(@RequestParam(required = false) TypeRessource type,
-                                            @RequestParam(required = false) boolean disponiblesSeulement) {
-        List<Ressource> ressources;
-        if (disponiblesSeulement) {
-            ressources = ressourceService.findDisponibles(type);
-        } else {
-            ressources = type != null ? ressourceService.findByType(type) : ressourceService.findAll();
-        }
+    public List<RessourceResponse> findAll(@RequestParam(required = false) TypeRessource type) {
+        List<Ressource> ressources = type != null ? ressourceService.findByType(type) : ressourceService.findAll();
         return ressources.stream().map(RessourceResponse::from).toList();
+    }
+
+    /** Ressources disponibles pour une date donnée : statut physique DISPONIBLE et non mobilisées ce jour-là. */
+    @GetMapping("/disponibles")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
+    public List<RessourceResponse> disponibles(
+            @RequestParam(required = false) TypeRessource type,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ressourceService.findDisponibles(type, date).stream().map(RessourceResponse::from).toList();
     }
 
     @GetMapping("/{id}")
@@ -68,11 +73,5 @@ public class RessourceController {
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
     public RessourceResponse changerStatut(@PathVariable String id, @RequestParam StatutRessource statut) {
         return RessourceResponse.from(ressourceService.changerStatut(id, statut));
-    }
-
-    @PatchMapping("/{id}/liberer")
-    @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public RessourceResponse liberer(@PathVariable String id) {
-        return RessourceResponse.from(ressourceService.liberer(id));
     }
 }

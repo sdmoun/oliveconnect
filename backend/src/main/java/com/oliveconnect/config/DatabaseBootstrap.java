@@ -16,6 +16,9 @@ import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexRes
 import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexResolver.IndexDefinitionHolder;
 import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
 import org.springframework.data.mongodb.core.mapping.MongoPersistentEntity;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -25,6 +28,8 @@ import java.util.List;
  * (SmartInitializingSingleton s'exécute avant ContextRefreshedEvent, donc avant
  * que le TaskScheduler des @Scheduled ne puisse tourner et avant les
  * ApplicationRunner/CommandLineRunner comme le seed admin) :
+ * 0. migration idempotente des anciens statuts de ressource obsolètes, avant
+ *    toute lecture qui échouerait sur une valeur d'enum inconnue ;
  * 1. collections time series (doit précéder tout import, sinon le premier
  *    insert recrée une collection normale) ;
  * 2. suppression idempotente des index obsolètes ;
@@ -48,10 +53,34 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
 
     @Override
     public void afterSingletonsInstantiated() {
+        migrerStatutsRessourceObsoletes();
         creerCollectionsTimeSeries();
         supprimerIndexObsoletes();
         creerIndexDeclares();
         appliquerValidateursSchema();
+    }
+
+    // ------------------------------------------------------------------
+    // 0. Migration des statuts de ressource obsolètes
+    // ------------------------------------------------------------------
+
+    /**
+     * L'ancien statut "AFFECTE" (disponibilité globale, remplacée par un calcul
+     * par date à partir de tournees.ressourcesAffectees) n'existe plus dans
+     * l'enum StatutRessource : le lire depuis un document existant lèverait une
+     * erreur de désérialisation. Migration par updateMulti (document brut, pas
+     * de passage par l'entité Ressource) donc idempotente : sans document
+     * "AFFECTE" restant, elle ne modifie plus rien aux exécutions suivantes.
+     */
+    void migrerStatutsRessourceObsoletes() {
+        long modifies = mongoTemplate.updateMulti(
+                new Query(Criteria.where("statut").is("AFFECTE")),
+                new Update().set("statut", "DISPONIBLE"),
+                "ressources"
+        ).getModifiedCount();
+        if (modifies > 0) {
+            log.info("{} ressource(s) migrée(s) de l'ancien statut AFFECTE vers DISPONIBLE", modifies);
+        }
     }
 
     // ------------------------------------------------------------------

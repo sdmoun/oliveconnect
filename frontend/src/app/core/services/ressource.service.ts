@@ -11,11 +11,17 @@ export class RessourceService {
 
   constructor(private readonly http: HttpClient) {}
 
-  findAll(filtres?: { type?: TypeRessource; disponiblesSeulement?: boolean }): Observable<Ressource[]> {
+  findAll(filtres?: { type?: TypeRessource }): Observable<Ressource[]> {
     const params: Record<string, string> = {};
     if (filtres?.type) params['type'] = filtres.type;
-    if (filtres?.disponiblesSeulement) params['disponiblesSeulement'] = 'true';
     return this.http.get<Ressource[]>(this.baseUrl, { params });
+  }
+
+  /** Ressources disponibles pour une date (YYYY-MM-DD) : statut DISPONIBLE et non mobilisées ce jour-là. */
+  disponibles(filtres: { type?: TypeRessource; date: string }): Observable<Ressource[]> {
+    const params: Record<string, string> = { date: filtres.date };
+    if (filtres.type) params['type'] = filtres.type;
+    return this.http.get<Ressource[]>(`${this.baseUrl}/disponibles`, { params });
   }
 
   create(request: CreateRessourceRequest): Observable<Ressource> {

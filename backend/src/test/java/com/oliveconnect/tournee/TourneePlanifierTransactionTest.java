@@ -3,17 +3,22 @@ package com.oliveconnect.tournee;
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.common.enums.StatutRessource;
+import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.enums.TypeRecolte;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.common.exception.BusinessRuleException;
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.notification.repository.NotificationRepository;
 import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.repository.RecolteRepository;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
+import com.oliveconnect.ressource.service.RessourceService;
 import com.oliveconnect.tournee.dto.AffectationRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import com.oliveconnect.tournee.entity.AffectationRessource;
+import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.repository.TourneeRepository;
 import com.oliveconnect.tournee.service.TourneeService;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
@@ -34,12 +39,15 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Vérifie l'atomicité de TourneeService.planifier (@Transactional) : si une écriture
@@ -79,6 +87,8 @@ class TourneePlanifierTransactionTest {
     @Autowired
     private RessourceRepository ressourceRepository;
     @Autowired
+    private RessourceService ressourceService;
+    @Autowired
     private VergerRepository vergerRepository;
     @Autowired
     private UtilisateurRepository utilisateurRepository;
@@ -86,20 +96,22 @@ class TourneePlanifierTransactionTest {
     private PasswordEncoder passwordEncoder;
 
     @Test
-    void planifier_ressourceIndisponibleApresCreationTournee_toutEstAnnule() {
+    void planifier_ressourceDejaMobiliseeCeJourLa_toutEstAnnule() {
         Utilisateur agriculteur = creerAgriculteur();
         Verger verger = creerVerger(agriculteur.getId());
         Recolte recolte = creerRecolteValidee(agriculteur.getId(), verger.getId());
-        Ressource ressourceIndisponible = creerRessourceIndisponible();
+        Ressource ressource = creerRessource();
+        Instant dateTournee = Instant.now();
+        creerTourneeConflictuelle(dateTournee, ressource.getId());
 
         long tourneesAvant = tourneeRepository.count();
 
         PlanifierTourneeRequest request = new PlanifierTourneeRequest(
-                Instant.now(),
+                dateTournee,
                 "chef-equipe-1",
                 List.of(recolte.getId()),
                 List.of(new AffectationRequest(
-                        ressourceIndisponible.getId(), Instant.now(), Instant.now().plusSeconds(3600)))
+                        ressource.getId(), dateTournee, dateTournee.plusSeconds(3600)))
         );
 
         assertThrows(BusinessRuleException.class,
@@ -113,6 +125,29 @@ class TourneePlanifierTransactionTest {
 
         assertEquals(0, notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc(agriculteur.getId()).size(),
                 "la notification envoyée avant l'échec doit être annulée");
+    }
+
+    @Test
+    void planifier_disponibiliteCalculeeParJourSelonFuseauMetier() {
+        Utilisateur agriculteur = creerAgriculteur();
+        Verger verger = creerVerger(agriculteur.getId());
+        Recolte recolte = creerRecolteValidee(agriculteur.getId(), verger.getId());
+        Ressource ressource = creerRessource();
+
+        Instant dateTournee = LocalDate.of(2026, 12, 2).atTime(8, 0).atZone(FuseauMetier.ZONE).toInstant();
+
+        PlanifierTourneeRequest request = new PlanifierTourneeRequest(
+                dateTournee,
+                "chef-equipe-1",
+                List.of(recolte.getId()),
+                List.of(new AffectationRequest(ressource.getId(), dateTournee, dateTournee.plusSeconds(3600)))
+        );
+
+        tourneeService.planifier("responsable-1", request);
+
+        assertTrue(ressourceService.estDisponible(ressource.getId(), LocalDate.of(2026, 12, 1)));
+        assertFalse(ressourceService.estDisponible(ressource.getId(), LocalDate.of(2026, 12, 2)));
+        assertTrue(ressourceService.estDisponible(ressource.getId(), LocalDate.of(2026, 12, 3)));
     }
 
     private Utilisateur creerAgriculteur() {
@@ -162,11 +197,23 @@ class TourneePlanifierTransactionTest {
         return recolteRepository.save(recolte);
     }
 
-    private Ressource creerRessourceIndisponible() {
+    private Ressource creerRessource() {
         Ressource ressource = new Ressource();
         ressource.setType(TypeRessource.TRACTEUR);
-        ressource.setLibelle("Tracteur indisponible");
-        ressource.setStatut(StatutRessource.AFFECTE);
+        ressource.setLibelle("Tracteur");
+        ressource.setStatut(StatutRessource.DISPONIBLE);
         return ressourceRepository.save(ressource);
+    }
+
+    /** Une autre tournée PLANIFIEE mobilisant déjà la ressource, à la même date. */
+    private void creerTourneeConflictuelle(Instant dateTournee, String ressourceId) {
+        Tournee tournee = new Tournee();
+        tournee.setDateTournee(dateTournee);
+        tournee.setResponsableCollecteId("autre-responsable");
+        tournee.setChefEquipeId("autre-chef");
+        tournee.setStatut(StatutTournee.PLANIFIEE);
+        tournee.getRessourcesAffectees().add(
+                new AffectationRessource(ressourceId, TypeRessource.TRACTEUR, dateTournee, dateTournee.plusSeconds(3600)));
+        tourneeRepository.save(tournee);
     }
 }

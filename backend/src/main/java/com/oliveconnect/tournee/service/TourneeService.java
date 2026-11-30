@@ -1,9 +1,9 @@
 package com.oliveconnect.tournee.service;
 
-import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.notification.service.NotificationService;
 import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.service.RecolteService;
@@ -18,9 +18,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class TourneeService {
@@ -41,9 +43,10 @@ public class TourneeService {
     }
 
     /**
-     * Planification d'une tournée : affecte récoltes validées + ressources disponibles.
-     * Transactionnel : écrit dans tournees, recoltes, notifications et ressources — si l'une
-     * de ces écritures échoue (ex. ressource devenue indisponible), tout est annulé.
+     * Planification d'une tournée : affecte récoltes validées + ressources disponibles
+     * (vérifié par date, voir RessourceService.estDisponible — refus 409 sinon).
+     * Transactionnel : écrit dans tournees, recoltes et notifications — si l'une de ces
+     * écritures échoue (ex. ressource devenue indisponible entre-temps), tout est annulé.
      */
     @Transactional
     public Tournee planifier(String responsableCollecteId, PlanifierTourneeRequest request) {
@@ -55,7 +58,7 @@ public class TourneeService {
         Tournee saved = tourneeRepository.save(tournee);
 
         String dateFormatee = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                .withZone(ZoneId.systemDefault())
+                .withZone(FuseauMetier.ZONE)
                 .format(request.dateTournee());
         request.recolteIds().forEach(recolteId -> {
             Recolte recolte = recolteService.affecterATournee(recolteId, saved.getId());
@@ -67,8 +70,18 @@ public class TourneeService {
         saved.setRecolteIds(request.recolteIds());
 
         if (request.ressources() != null) {
+            LocalDate jourTournee = request.dateTournee().atZone(FuseauMetier.ZONE).toLocalDate();
+            Set<String> ressourceIdsDejaAffectees = new HashSet<>();
             request.ressources().forEach(affectationRequest -> {
-                Ressource ressource = ressourceService.reserver(affectationRequest.ressourceId());
+                Ressource ressource = ressourceService.findById(affectationRequest.ressourceId());
+                if (!ressourceIdsDejaAffectees.add(ressource.getId())) {
+                    throw new BusinessRuleException("La ressource " + ressource.getLibelle()
+                            + " est affectée plusieurs fois dans la même tournée");
+                }
+                if (!ressourceService.estDisponible(ressource.getId(), jourTournee)) {
+                    throw new BusinessRuleException("La ressource " + ressource.getLibelle()
+                            + " n'est pas disponible le " + dateFormatee);
+                }
                 saved.getRessourcesAffectees().add(new AffectationRessource(
                         ressource.getId(), ressource.getType(),
                         affectationRequest.creneauDebut(), affectationRequest.creneauFin()
@@ -126,7 +139,6 @@ public class TourneeService {
         tournee.setStatut(StatutTournee.TERMINEE);
         tournee.setDateFin(Instant.now());
         tournee.setAvancement(1.0);
-        tournee.getRessourcesAffectees().forEach(a -> ressourceService.changerStatut(a.getRessourceId(), StatutRessource.DISPONIBLE));
         return tourneeRepository.save(tournee);
     }
 
@@ -137,7 +149,6 @@ public class TourneeService {
         }
         tournee.setStatut(StatutTournee.ANNULEE);
         tournee.getRecolteIds().forEach(recolteService::retirerDeTournee);
-        tournee.getRessourcesAffectees().forEach(a -> ressourceService.changerStatut(a.getRessourceId(), StatutRessource.DISPONIBLE));
         return tourneeRepository.save(tournee);
     }
 }

@@ -6,6 +6,7 @@ import { Pressoir, ReceptionPressoir } from '../../../core/models/pressoir.model
 import { Ressource } from '../../../core/models/ressource.model';
 import { PressoirService } from '../../../core/services/pressoir.service';
 import { RessourceService } from '../../../core/services/ressource.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [CommonModule, ReactiveFormsModule],
@@ -48,8 +49,13 @@ export class ReceptionsPressoir implements OnInit {
 
   enregistrer(): void {
     const pressoirId = this.pressoirSelectionne();
-    if (!pressoirId || this.form.invalid) {
+    if (!pressoirId) {
+      this.erreur.set('Sélectionnez un pressoir.');
+      return;
+    }
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez la tournée, la benne, le poids et la qualité.');
       return;
     }
     this.erreur.set(null);
@@ -67,7 +73,7 @@ export class ReceptionsPressoir implements OnInit {
           this.selectionnerPressoir(pressoirId);
         },
         error: (err) => {
-          this.erreur.set(err?.error?.message ?? 'Impossible d’enregistrer la réception.');
+          this.erreur.set(messageErreurHttp(err, 'Impossible d’enregistrer la réception.'));
         },
       });
   }

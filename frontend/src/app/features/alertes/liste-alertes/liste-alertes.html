@@ -5,6 +5,10 @@
     <p class="vide">Aucune alerte pour le moment.</p>
   }
 
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
   <div class="liste">
     @for (alerte of alertes(); track alerte.id) {
       <article class="carte">

@@ -8,6 +8,7 @@ import { AlerteService } from '../../../core/services/alerte.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { VergerService } from '../../../core/services/verger.service';
 import { CarteSelectionPosition } from '../../../shared/carte-selection-position/carte-selection-position';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [ReactiveFormsModule, CarteSelectionPosition],
@@ -71,6 +72,7 @@ export class SignalerAlerte implements OnInit {
   soumettre(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez le verger, le type, la description et la position.');
       return;
     }
     this.erreur.set(null);
@@ -90,9 +92,9 @@ export class SignalerAlerte implements OnInit {
           this.form.reset({ type: 'MATURITE_OPTIMALE' });
           setTimeout(() => this.router.navigate(['/accueil']), 1200);
         },
-        error: () => {
+        error: (err) => {
           this.enCours.set(false);
-          this.erreur.set('Impossible d’envoyer le signalement.');
+          this.erreur.set(messageErreurHttp(err, 'Impossible d’envoyer le signalement.'));
         },
       });
   }

@@ -5,6 +5,7 @@ import { GeoPoint } from '../../../core/models/geo.model';
 import { VarieteOlive } from '../../../core/models/verger.model';
 import { VarieteOliveService, VergerService } from '../../../core/services/verger.service';
 import { CarteSelectionPosition } from '../../../shared/carte-selection-position/carte-selection-position';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [ReactiveFormsModule, CarteSelectionPosition],
@@ -86,6 +87,7 @@ export class NouveauVerger implements OnInit {
   soumettre(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez le nom, la superficie, la position et au moins une parcelle valide.');
       return;
     }
     this.erreur.set(null);
@@ -109,9 +111,9 @@ export class NouveauVerger implements OnInit {
           this.enCours.set(false);
           this.router.navigate(['/vergers']);
         },
-        error: () => {
+        error: (err) => {
           this.enCours.set(false);
-          this.erreur.set('Impossible de créer le verger.');
+          this.erreur.set(messageErreurHttp(err, 'Impossible de créer le verger.'));
         },
       });
   }

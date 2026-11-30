@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppNotification } from '../../core/models/notification.model';
 import { NotificationService } from '../../core/services/notification.service';
+import { messageErreurHttp } from '../../core/utils/http-erreur';
 
 @Component({
   imports: [CommonModule],
@@ -13,6 +14,7 @@ export class NotificationsMenu implements OnInit {
   readonly ouvert = signal(false);
   readonly notifications = signal<AppNotification[]>([]);
   readonly nonLues = signal(0);
+  readonly erreur = signal<string | null>(null);
 
   constructor(private readonly notificationService: NotificationService) {}
 
@@ -33,11 +35,15 @@ export class NotificationsMenu implements OnInit {
     if (notification.lue) {
       return;
     }
-    this.notificationService.marquerLue(notification.id).subscribe(() => {
-      this.notifications.update((liste) =>
-        liste.map((n) => (n.id === notification.id ? { ...n, lue: true } : n)),
-      );
-      this.rafraichirCompteur();
+    this.erreur.set(null);
+    this.notificationService.marquerLue(notification.id).subscribe({
+      next: () => {
+        this.notifications.update((liste) =>
+          liste.map((n) => (n.id === notification.id ? { ...n, lue: true } : n)),
+        );
+        this.rafraichirCompteur();
+      },
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de marquer cette notification comme lue.')),
     });
   }
 

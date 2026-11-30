@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -33,6 +34,7 @@ export class Inscription {
   soumettre(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez le nom, le prénom, un email valide et un mot de passe d’au moins 8 caractères.');
       return;
     }
     this.erreur.set(null);
@@ -55,7 +57,7 @@ export class Inscription {
         },
         error: (err) => {
           this.enCours.set(false);
-          this.erreur.set(err?.error?.message ?? 'Impossible de créer le compte.');
+          this.erreur.set(messageErreurHttp(err, 'Impossible de créer le compte.'));
         },
       });
   }

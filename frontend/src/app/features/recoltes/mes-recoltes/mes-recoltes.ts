@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LABELS_STATUT_RECOLTE } from '../../../core/models/enums';
 import { Recolte } from '../../../core/models/recolte.model';
 import { RecolteService } from '../../../core/services/recolte.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 const ANNULABLES = new Set(['DEMANDEE', 'VALIDEE', 'PLANIFIEE']);
 
@@ -16,6 +17,7 @@ const ANNULABLES = new Set(['DEMANDEE', 'VALIDEE', 'PLANIFIEE']);
 export class MesRecoltes implements OnInit {
   readonly recoltes = signal<Recolte[]>([]);
   readonly labelsStatut = LABELS_STATUT_RECOLTE;
+  readonly erreur = signal<string | null>(null);
 
   constructor(private readonly recolteService: RecolteService) {}
 
@@ -32,6 +34,10 @@ export class MesRecoltes implements OnInit {
   }
 
   annuler(recolte: Recolte): void {
-    this.recolteService.annuler(recolte.id).subscribe(() => this.charger());
+    this.erreur.set(null);
+    this.recolteService.annuler(recolte.id).subscribe({
+      next: () => this.charger(),
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible d’annuler cette récolte.')),
+    });
   }
 }

@@ -9,6 +9,7 @@ import { RecolteService } from '../../../core/services/recolte.service';
 import { RessourceService } from '../../../core/services/ressource.service';
 import { TourneeService } from '../../../core/services/tournee.service';
 import { UtilisateurService } from '../../../core/services/utilisateur.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [CommonModule, ReactiveFormsModule],
@@ -70,8 +71,12 @@ export class PlanifierTournee implements OnInit {
   }
 
   soumettre(): void {
-    if (this.form.invalid || this.recolteIdsChoisies().size === 0) {
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez la date de la tournée et le chef d’équipe.');
+      return;
+    }
+    if (this.recolteIdsChoisies().size === 0) {
       this.erreur.set('Sélectionnez au moins une récolte validée.');
       return;
     }
@@ -101,9 +106,9 @@ export class PlanifierTournee implements OnInit {
           this.succes.set(true);
           setTimeout(() => this.router.navigate(['/accueil']), 1000);
         },
-        error: () => {
+        error: (err) => {
           this.enCours.set(false);
-          this.erreur.set('Impossible de planifier la tournée.');
+          this.erreur.set(messageErreurHttp(err, 'Impossible de planifier la tournée.'));
         },
       });
   }

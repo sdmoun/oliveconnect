@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -28,6 +29,7 @@ export class Login {
   soumettre(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez un email valide et votre mot de passe.');
       return;
     }
     this.erreur.set(null);
@@ -38,9 +40,9 @@ export class Login {
         this.enCours.set(false);
         this.router.navigate(['/accueil']);
       },
-      error: () => {
+      error: (err) => {
         this.enCours.set(false);
-        this.erreur.set('Email ou mot de passe incorrect.');
+        this.erreur.set(messageErreurHttp(err, 'Email ou mot de passe incorrect.'));
       },
     });
   }

@@ -5,6 +5,10 @@
     <p class="vide">Aucune demande en attente de validation.</p>
   }
 
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
   <div class="liste">
     @for (recolte of recoltes(); track recolte.id) {
       <article class="carte">

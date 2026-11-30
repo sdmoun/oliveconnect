@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LABELS_STATUT_TOURNEE } from '../../../core/models/enums';
 import { Tournee } from '../../../core/models/tournee.model';
 import { TourneeService } from '../../../core/services/tournee.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [CommonModule, ReactiveFormsModule],
@@ -15,6 +16,7 @@ export class MesTournees implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly tournees = signal<Tournee[]>([]);
+  readonly erreur = signal<string | null>(null);
   readonly labelsStatut = LABELS_STATUT_TOURNEE;
 
   readonly form = this.fb.group({
@@ -33,20 +35,37 @@ export class MesTournees implements OnInit {
   }
 
   demarrer(tournee: Tournee): void {
-    this.tourneeService.demarrer(tournee.id).subscribe(() => this.charger());
+    this.erreur.set(null);
+    this.tourneeService.demarrer(tournee.id).subscribe({
+      next: () => this.charger(),
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de démarrer cette tournée.')),
+    });
   }
 
   mettreAJour(tournee: Tournee): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.erreur.set('Avancement (0 à 1) et quantité récoltée (≥ 0) invalides.');
+      return;
+    }
+    this.erreur.set(null);
     const valeurs = this.form.getRawValue();
     this.tourneeService
       .mettreAJourAvancement(tournee.id, {
         avancement: valeurs.avancement!,
         quantiteTotaleRecoltee: valeurs.quantiteTotaleRecoltee!,
       })
-      .subscribe(() => this.charger());
+      .subscribe({
+        next: () => this.charger(),
+        error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de mettre à jour l’avancement.')),
+      });
   }
 
   terminer(tournee: Tournee): void {
-    this.tourneeService.terminer(tournee.id).subscribe(() => this.charger());
+    this.erreur.set(null);
+    this.tourneeService.terminer(tournee.id).subscribe({
+      next: () => this.charger(),
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de terminer cette tournée.')),
+    });
   }
 }

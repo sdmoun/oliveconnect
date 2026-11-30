@@ -5,6 +5,10 @@
     <p class="vide">Aucune tournée assignée.</p>
   }
 
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
   <div class="liste">
     @for (tournee of tournees(); track tournee.id) {
       <article class="carte">

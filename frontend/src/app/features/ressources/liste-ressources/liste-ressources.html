@@ -16,6 +16,9 @@
       <input type="text" placeholder="Libellé (ex: Tracteur 3)" formControlName="libelle" />
       <button type="submit">Ajouter</button>
     </form>
+    @if (erreur()) {
+      <p class="erreur" role="alert">{{ erreur() }}</p>
+    }
   }
 
   <table class="tableau">

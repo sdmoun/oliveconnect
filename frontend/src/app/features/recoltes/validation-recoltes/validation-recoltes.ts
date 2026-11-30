@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Recolte } from '../../../core/models/recolte.model';
 import { RecolteService } from '../../../core/services/recolte.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [CommonModule],
@@ -11,6 +12,7 @@ import { RecolteService } from '../../../core/services/recolte.service';
 })
 export class ValidationRecoltes implements OnInit {
   readonly recoltes = signal<Recolte[]>([]);
+  readonly erreur = signal<string | null>(null);
 
   constructor(private readonly recolteService: RecolteService) {}
 
@@ -23,6 +25,10 @@ export class ValidationRecoltes implements OnInit {
   }
 
   valider(recolte: Recolte): void {
-    this.recolteService.valider(recolte.id).subscribe(() => this.charger());
+    this.erreur.set(null);
+    this.recolteService.valider(recolte.id).subscribe({
+      next: () => this.charger(),
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de valider cette récolte.')),
+    });
   }
 }

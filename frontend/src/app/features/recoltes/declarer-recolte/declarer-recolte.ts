@@ -6,6 +6,7 @@ import { Verger } from '../../../core/models/verger.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { RecolteService } from '../../../core/services/recolte.service';
 import { VergerService } from '../../../core/services/verger.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -44,6 +45,7 @@ export class DeclarerRecolte implements OnInit {
   soumettre(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.erreur.set('Renseignez le verger, la date souhaitée et une quantité valide.');
       return;
     }
     this.erreur.set(null);
@@ -63,9 +65,9 @@ export class DeclarerRecolte implements OnInit {
           this.succes.set(true);
           setTimeout(() => this.router.navigate(['/recoltes/mes-recoltes']), 1000);
         },
-        error: () => {
+        error: (err) => {
           this.enCours.set(false);
-          this.erreur.set('Impossible de déclarer cette récolte.');
+          this.erreur.set(messageErreurHttp(err, 'Impossible de déclarer cette récolte.'));
         },
       });
   }

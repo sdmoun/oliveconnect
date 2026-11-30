@@ -45,6 +45,13 @@
   font-size: 0.85rem;
 }
 
+.erreur {
+  padding: 0.6rem 1rem;
+  margin: 0;
+  color: var(--danger-color);
+  font-size: 0.8rem;
+}
+
 .item {
   display: flex;
   flex-direction: column;

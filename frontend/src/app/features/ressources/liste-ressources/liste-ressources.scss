@@ -24,6 +24,12 @@
   }
 }
 
+.erreur {
+  color: var(--danger-color);
+  font-size: 0.85rem;
+  margin: -0.5rem 0 1rem;
+}
+
 .formulaire-inline {
   display: flex;
   gap: 0.6rem;

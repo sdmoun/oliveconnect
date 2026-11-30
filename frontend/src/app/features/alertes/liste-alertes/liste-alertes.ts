@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { LABELS_STATUT_ALERTE, StatutAlerte } from '../../../core/models/enums';
 import { AlerteVerger } from '../../../core/models/alerte.model';
 import { AlerteService } from '../../../core/services/alerte.service';
+import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
   imports: [CommonModule],
@@ -13,6 +14,7 @@ import { AlerteService } from '../../../core/services/alerte.service';
 export class ListeAlertes implements OnInit {
   readonly alertes = signal<AlerteVerger[]>([]);
   readonly labelsStatut = LABELS_STATUT_ALERTE;
+  readonly erreur = signal<string | null>(null);
 
   constructor(private readonly alerteService: AlerteService) {}
 
@@ -25,6 +27,10 @@ export class ListeAlertes implements OnInit {
   }
 
   traiter(alerte: AlerteVerger, statut: StatutAlerte): void {
-    this.alerteService.traiter(alerte.id, statut).subscribe(() => this.charger());
+    this.erreur.set(null);
+    this.alerteService.traiter(alerte.id, statut).subscribe({
+      next: () => this.charger(),
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de traiter cette alerte.')),
+    });
   }
 }

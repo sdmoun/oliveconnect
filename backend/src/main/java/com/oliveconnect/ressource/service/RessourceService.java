@@ -13,8 +13,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.StreamSupport;
 
 @Service
 public class RessourceService {
@@ -51,6 +53,11 @@ public class RessourceService {
 
     public List<Ressource> findByType(TypeRessource type) {
         return ressourceRepository.findByType(type);
+    }
+
+    /** Requête groupée ($in) : utilisée pour enrichir une liste sans un appel par élément (pas de N+1). */
+    public List<Ressource> findAllById(Collection<String> ids) {
+        return StreamSupport.stream(ressourceRepository.findAllById(ids).spliterator(), false).toList();
     }
 
     /**

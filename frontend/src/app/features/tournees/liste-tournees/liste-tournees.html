@@ -1,0 +1,75 @@
+<section class="page">
+  <h1>Tournées</h1>
+
+  <div class="filtres">
+    <label>
+      Statut
+      <select (change)="surChangementStatut($event)">
+        <option value="" [selected]="statutFiltre() === ''">Tous les statuts</option>
+        @for (statut of statuts; track statut) {
+          <option [value]="statut" [selected]="statutFiltre() === statut">{{ labelsStatut[statut] }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Du
+      <input type="date" (change)="surChangementDu($event)" />
+    </label>
+
+    <label>
+      Au
+      <input type="date" (change)="surChangementAu($event)" />
+    </label>
+  </div>
+
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  @if (tournees().length === 0) {
+    <p class="vide">Aucune tournée pour ces critères.</p>
+  }
+
+  <div class="liste">
+    @for (tournee of tournees(); track tournee.id) {
+      <article class="carte">
+        <div class="entete-carte">
+          <h2>{{ tournee.dateTournee | date: 'mediumDate' }}</h2>
+          <span class="badge">{{ labelsStatut[tournee.statut] }}</span>
+        </div>
+
+        <p>Chef d'équipe : {{ tournee.chefEquipeNom }}</p>
+        <p>Avancement : {{ (tournee.avancement * 100) | number: '1.0-0' }}% — {{ tournee.quantiteTotaleRecoltee }} kg récoltés</p>
+
+        <div class="bloc">
+          <h3>Récoltes</h3>
+          @if (tournee.recoltes.length === 0) {
+            <p class="vide-bloc">Aucune récolte.</p>
+          }
+          <ul>
+            @for (recolte of tournee.recoltes; track recolte.id) {
+              <li>{{ recolte.vergerNom }} — {{ recolte.agriculteurNom }} — {{ recolte.quantiteEstimee }} kg</li>
+            }
+          </ul>
+        </div>
+
+        <div class="bloc">
+          <h3>Ressources</h3>
+          @if (tournee.ressources.length === 0) {
+            <p class="vide-bloc">Aucune ressource affectée.</p>
+          }
+          <ul>
+            @for (ressource of tournee.ressources; track ressource.ressourceId) {
+              <li>{{ ressource.type }} — {{ ressource.libelle }}</li>
+            }
+          </ul>
+        </div>
+
+        @if (peutAnnuler() && tournee.statut === 'PLANIFIEE') {
+          <button type="button" class="secondaire" (click)="annuler(tournee)">Annuler la tournée</button>
+        }
+      </article>
+    }
+  </div>
+</section>

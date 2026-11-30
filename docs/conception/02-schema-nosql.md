@@ -184,7 +184,36 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   pas une requête par statut seul, qui n'est pas préfixe) ; `{chefEquipeId:
   1}` ; `{"ressourcesAffectees.ressourceId": 1, dateTournee: 1}` — **index
   multikey** (diapo 14 : *« db.livres.createIndex({"auteurs._id": 1}) »*)
-  servant le calendrier d'une ressource (voir §2.7).
+  servant le calendrier d'une ressource (voir §2.7) ; `{dateTournee: 1}` —
+  index simple, pour « toutes les tournées d'une période sans filtre de
+  statut » (voir ci-dessous), qui n'est pas un préfixe de `{statut:1,
+  dateTournee:1}` et a donc besoin du sien. Justifié par la diapo 58 :
+  `tournees` est une collection peu écrite (quelques créations/mises à jour
+  par tournée) et beaucoup lue (écran « Tournées », calendriers) — le coût
+  d'écriture d'un index supplémentaire est négligeable face au gain de
+  lecture, contrairement à `recoltes`/`notifications` où chaque champ
+  indexé a dû être justifié par une requête fréquente précise (diapo 51 :
+  *« n'indexer que les champs utilisés par les requêtes fréquentes »*, mais
+  ici la requête fréquente existe bel et bien).
+- **Écran « Tournées »** (`GET /api/tournees?statut=&du=&au=`, RESPONSABLE_COLLECTE/
+  RESPONSABLE_LOGISTIQUE/ADMINISTRATEUR) : `statut` (égalité) et `du`/`au`
+  (plage sur `dateTournee`, bornes de journée calculées avec le fuseau fixe
+  `FuseauMetier`). Avec `statut` : préfixe exact de `{statut:1,
+  dateTournee:1}` (`TourneeRepository.findByStatutAndDateTourneeBetween`).
+  Sans `statut` — cas jugé le plus fréquent de cet écran (« toutes les
+  tournées de la période », indépendamment de leur avancement) — ce filtre
+  ne peut pas utiliser ce composé en tête et s'appuie désormais sur l'index
+  simple `{dateTournee: 1}` ci-dessus
+  (`TourneeRepository.findByDateTourneeBetween`). La réponse
+  (`TourneeDetailResponse`) est déjà enrichie côté serveur
+  (`TourneeService.findAllDetaille`) : nom du chef d'équipe, et pour chaque
+  récolte le nom du verger et de l'agriculteur — assemblés par **requêtes
+  groupées** (`findAllById`, équivalent `$in`) sur `utilisateurs`,
+  `recoltes`, `vergers` et `ressources`, un aller-retour par collection
+  annexe et non un par tournée (évite le N+1). But : un seul appel
+  HTTP depuis l'écran, qui n'a donc plus besoin d'ouvrir `GET /api/recoltes`
+  (resté réservé à RESPONSABLE_COLLECTE/CHEF_EQUIPE/ADMINISTRATEUR) ni
+  d'appeler séparément `/vergers`, `/utilisateurs` ou `/ressources`.
 
 ### 2.7 `ressources`
 ```json

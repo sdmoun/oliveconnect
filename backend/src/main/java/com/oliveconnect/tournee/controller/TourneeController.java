@@ -3,17 +3,20 @@ package com.oliveconnect.tournee.controller;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import com.oliveconnect.tournee.dto.TourneeDetailResponse;
 import com.oliveconnect.tournee.dto.TourneeResponse;
 import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.service.TourneeService;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -37,15 +40,18 @@ public class TourneeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(TourneeResponse.from(created));
     }
 
+    /** Écran « Tournées » : vue déjà enrichie (chef, récoltes, ressources) — un seul appel. */
     @GetMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public List<TourneeResponse> findAll(@RequestParam(required = false) StatutTournee statut) {
-        List<Tournee> tournees = statut != null ? tourneeService.findByStatut(statut) : tourneeService.findAll();
-        return tournees.stream().map(TourneeResponse::from).toList();
+    public List<TourneeDetailResponse> findAll(
+            @RequestParam(required = false) StatutTournee statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
+        return tourneeService.findAllDetaille(statut, du, au);
     }
 
     @GetMapping("/mes-tournees")
-    @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('CHEF_EQUIPE')")
     public List<TourneeResponse> mesTournees(Authentication authentication) {
         String chefEquipeId = utilisateurService.findByEmail(authentication.getName()).getId();
         return tourneeService.findByChefEquipe(chefEquipeId).stream().map(TourneeResponse::from).toList();

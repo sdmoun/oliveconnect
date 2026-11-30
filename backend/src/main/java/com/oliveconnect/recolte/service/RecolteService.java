@@ -13,8 +13,10 @@ import com.oliveconnect.security.CurrentUserProvider;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.StreamSupport;
 
 @Service
 public class RecolteService {
@@ -66,6 +68,11 @@ public class RecolteService {
 
     public List<Recolte> findByStatut(StatutRecolte statut) {
         return recolteRepository.findByStatutOrderByDateSouhaiteeAsc(statut);
+    }
+
+    /** Requête groupée ($in) : utilisée pour enrichir une liste sans un appel par élément (pas de N+1). */
+    public List<Recolte> findAllById(Collection<String> ids) {
+        return StreamSupport.stream(recolteRepository.findAllById(ids).spliterator(), false).toList();
     }
 
     public Recolte modifier(String id, UpdateRecolteRequest request) {

@@ -38,3 +38,32 @@ export interface AvancementRequest {
   avancement: number;
   quantiteTotaleRecoltee: number;
 }
+
+/** Récolte d'une tournée, déjà enrichie côté serveur (verger + agriculteur résolus). */
+export interface RecolteDetail {
+  id: string;
+  vergerNom: string;
+  agriculteurNom: string;
+  quantiteEstimee: number;
+}
+
+/** Ressource affectée à une tournée, déjà enrichie côté serveur (libellé résolu). */
+export interface RessourceDetail {
+  ressourceId: string;
+  type: TypeRessource;
+  libelle: string;
+}
+
+/** Vue enrichie d'une tournée pour l'écran « Tournées » : un seul appel, pas de GET séparé par ressource annexe. */
+export interface TourneeDetail {
+  id: string;
+  dateTournee: string;
+  chefEquipeNom: string;
+  statut: StatutTournee;
+  recoltes: RecolteDetail[];
+  ressources: RessourceDetail[];
+  avancement: number;
+  quantiteTotaleRecoltee: number;
+  dateDebut?: string;
+  dateFin?: string;
+}

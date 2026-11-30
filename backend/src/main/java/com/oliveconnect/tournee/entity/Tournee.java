@@ -21,6 +21,7 @@ public class Tournee {
     @Id
     private String id;
 
+    @Indexed
     private Instant dateTournee;
 
     private String responsableCollecteId;

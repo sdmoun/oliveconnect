@@ -11,6 +11,17 @@ public interface TourneeRepository extends MongoRepository<Tournee, String> {
 
     List<Tournee> findByStatut(StatutTournee statut);
 
+    /** Égalité sur statut puis plage sur dateTournee : préfixe exact de l'index {statut:1, dateTournee:1} (règle ESR). */
+    List<Tournee> findByStatutAndDateTourneeBetween(StatutTournee statut, Instant debut, Instant fin);
+
+    /**
+     * Plage seule, sans égalité sur statut : ne consomme pas l'index {statut:1,
+     * dateTournee:1} en tête — acceptable ici (filtre par date sans statut
+     * reste un cas secondaire par rapport au filtre par statut, principal
+     * usage de GET /api/tournees).
+     */
+    List<Tournee> findByDateTourneeBetween(Instant debut, Instant fin);
+
     List<Tournee> findByChefEquipeId(String chefEquipeId);
 
     List<Tournee> findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc(String ressourceId);

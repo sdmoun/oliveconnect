@@ -19,8 +19,10 @@ import org.springframework.data.geo.Point;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 
 @Service
 public class VergerService {
@@ -89,6 +91,11 @@ public class VergerService {
 
     public List<Verger> findAll() {
         return vergerRepository.findAll();
+    }
+
+    /** Requête groupée ($in) : utilisée pour enrichir une liste sans un appel par élément (pas de N+1). */
+    public List<Verger> findAllById(Collection<String> ids) {
+        return StreamSupport.stream(vergerRepository.findAllById(ids).spliterator(), false).toList();
     }
 
     /** Un AGRICULTEUR ne voit que ses propres vergers : le paramètre agriculteurId est ignoré pour lui. */

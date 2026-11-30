@@ -12,7 +12,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.StreamSupport;
 
 @Service
 public class UtilisateurService {
@@ -64,6 +66,11 @@ public class UtilisateurService {
 
     public List<Utilisateur> findByRole(RoleUtilisateur role) {
         return utilisateurRepository.findByRole(role);
+    }
+
+    /** Requête groupée ($in) : utilisée pour enrichir une liste sans un appel par élément (pas de N+1). */
+    public List<Utilisateur> findAllById(Collection<String> ids) {
+        return StreamSupport.stream(utilisateurRepository.findAllById(ids).spliterator(), false).toList();
     }
 
     public Utilisateur update(String id, UpdateUtilisateurRequest request) {

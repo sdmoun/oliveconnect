@@ -15,6 +15,7 @@ import { ValidationRecoltes } from './features/recoltes/validation-recoltes/vali
 import { ListeRessources } from './features/ressources/liste-ressources/liste-ressources';
 import { PlanifierTournee } from './features/tournees/planifier-tournee/planifier-tournee';
 import { MesTournees } from './features/tournees/mes-tournees/mes-tournees';
+import { ListeTournees } from './features/tournees/liste-tournees/liste-tournees';
 import { ReceptionsPressoir } from './features/pressoir/receptions-pressoir/receptions-pressoir';
 import { TableauDeBord } from './features/dashboard/tableau-de-bord/tableau-de-bord';
 
@@ -77,7 +78,12 @@ export const routes: Routes = [
   {
     path: 'tournees/mes-tournees',
     component: MesTournees,
-    canActivate: [roleGuard(['CHEF_EQUIPE', 'ADMINISTRATEUR'])],
+    canActivate: [roleGuard(['CHEF_EQUIPE'])],
+  },
+  {
+    path: 'tournees',
+    component: ListeTournees,
+    canActivate: [roleGuard(['RESPONSABLE_COLLECTE', 'RESPONSABLE_LOGISTIQUE', 'ADMINISTRATEUR'])],
   },
 
   {

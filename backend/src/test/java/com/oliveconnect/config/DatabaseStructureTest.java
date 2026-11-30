@@ -47,6 +47,20 @@ class DatabaseStructureTest {
         assertTrue(existe, "index calendrier (ressourcesAffectees.ressourceId + dateTournee) manquant");
     }
 
+    /**
+     * Requête « toutes les tournées d'une période sans filtre de statut »
+     * (écran « Tournées », cas le plus fréquent) : pas un préfixe de
+     * {statut:1, dateTournee:1}, elle a besoin de son propre index simple.
+     */
+    @Test
+    void tourneesAUnIndexSimpleSurDateTournee() {
+        boolean existe = listerIndexes("tournees").stream().anyMatch(i -> {
+            Document key = i.get("key", Document.class);
+            return key.size() == 1 && key.containsKey("dateTournee");
+        });
+        assertTrue(existe, "index simple {dateTournee: 1} manquant");
+    }
+
     @Test
     void donneesMeteoEtCapteurMaturiteSontDesTimeSeries() {
         assertEquals("timeseries", infosCollection("donneesMeteo").getString("type"));

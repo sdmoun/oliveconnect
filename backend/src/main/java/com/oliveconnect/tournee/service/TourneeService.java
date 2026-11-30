@@ -11,9 +11,16 @@ import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import com.oliveconnect.tournee.dto.RecolteDetailDto;
+import com.oliveconnect.tournee.dto.RessourceDetailDto;
+import com.oliveconnect.tournee.dto.TourneeDetailResponse;
 import com.oliveconnect.tournee.entity.AffectationRessource;
 import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.repository.TourneeRepository;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.service.UtilisateurService;
+import com.oliveconnect.verger.entity.Verger;
+import com.oliveconnect.verger.service.VergerService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +29,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class TourneeService {
@@ -30,15 +40,21 @@ public class TourneeService {
     private final TourneeRepository tourneeRepository;
     private final RecolteService recolteService;
     private final RessourceService ressourceService;
+    private final UtilisateurService utilisateurService;
+    private final VergerService vergerService;
     private final NotificationService notificationService;
 
     public TourneeService(TourneeRepository tourneeRepository,
                            RecolteService recolteService,
                            RessourceService ressourceService,
+                           UtilisateurService utilisateurService,
+                           VergerService vergerService,
                            NotificationService notificationService) {
         this.tourneeRepository = tourneeRepository;
         this.recolteService = recolteService;
         this.ressourceService = ressourceService;
+        this.utilisateurService = utilisateurService;
+        this.vergerService = vergerService;
         this.notificationService = notificationService;
     }
 
@@ -96,12 +112,98 @@ public class TourneeService {
         return tourneeRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Tournee", id));
     }
 
-    public List<Tournee> findAll() {
+    /**
+     * Écran « Tournées » (RESPONSABLE_COLLECTE, RESPONSABLE_LOGISTIQUE, ADMINISTRATEUR) :
+     * filtre en base par statut et/ou plage de dates [du, au] (inclusive), puis enrichit
+     * par requêtes groupées ($in/findAllById) — un aller-retour par collection annexe,
+     * jamais un par tournée (pas de N+1).
+     */
+    public List<TourneeDetailResponse> findAllDetaille(StatutTournee statut, LocalDate du, LocalDate au) {
+        List<Tournee> tournees = rechercherTournees(statut, du, au);
+        return enrichir(tournees);
+    }
+
+    private List<Tournee> rechercherTournees(StatutTournee statut, LocalDate du, LocalDate au) {
+        Instant debut = du != null ? du.atStartOfDay(FuseauMetier.ZONE).toInstant() : null;
+        Instant fin = au != null ? au.plusDays(1).atStartOfDay(FuseauMetier.ZONE).toInstant() : null;
+
+        if (statut != null && debut != null && fin != null) {
+            return tourneeRepository.findByStatutAndDateTourneeBetween(statut, debut, fin);
+        }
+        if (statut != null) {
+            return tourneeRepository.findByStatut(statut);
+        }
+        if (debut != null && fin != null) {
+            return tourneeRepository.findByDateTourneeBetween(debut, fin);
+        }
         return tourneeRepository.findAll();
     }
 
-    public List<Tournee> findByStatut(StatutTournee statut) {
-        return tourneeRepository.findByStatut(statut);
+    private List<TourneeDetailResponse> enrichir(List<Tournee> tournees) {
+        Set<String> recolteIds = tournees.stream()
+                .flatMap(t -> t.getRecolteIds().stream())
+                .collect(Collectors.toSet());
+        Map<String, Recolte> recoltesParId = recolteService.findAllById(recolteIds).stream()
+                .collect(Collectors.toMap(Recolte::getId, Function.identity()));
+
+        Set<String> utilisateurIds = new HashSet<>();
+        tournees.forEach(t -> utilisateurIds.add(t.getChefEquipeId()));
+        recoltesParId.values().forEach(r -> utilisateurIds.add(r.getAgriculteurId()));
+        Map<String, Utilisateur> utilisateursParId = utilisateurService.findAllById(utilisateurIds).stream()
+                .collect(Collectors.toMap(Utilisateur::getId, Function.identity()));
+
+        Set<String> vergerIds = recoltesParId.values().stream().map(Recolte::getVergerId).collect(Collectors.toSet());
+        Map<String, Verger> vergersParId = vergerService.findAllById(vergerIds).stream()
+                .collect(Collectors.toMap(Verger::getId, Function.identity()));
+
+        Set<String> ressourceIds = tournees.stream()
+                .flatMap(t -> t.getRessourcesAffectees().stream())
+                .map(AffectationRessource::getRessourceId)
+                .collect(Collectors.toSet());
+        Map<String, Ressource> ressourcesParId = ressourceService.findAllById(ressourceIds).stream()
+                .collect(Collectors.toMap(Ressource::getId, Function.identity()));
+
+        return tournees.stream()
+                .map(t -> detailDe(t, utilisateursParId, recoltesParId, vergersParId, ressourcesParId))
+                .toList();
+    }
+
+    private TourneeDetailResponse detailDe(Tournee tournee, Map<String, Utilisateur> utilisateursParId,
+                                            Map<String, Recolte> recoltesParId, Map<String, Verger> vergersParId,
+                                            Map<String, Ressource> ressourcesParId) {
+        List<RecolteDetailDto> recoltes = tournee.getRecolteIds().stream()
+                .map(id -> {
+                    Recolte recolte = recoltesParId.get(id);
+                    if (recolte == null) {
+                        return new RecolteDetailDto(id, id, id, 0);
+                    }
+                    String vergerNom = vergersParId.containsKey(recolte.getVergerId())
+                            ? vergersParId.get(recolte.getVergerId()).getNom() : recolte.getVergerId();
+                    return new RecolteDetailDto(
+                            id, vergerNom, nomComplet(utilisateursParId, recolte.getAgriculteurId()),
+                            recolte.getQuantiteEstimee()
+                    );
+                })
+                .toList();
+
+        List<RessourceDetailDto> ressources = tournee.getRessourcesAffectees().stream()
+                .map(affectation -> {
+                    Ressource ressource = ressourcesParId.get(affectation.getRessourceId());
+                    String libelle = ressource != null ? ressource.getLibelle() : affectation.getRessourceId();
+                    return new RessourceDetailDto(affectation.getRessourceId(), affectation.getType(), libelle);
+                })
+                .toList();
+
+        return new TourneeDetailResponse(
+                tournee.getId(), tournee.getDateTournee(), nomComplet(utilisateursParId, tournee.getChefEquipeId()),
+                tournee.getStatut(), recoltes, ressources, tournee.getAvancement(), tournee.getQuantiteTotaleRecoltee(),
+                tournee.getDateDebut(), tournee.getDateFin()
+        );
+    }
+
+    private String nomComplet(Map<String, Utilisateur> utilisateursParId, String id) {
+        Utilisateur utilisateur = utilisateursParId.get(id);
+        return utilisateur != null ? utilisateur.getPrenom() + " " + utilisateur.getNom() : id;
     }
 
     public List<Tournee> findByChefEquipe(String chefEquipeId) {
@@ -144,8 +246,8 @@ public class TourneeService {
 
     public Tournee annuler(String id) {
         Tournee tournee = findById(id);
-        if (tournee.getStatut() == StatutTournee.TERMINEE) {
-            throw new BusinessRuleException("Une tournée terminée ne peut pas être annulée");
+        if (tournee.getStatut() != StatutTournee.PLANIFIEE) {
+            throw new BusinessRuleException("Seule une tournée PLANIFIEE peut être annulée");
         }
         tournee.setStatut(StatutTournee.ANNULEE);
         tournee.getRecolteIds().forEach(recolteService::retirerDeTournee);

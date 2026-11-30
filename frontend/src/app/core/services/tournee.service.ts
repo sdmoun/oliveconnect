@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AvancementRequest, PlanifierTourneeRequest, Tournee } from '../models/tournee.model';
+import { StatutTournee } from '../models/enums';
+import { AvancementRequest, PlanifierTourneeRequest, Tournee, TourneeDetail } from '../models/tournee.model';
 
 @Injectable({ providedIn: 'root' })
 export class TourneeService {
@@ -14,8 +15,13 @@ export class TourneeService {
     return this.http.post<Tournee>(this.baseUrl, request);
   }
 
-  findAll(): Observable<Tournee[]> {
-    return this.http.get<Tournee[]>(this.baseUrl);
+  /** Écran « Tournées » : liste déjà enrichie (chef, récoltes, ressources), filtrée en base. */
+  findAll(filtres?: { statut?: StatutTournee; du?: string; au?: string }): Observable<TourneeDetail[]> {
+    const params: Record<string, string> = {};
+    if (filtres?.statut) params['statut'] = filtres.statut;
+    if (filtres?.du) params['du'] = filtres.du;
+    if (filtres?.au) params['au'] = filtres.au;
+    return this.http.get<TourneeDetail[]>(this.baseUrl, { params });
   }
 
   mesTournees(): Observable<Tournee[]> {
@@ -32,5 +38,9 @@ export class TourneeService {
 
   terminer(id: string): Observable<Tournee> {
     return this.http.patch<Tournee>(`${this.baseUrl}/${id}/terminer`, {});
+  }
+
+  annuler(id: string): Observable<Tournee> {
+    return this.http.patch<Tournee>(`${this.baseUrl}/${id}/annuler`, {});
   }
 }

@@ -16,8 +16,12 @@
       <a routerLink="/tournees/planifier" routerLinkActive="actif">Planifier tournée</a>
     }
 
-    @if (authService.hasAnyRole(['CHEF_EQUIPE', 'ADMINISTRATEUR'])) {
+    @if (authService.hasAnyRole(['CHEF_EQUIPE'])) {
       <a routerLink="/tournees/mes-tournees" routerLinkActive="actif">Mes tournées</a>
+    }
+
+    @if (authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'RESPONSABLE_LOGISTIQUE', 'ADMINISTRATEUR'])) {
+      <a routerLink="/tournees" routerLinkActive="actif">Tournées</a>
     }
 
     @if (authService.hasAnyRole(['RESPONSABLE_LOGISTIQUE', 'RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])) {

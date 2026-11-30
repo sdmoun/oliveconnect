@@ -2,6 +2,7 @@ package com.oliveconnect.utilisateur.service;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.exception.BusinessRuleException;
+import com.oliveconnect.common.exception.RequeteInvalideException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.pressoir.service.PressoirService;
 import com.oliveconnect.security.CurrentUser;
@@ -57,7 +58,7 @@ public class UtilisateurService {
      */
     public Utilisateur creerParAdmin(CreateUtilisateurRequest request) {
         if (!ROLES_CREABLES_PAR_ADMIN.contains(request.role())) {
-            throw new IllegalArgumentException(
+            throw new RequeteInvalideException(
                     "Rôle non autorisé pour la création d'un compte par un administrateur : " + request.role());
         }
         verifierPressoirCoherentAvecRole(request.role(), request.pressoirId());
@@ -196,11 +197,11 @@ public class UtilisateurService {
     private void verifierPressoirCoherentAvecRole(RoleUtilisateur role, String pressoirId) {
         if (role == RoleUtilisateur.RESPONSABLE_PRESSOIR) {
             if (pressoirId == null || pressoirId.isBlank()) {
-                throw new IllegalArgumentException("pressoirId est obligatoire pour le rôle RESPONSABLE_PRESSOIR");
+                throw new RequeteInvalideException("pressoirId est obligatoire pour le rôle RESPONSABLE_PRESSOIR");
             }
             pressoirService.findById(pressoirId);
         } else if (pressoirId != null && !pressoirId.isBlank()) {
-            throw new IllegalArgumentException("pressoirId n'est autorisé que pour le rôle RESPONSABLE_PRESSOIR");
+            throw new RequeteInvalideException("pressoirId n'est autorisé que pour le rôle RESPONSABLE_PRESSOIR");
         }
     }
 }

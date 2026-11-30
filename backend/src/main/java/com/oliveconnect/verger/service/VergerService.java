@@ -2,6 +2,7 @@ package com.oliveconnect.verger.service;
 
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
+import com.oliveconnect.common.exception.RequeteInvalideException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.security.CurrentUser;
 import com.oliveconnect.security.CurrentUserProvider;
@@ -46,7 +47,7 @@ public class VergerService {
             agriculteurId = currentUser.id();
         } else {
             if (request.agriculteurId() == null || request.agriculteurId().isBlank()) {
-                throw new IllegalArgumentException("agriculteurId est obligatoire pour ce rôle");
+                throw new RequeteInvalideException("agriculteurId est obligatoire pour ce rôle");
             }
             agriculteurId = request.agriculteurId();
         }

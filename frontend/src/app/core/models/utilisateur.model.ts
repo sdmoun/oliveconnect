@@ -42,3 +42,30 @@ export interface RegisterAgriculteurRequest {
   cin?: string;
   adresse?: string;
 }
+
+/** Création d'un compte du personnel par un administrateur (POST /api/utilisateurs). */
+export interface CreateUtilisateurRequest {
+  nom: string;
+  prenom: string;
+  email: string;
+  motDePasse: string;
+  telephone?: string;
+  role: RoleUtilisateur;
+  cin?: string;
+  adresse?: string;
+  pressoirId?: string;
+}
+
+/** Modification d'un compte par un administrateur : contrairement au self-service, inclut email et rôle. */
+export interface UpdateUtilisateurAdminRequest {
+  nom: string;
+  prenom: string;
+  telephone?: string;
+  email: string;
+  role: RoleUtilisateur;
+  pressoirId?: string;
+}
+
+export interface ReinitialiserMotDePasseRequest {
+  nouveauMotDePasse: string;
+}

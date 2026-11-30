@@ -14,6 +14,10 @@ export class PressoirService {
     return this.http.get<Pressoir[]>(this.baseUrl);
   }
 
+  findById(id: string): Observable<Pressoir> {
+    return this.http.get<Pressoir>(`${this.baseUrl}/${id}`);
+  }
+
   receptionsDuPressoir(pressoirId: string): Observable<ReceptionPressoir[]> {
     return this.http.get<ReceptionPressoir[]>(`${this.baseUrl}/${pressoirId}/receptions`);
   }

@@ -65,3 +65,12 @@ export const LABELS_STATUT_TOURNEE: Record<StatutTournee, string> = {
   TERMINEE: 'Terminée',
   ANNULEE: 'Annulée',
 };
+
+export const LABELS_ROLE_UTILISATEUR: Record<RoleUtilisateur, string> = {
+  AGRICULTEUR: 'Agriculteur',
+  RESPONSABLE_COLLECTE: 'Responsable collecte',
+  CHEF_EQUIPE: "Chef d'équipe",
+  RESPONSABLE_LOGISTIQUE: 'Responsable logistique',
+  RESPONSABLE_PRESSOIR: 'Responsable pressoir',
+  ADMINISTRATEUR: 'Administrateur',
+};

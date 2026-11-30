@@ -35,6 +35,10 @@
     @if (authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'RESPONSABLE_PRESSOIR', 'ADMINISTRATEUR'])) {
       <a routerLink="/dashboard" routerLinkActive="actif">Tableau de bord</a>
     }
+
+    @if (authService.hasAnyRole(['ADMINISTRATEUR'])) {
+      <a routerLink="/admin/comptes" routerLinkActive="actif">Comptes</a>
+    }
   </div>
 
   <div class="compte">

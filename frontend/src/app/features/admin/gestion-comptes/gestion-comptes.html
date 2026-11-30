@@ -1,0 +1,179 @@
+<section class="page">
+  <header class="entete">
+    <h1>Comptes</h1>
+    <button type="button" (click)="basculerFormulaireCreation()">
+      {{ afficherFormulaireCreation() ? 'Annuler' : '+ Nouveau compte' }}
+    </button>
+  </header>
+
+  @if (afficherFormulaireCreation()) {
+    <form class="formulaire" [formGroup]="formCreation" (ngSubmit)="creer()">
+      <label>
+        Nom
+        <input type="text" formControlName="nom" />
+      </label>
+      <label>
+        Prénom
+        <input type="text" formControlName="prenom" />
+      </label>
+      <label>
+        Email
+        <input type="email" formControlName="email" />
+      </label>
+      <label>
+        Mot de passe initial
+        <input type="password" formControlName="motDePasse" />
+      </label>
+      <label>
+        Téléphone
+        <input type="text" formControlName="telephone" />
+      </label>
+      <label>
+        Rôle
+        <select formControlName="role">
+          @for (role of roles; track role) {
+            <option [value]="role">{{ labelsRole[role] }}</option>
+          }
+        </select>
+      </label>
+      @if (formCreation.get('role')?.value === 'RESPONSABLE_PRESSOIR') {
+        <label>
+          Pressoir
+          <select formControlName="pressoirId">
+            <option value="" disabled selected>Choisir un pressoir</option>
+            @for (pressoir of pressoirs(); track pressoir.id) {
+              <option [value]="pressoir.id">{{ pressoir.nom }}</option>
+            }
+          </select>
+        </label>
+      }
+      <button type="submit">Créer le compte</button>
+    </form>
+  }
+
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  <div class="filtres">
+    <label>
+      Rôle
+      <select (change)="surChangementRoleFiltre($event)">
+        <option value="">Tous les rôles</option>
+        @for (role of tousLesRoles; track role) {
+          <option [value]="role">{{ labelsRole[role] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Statut
+      <select (change)="surChangementActifFiltre($event)">
+        <option value="">Tous les statuts</option>
+        <option value="true">Actif</option>
+        <option value="false">Inactif</option>
+      </select>
+    </label>
+  </div>
+
+  @if (comptes().length === 0) {
+    <p class="vide">Aucun compte pour ces critères.</p>
+  }
+
+  <table class="tableau">
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Prénom</th>
+        <th>Email</th>
+        <th>Rôle</th>
+        <th>Statut</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (compte of comptes(); track compte.id) {
+        <tr>
+          <td>{{ compte.nom }}</td>
+          <td>{{ compte.prenom }}</td>
+          <td>{{ compte.email }}</td>
+          <td>{{ labelsRole[compte.role] }}</td>
+          <td><span class="badge" [class.inactif]="!compte.actif">{{ compte.actif ? 'Actif' : 'Inactif' }}</span></td>
+          <td class="actions">
+            <button type="button" (click)="ouvrirEdition(compte)">Modifier</button>
+            @if (!estMonPropreCompte(compte)) {
+              <button type="button" (click)="basculerActif(compte)">
+                {{ compte.actif ? 'Désactiver' : 'Activer' }}
+              </button>
+            }
+            <button type="button" (click)="ouvrirReinitialisation(compte)">Mot de passe</button>
+          </td>
+        </tr>
+
+        @if (compteEnEditionId() === compte.id) {
+          <tr class="ligne-formulaire">
+            <td colspan="6">
+              <form class="formulaire-inline" [formGroup]="formEdition" (ngSubmit)="enregistrerEdition(compte)">
+                <label>
+                  Nom
+                  <input type="text" formControlName="nom" />
+                </label>
+                <label>
+                  Prénom
+                  <input type="text" formControlName="prenom" />
+                </label>
+                <label>
+                  Email
+                  <input type="email" formControlName="email" />
+                </label>
+                <label>
+                  Téléphone
+                  <input type="text" formControlName="telephone" />
+                </label>
+                <label>
+                  Rôle
+                  <select formControlName="role">
+                    @for (role of roles; track role) {
+                      <option [value]="role">{{ labelsRole[role] }}</option>
+                    }
+                  </select>
+                </label>
+                @if (formEdition.get('role')?.value === 'RESPONSABLE_PRESSOIR') {
+                  <label>
+                    Pressoir
+                    <select formControlName="pressoirId">
+                      <option value="" disabled selected>Choisir un pressoir</option>
+                      @for (pressoir of pressoirs(); track pressoir.id) {
+                        <option [value]="pressoir.id">{{ pressoir.nom }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+                <div class="actions-formulaire">
+                  <button type="submit">Enregistrer</button>
+                  <button type="button" class="secondaire" (click)="fermerEdition()">Annuler</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        }
+
+        @if (compteReinitId() === compte.id) {
+          <tr class="ligne-formulaire">
+            <td colspan="6">
+              <form class="formulaire-inline" [formGroup]="formReinit" (ngSubmit)="reinitialiserMotDePasse(compte)">
+                <label>
+                  Nouveau mot de passe
+                  <input type="password" formControlName="nouveauMotDePasse" />
+                </label>
+                <div class="actions-formulaire">
+                  <button type="submit">Réinitialiser</button>
+                  <button type="button" class="secondaire" (click)="fermerReinitialisation()">Annuler</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>

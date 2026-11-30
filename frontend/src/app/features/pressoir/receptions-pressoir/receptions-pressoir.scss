@@ -12,6 +12,16 @@
   }
 }
 
+.mon-pressoir {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.erreur {
+  color: var(--danger-color);
+  font-size: 0.85rem;
+}
+
 .selecteur-pressoir {
   display: flex;
   gap: 0.6rem;

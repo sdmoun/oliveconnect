@@ -66,10 +66,10 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(400, "VALIDATION_ERROR", "Requête invalide", details));
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+    @ExceptionHandler(RequeteInvalideException.class)
+    public ResponseEntity<ErrorResponse> handleRequeteInvalide(RequeteInvalideException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(400, "BAD_REQUEST", ex.getMessage()));
+                .body(ErrorResponse.of(400, "REQUETE_INVALIDE", ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

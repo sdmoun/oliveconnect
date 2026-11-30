@@ -1,11 +1,13 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { QualiteOlive } from '../../../core/models/enums';
 import { Pressoir, ReceptionPressoir } from '../../../core/models/pressoir.model';
 import { Ressource } from '../../../core/models/ressource.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { PressoirService } from '../../../core/services/pressoir.service';
 import { RessourceService } from '../../../core/services/ressource.service';
+import { UtilisateurService } from '../../../core/services/utilisateur.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
@@ -16,12 +18,15 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 })
 export class ReceptionsPressoir implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
 
   readonly pressoirs = signal<Pressoir[]>([]);
   readonly bennes = signal<Ressource[]>([]);
   readonly receptions = signal<ReceptionPressoir[]>([]);
   readonly pressoirSelectionne = signal<string | null>(null);
   readonly erreur = signal<string | null>(null);
+
+  readonly estResponsablePressoir = computed(() => this.authService.role() === 'RESPONSABLE_PRESSOIR');
 
   readonly qualites: QualiteOlive[] = ['EXTRA', 'COURANTE', 'LAMPANTE'];
 
@@ -35,11 +40,39 @@ export class ReceptionsPressoir implements OnInit {
   constructor(
     private readonly pressoirService: PressoirService,
     private readonly ressourceService: RessourceService,
+    private readonly utilisateurService: UtilisateurService,
   ) {}
 
   ngOnInit(): void {
-    this.pressoirService.findAll().subscribe((pressoirs) => this.pressoirs.set(pressoirs));
     this.ressourceService.findAll({ type: 'BENNE' }).subscribe((bennes) => this.bennes.set(bennes));
+
+    if (this.estResponsablePressoir()) {
+      this.chargerMonProprePressoir();
+    } else {
+      this.pressoirService.findAll().subscribe((pressoirs) => this.pressoirs.set(pressoirs));
+    }
+  }
+
+  /**
+   * Un RESPONSABLE_PRESSOIR n'a qu'un seul pressoir (diagramme : ResponsablePressoir
+   * "1" --> "1" Pressoir) : pas de sélection à faire, on affiche directement le sien
+   * — cohérent avec le backend, qui ignore désormais l'id demandé dans l'URL pour ce rôle.
+   */
+  private chargerMonProprePressoir(): void {
+    this.utilisateurService.moi().subscribe({
+      next: (moi) => {
+        const pressoirId = moi.profil?.pressoirId;
+        if (!pressoirId) {
+          this.erreur.set('Aucun pressoir ne vous est affecté.');
+          return;
+        }
+        this.pressoirService.findById(pressoirId).subscribe((pressoir) => {
+          this.pressoirs.set([pressoir]);
+          this.selectionnerPressoir(pressoirId);
+        });
+      },
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de charger votre pressoir.')),
+    });
   }
 
   selectionnerPressoir(pressoirId: string): void {

@@ -6,7 +6,7 @@ spring:
     name: olive-connect-api
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/oliveconnect}
+      uri: ${MONGODB_URI:mongodb://localhost:27017/oliveconnect?replicaSet=rs0}
   jackson:
     default-property-inclusion: non_null
 

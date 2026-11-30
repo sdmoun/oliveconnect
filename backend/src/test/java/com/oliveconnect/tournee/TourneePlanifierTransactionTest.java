@@ -55,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
         "spring.autoconfigure.exclude=de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration",
         "oliveconnect.import.data-dir=./build/non-existent-test-import-dir"
 })
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 class TourneePlanifierTransactionTest {
 
     @Container

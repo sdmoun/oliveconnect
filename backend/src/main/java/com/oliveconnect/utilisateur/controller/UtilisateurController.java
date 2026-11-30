@@ -2,6 +2,8 @@ package com.oliveconnect.utilisateur.controller;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.utilisateur.dto.CreateUtilisateurRequest;
+import com.oliveconnect.utilisateur.dto.ReinitialiserMotDePasseRequest;
+import com.oliveconnect.utilisateur.dto.UpdateUtilisateurAdminRequest;
 import com.oliveconnect.utilisateur.dto.UpdateUtilisateurRequest;
 import com.oliveconnect.utilisateur.dto.UtilisateurResponse;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
@@ -28,17 +30,16 @@ public class UtilisateurController {
     @PostMapping
     @PreAuthorize("hasRole('ADMINISTRATEUR')")
     public ResponseEntity<UtilisateurResponse> create(@Valid @RequestBody CreateUtilisateurRequest request) {
-        Utilisateur created = utilisateurService.create(request);
+        Utilisateur created = utilisateurService.creerParAdmin(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(UtilisateurResponse.from(created));
     }
 
+    /** Pour un non-ADMINISTRATEUR, les paramètres sont ignorés : seuls les CHEF_EQUIPE actifs sont renvoyés. */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRATEUR','RESPONSABLE_COLLECTE','RESPONSABLE_LOGISTIQUE')")
-    public List<UtilisateurResponse> findAll(@RequestParam(required = false) RoleUtilisateur role) {
-        List<Utilisateur> utilisateurs = role != null
-                ? utilisateurService.findByRole(role)
-                : utilisateurService.findAll();
-        return utilisateurs.stream().map(UtilisateurResponse::from).toList();
+    public List<UtilisateurResponse> findAll(@RequestParam(required = false) RoleUtilisateur role,
+                                              @RequestParam(required = false) Boolean actif) {
+        return utilisateurService.findAllVisible(role, actif).stream().map(UtilisateurResponse::from).toList();
     }
 
     @GetMapping("/moi")
@@ -60,8 +61,8 @@ public class UtilisateurController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMINISTRATEUR')")
-    public UtilisateurResponse update(@PathVariable String id, @Valid @RequestBody UpdateUtilisateurRequest request) {
-        return UtilisateurResponse.from(utilisateurService.update(id, request));
+    public UtilisateurResponse update(@PathVariable String id, @Valid @RequestBody UpdateUtilisateurAdminRequest request) {
+        return UtilisateurResponse.from(utilisateurService.updateParAdmin(id, request));
     }
 
     @PatchMapping("/{id}/desactiver")
@@ -75,6 +76,14 @@ public class UtilisateurController {
     @PreAuthorize("hasRole('ADMINISTRATEUR')")
     public ResponseEntity<Void> activer(@PathVariable String id) {
         utilisateurService.setActif(id, true);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/mot-de-passe")
+    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    public ResponseEntity<Void> reinitialiserMotDePasse(@PathVariable String id,
+                                                          @Valid @RequestBody ReinitialiserMotDePasseRequest request) {
+        utilisateurService.reinitialiserMotDePasse(id, request.nouveauMotDePasse());
         return ResponseEntity.noContent().build();
     }
 }

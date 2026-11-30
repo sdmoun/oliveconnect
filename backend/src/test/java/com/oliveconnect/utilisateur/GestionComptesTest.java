@@ -1,0 +1,208 @@
+package com.oliveconnect.utilisateur;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.security.CustomUserDetails;
+import com.oliveconnect.security.JwtService;
+import com.oliveconnect.utilisateur.dto.CreateUtilisateurRequest;
+import com.oliveconnect.utilisateur.dto.UpdateUtilisateurAdminRequest;
+import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Écran admin « Comptes » (Partie 1) : création limitée au personnel, rôle
+ * RESPONSABLE_PRESSOIR lié à un pressoir (diagramme : ResponsablePressoir "1"
+ * --> "1" Pressoir), auto-protection de l'admin, et portée de GET /utilisateurs
+ * restreinte pour un non-admin.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class GestionComptesTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private JwtService jwtService;
+
+    @Test
+    void admin_creeChefEquipe_201() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        CreateUtilisateurRequest request = new CreateUtilisateurRequest(
+                "Dupont", "Jean", "chef-" + UUID.randomUUID() + "@oliveconnect.tn",
+                "Passw0rd!2026", null, RoleUtilisateur.CHEF_EQUIPE, null, null, null);
+
+        mockMvc.perform(post("/api/utilisateurs")
+                        .header("Authorization", "Bearer " + token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void admin_creeAgriculteur_400() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        CreateUtilisateurRequest request = new CreateUtilisateurRequest(
+                "Nom", "Prenom", "agri-" + UUID.randomUUID() + "@oliveconnect.tn",
+                "Passw0rd!2026", null, RoleUtilisateur.AGRICULTEUR, null, null, null);
+
+        mockMvc.perform(post("/api/utilisateurs")
+                        .header("Authorization", "Bearer " + token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void admin_creeResponsablePressoirSansPressoirId_400() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        CreateUtilisateurRequest request = new CreateUtilisateurRequest(
+                "Nom", "Prenom", "presso-" + UUID.randomUUID() + "@oliveconnect.tn",
+                "Passw0rd!2026", null, RoleUtilisateur.RESPONSABLE_PRESSOIR, null, null, null);
+
+        mockMvc.perform(post("/api/utilisateurs")
+                        .header("Authorization", "Bearer " + token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void admin_creeCompte_emailDejaUtilise_409() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        Utilisateur existant = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        CreateUtilisateurRequest request = new CreateUtilisateurRequest(
+                "Nom", "Prenom", existant.getEmail(),
+                "Passw0rd!2026", null, RoleUtilisateur.CHEF_EQUIPE, null, null, null);
+
+        mockMvc.perform(post("/api/utilisateurs")
+                        .header("Authorization", "Bearer " + token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void nonAdmin_creeCompte_403() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        CreateUtilisateurRequest request = new CreateUtilisateurRequest(
+                "Nom", "Prenom", "x-" + UUID.randomUUID() + "@oliveconnect.tn",
+                "Passw0rd!2026", null, RoleUtilisateur.CHEF_EQUIPE, null, null, null);
+
+        mockMvc.perform(post("/api/utilisateurs")
+                        .header("Authorization", "Bearer " + token(responsable))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void nonAdmin_modifieCompte_403() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur cible = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        UpdateUtilisateurAdminRequest request = new UpdateUtilisateurAdminRequest(
+                "Nom", "Prenom", null, cible.getEmail(), RoleUtilisateur.CHEF_EQUIPE, null);
+
+        mockMvc.perform(put("/api/utilisateurs/{id}", cible.getId())
+                        .header("Authorization", "Bearer " + token(responsable))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void admin_seDesactiveLuiMeme_409() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+
+        mockMvc.perform(patch("/api/utilisateurs/{id}/desactiver", admin.getId())
+                        .header("Authorization", "Bearer " + token(admin)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void admin_retireSonPropreRoleAdministrateur_409() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        UpdateUtilisateurAdminRequest request = new UpdateUtilisateurAdminRequest(
+                admin.getNom(), admin.getPrenom(), null, admin.getEmail(), RoleUtilisateur.RESPONSABLE_COLLECTE, null);
+
+        mockMvc.perform(put("/api/utilisateurs/{id}", admin.getId())
+                        .header("Authorization", "Bearer " + token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void getUtilisateurs_nonAdmin_ignoreLesParametres_neRenvoieQueChefEquipeActifs() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefActif = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Utilisateur chefInactif = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        chefInactif.setActif(false);
+        utilisateurRepository.save(chefInactif);
+        Utilisateur autreAdmin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+
+        String reponse = mockMvc.perform(get("/api/utilisateurs")
+                        .param("role", "ADMINISTRATEUR")
+                        .param("actif", "false")
+                        .header("Authorization", "Bearer " + token(responsable)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        JsonNode tableau = objectMapper.readTree(reponse);
+        Set<String> idsRenvoyes = new HashSet<>();
+        for (JsonNode element : tableau) {
+            idsRenvoyes.add(element.get("id").asText());
+            assertTrue(element.get("role").asText().equals("CHEF_EQUIPE"));
+            assertTrue(element.get("actif").asBoolean());
+        }
+        assertTrue(idsRenvoyes.contains(chefActif.getId()), "le chef actif doit apparaître");
+        assertFalse(idsRenvoyes.contains(chefInactif.getId()), "le chef inactif ne doit pas apparaître");
+        assertFalse(idsRenvoyes.contains(autreAdmin.getId()), "aucun administrateur ne doit apparaître");
+    }
+
+    private Utilisateur creerUtilisateur(RoleUtilisateur role) {
+        Utilisateur utilisateur = new Utilisateur();
+        utilisateur.setNom("Nom-" + UUID.randomUUID());
+        utilisateur.setPrenom("Prenom");
+        utilisateur.setEmail("util-" + UUID.randomUUID() + "@oliveconnect.tn");
+        utilisateur.setMotDePasseHash(passwordEncoder.encode("Passw0rd!2026"));
+        utilisateur.setRole(role);
+        utilisateur.setActif(true);
+        utilisateur.setDateCreation(Instant.now());
+        utilisateur.setProfil(new ProfilUtilisateur());
+        return utilisateurRepository.save(utilisateur);
+    }
+
+    private String token(Utilisateur utilisateur) {
+        return jwtService.generateToken(new CustomUserDetails(utilisateur));
+    }
+}

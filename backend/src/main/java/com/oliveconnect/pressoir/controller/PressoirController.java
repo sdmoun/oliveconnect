@@ -8,6 +8,7 @@ import com.oliveconnect.pressoir.entity.Pressoir;
 import com.oliveconnect.pressoir.entity.ReceptionPressoir;
 import com.oliveconnect.pressoir.service.PressoirService;
 import com.oliveconnect.pressoir.service.ReceptionPressoirService;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -57,8 +58,9 @@ public class PressoirController {
             Authentication authentication, @PathVariable String id,
             @Valid @RequestBody CreateReceptionRequest request
     ) {
-        String responsableId = utilisateurService.findByEmail(authentication.getName()).getId();
-        ReceptionPressoir created = receptionService.enregistrer(id, responsableId, request);
+        Utilisateur utilisateur = utilisateurService.findByEmail(authentication.getName());
+        String pressoirId = receptionService.pressoirPourResponsable(utilisateur, id);
+        ReceptionPressoir created = receptionService.enregistrer(pressoirId, utilisateur.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(ReceptionPressoirResponse.from(created));
     }
 

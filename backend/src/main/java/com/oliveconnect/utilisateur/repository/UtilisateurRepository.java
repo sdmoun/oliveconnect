@@ -14,4 +14,8 @@ public interface UtilisateurRepository extends MongoRepository<Utilisateur, Stri
     boolean existsByEmail(String email);
 
     List<Utilisateur> findByRole(RoleUtilisateur role);
+
+    List<Utilisateur> findByActif(boolean actif);
+
+    List<Utilisateur> findByRoleAndActif(RoleUtilisateur role, boolean actif);
 }

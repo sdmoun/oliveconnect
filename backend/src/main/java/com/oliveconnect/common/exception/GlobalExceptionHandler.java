@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -35,6 +36,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ErrorResponse.of(401, "UNAUTHORIZED", "Identifiants invalides"));
+    }
+
+    /**
+     * Ne doit être atteint qu'après vérification du mot de passe (voir
+     * SecurityConfig.authenticationProvider : le contrôle "actif" est déplacé
+     * en post-authentication-check) — sinon un mot de passe faux sur un compte
+     * désactivé révélerait l'existence et le statut du compte avant même
+     * d'avoir prouvé qu'on le connaît.
+     */
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabled(DisabledException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ErrorResponse.of(401, "COMPTE_DESACTIVE", "Compte désactivé"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

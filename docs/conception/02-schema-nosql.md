@@ -88,10 +88,15 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   indexée sur une collection de quelques centaines de documents est
   immédiate.
 - **Validateur `$jsonSchema`** (`validationAction: "error"`, cours diapo 5 et
-  35) : `nom`, `agriculteurId`, `localisation`, `superficie`, `statut`
-  obligatoires ; `statut` restreint à l'énumération `StatutVerger` ;
-  `localisation` validée comme un GeoJSON `Point` (`type` + `coordinates` à
-  2 éléments). Appliqué au démarrage par `SchemaValidationConfig`.
+  35) : `nom`, `agriculteurId`, `localisation`, `superficie`, `statut`,
+  `parcelles` obligatoires ; `statut` restreint à l'énumération
+  `StatutVerger` ; `localisation` validée comme un GeoJSON `Point` (`type` +
+  `coordinates` à 2 éléments) ; `parcelles` un tableau non vide
+  (`minItems: 1`), pour enfin imposer en base la cardinalité `1..*` déjà
+  documentée dans le diagramme de classes (`Verger *-- "1..*" Parcelle`) —
+  doublée côté applicatif par `@NotEmpty` sur
+  `CreateVergerRequest.parcelles`. Appliqué au démarrage par
+  `DatabaseBootstrap`.
 
 ### 2.4 `alertes`
 ```json

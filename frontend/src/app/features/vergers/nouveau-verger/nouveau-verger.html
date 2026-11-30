@@ -8,13 +8,54 @@
     <label for="superficie">Superficie (hectares)</label>
     <input id="superficie" type="number" step="0.1" formControlName="superficie" />
 
-    <button type="button" class="bouton-secondaire" (click)="localiserAutomatiquement()">
-      📍 Utiliser ma position actuelle
-    </button>
+    <fieldset class="bloc">
+      <legend>Localisation du verger</legend>
 
-    @if (positionAcquise()) {
-      <p class="info">Position enregistrée.</p>
-    }
+      <app-carte-selection-position (positionChoisie)="surPositionChoisie($event)" />
+
+      <button type="button" class="bouton-secondaire" (click)="localiserAutomatiquement()">
+        📍 Utiliser ma position actuelle
+      </button>
+
+      @if (positionAcquise()) {
+        <p class="info">Position enregistrée.</p>
+      }
+    </fieldset>
+
+    <fieldset class="bloc" formArrayName="parcelles">
+      <legend>Parcelles</legend>
+
+      @for (parcelle of parcelles.controls; track $index) {
+        <div class="parcelle" [formGroupName]="$index">
+          <label [for]="'parcelle-nom-' + $index">Nom de la parcelle</label>
+          <input [id]="'parcelle-nom-' + $index" type="text" formControlName="nom" />
+
+          <label [for]="'parcelle-superficie-' + $index">Superficie (ha)</label>
+          <input [id]="'parcelle-superficie-' + $index" type="number" step="0.1" formControlName="superficie" />
+
+          <label [for]="'parcelle-arbres-' + $index">Nombre d'arbres</label>
+          <input [id]="'parcelle-arbres-' + $index" type="number" formControlName="nombreArbres" />
+
+          <label [for]="'parcelle-variete-' + $index">Variété</label>
+          <select [id]="'parcelle-variete-' + $index" formControlName="varieteId">
+            <option value="" disabled selected>Choisir une variété</option>
+            @for (variete of varietes(); track variete.id) {
+              <option [value]="variete.id">{{ variete.nom }}</option>
+            }
+          </select>
+
+          @if (parcelles.length > 1) {
+            <button type="button" class="bouton-lien" (click)="supprimerParcelle($index)">
+              Retirer cette parcelle
+            </button>
+          }
+        </div>
+      }
+
+      <button type="button" class="bouton-secondaire" (click)="ajouterParcelle()">
+        + Ajouter une parcelle
+      </button>
+    </fieldset>
 
     @if (erreur()) {
       <p class="erreur" role="alert">{{ erreur() }}</p>

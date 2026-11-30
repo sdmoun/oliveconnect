@@ -28,3 +28,21 @@ alors que MongoDB local n'est pas en replica set → planifier une tournée éch
 - Tests métier du tableau 8.4 du rapport
 - Déploiement Ubuntu (replica set à configurer aussi sur le serveur)
 - Rapport final
+
+
+# À reprendre
+
+## D'abord
+1. Créer un chef d'équipe via Swagger (POST /api/utilisateurs, rôle CHEF_EQUIPE)
+2. Tester « planifier une tournée » dans le navigateur (récolte de « nour » validée + ressource + chef)
+3. Si OK → git push (le dernier commit n'est PAS encore poussé)
+
+## Ensuite
+- Écran « Gestion des comptes » (admin) : créer les 4 profils (prompt prêt dans la conversation)
+- Formulaire verger : saisie des parcelles (diagramme 1..*, variétés pour la carte)
+- Vérifier index TTL notifications + unique statistiques (getIndexes)
+- 05-requetes-et-index.md + explain.js + captures
+- Tests métier du tableau 8.4 du rapport
+- Déploiement Ubuntu (replica set aussi sur le serveur)
+- Rapport final
+- Planifier tournée : afficher le nom du verger et de l'agriculteur pour chaque récolte (et date au format français)

@@ -8,8 +8,11 @@ import com.oliveconnect.security.JwtService;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import com.oliveconnect.variete.entity.VarieteOlive;
+import com.oliveconnect.variete.repository.VarieteOliveRepository;
 import com.oliveconnect.verger.dto.CreateVergerRequest;
 import com.oliveconnect.verger.dto.GeoPointDto;
+import com.oliveconnect.verger.dto.ParcelleDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,17 +52,33 @@ class VergerRecolteDeclarationListingTest {
     @Autowired
     private UtilisateurRepository utilisateurRepository;
     @Autowired
+    private VarieteOliveRepository varieteOliveRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
     private JwtService jwtService;
 
     private Utilisateur agriculteur;
     private String token;
+    private String varieteId;
 
     @BeforeEach
     void setUp() {
         agriculteur = creerAgriculteur();
         token = jwtService.generateToken(new CustomUserDetails(agriculteur));
+        varieteId = creerVariete().getId();
+    }
+
+    private VarieteOlive creerVariete() {
+        VarieteOlive variete = new VarieteOlive();
+        variete.setNom("Chemlali");
+        variete.setTypeHuile("Extra vierge");
+        variete.setPeriodeMaturiteTypique("Octobre-Décembre");
+        return varieteOliveRepository.save(variete);
+    }
+
+    private List<ParcelleDto> uneParcelle() {
+        return List.of(new ParcelleDto(null, "Parcelle 1", 1.0, 50, 0.0, varieteId));
     }
 
     private Utilisateur creerAgriculteur() {
@@ -78,7 +97,7 @@ class VergerRecolteDeclarationListingTest {
     @Test
     void vergerCree_apparaitDansLaListe_avecEtSansParametreAgriculteurId() throws Exception {
         CreateVergerRequest request = new CreateVergerRequest(
-                "Verger de ali", null, new GeoPointDto(10.5, 34.7), 3.0, List.of());
+                "Verger de ali", null, new GeoPointDto(10.5, 34.7), 3.0, uneParcelle());
 
         String reponseCreation = mockMvc.perform(post("/api/vergers")
                         .header("Authorization", "Bearer " + token)
@@ -105,7 +124,7 @@ class VergerRecolteDeclarationListingTest {
     @Test
     void recolteDeclaree_apparaitDansMesRecoltes() throws Exception {
         CreateVergerRequest requeteVerger = new CreateVergerRequest(
-                "Verger de ali", null, new GeoPointDto(10.5, 34.7), 3.0, List.of());
+                "Verger de ali", null, new GeoPointDto(10.5, 34.7), 3.0, uneParcelle());
 
         String reponseVerger = mockMvc.perform(post("/api/vergers")
                         .header("Authorization", "Bearer " + token)

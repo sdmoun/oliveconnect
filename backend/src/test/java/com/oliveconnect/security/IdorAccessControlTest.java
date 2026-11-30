@@ -16,6 +16,10 @@ import com.oliveconnect.recolte.repository.RecolteRepository;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import com.oliveconnect.variete.entity.VarieteOlive;
+import com.oliveconnect.variete.repository.VarieteOliveRepository;
+import com.oliveconnect.verger.dto.ParcelleDto;
+import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +34,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -53,6 +58,8 @@ class IdorAccessControlTest {
     @Autowired
     private VergerRepository vergerRepository;
     @Autowired
+    private VarieteOliveRepository varieteOliveRepository;
+    @Autowired
     private RecolteRepository recolteRepository;
     @Autowired
     private AlerteVergerRepository alerteVergerRepository;
@@ -69,6 +76,7 @@ class IdorAccessControlTest {
     private String tokenA;
     private String tokenB;
     private String tokenResponsable;
+    private String varieteId;
 
     @BeforeEach
     void setUp() {
@@ -78,6 +86,7 @@ class IdorAccessControlTest {
         tokenA = token(agriculteurA);
         tokenB = token(agriculteurB);
         tokenResponsable = token(responsableCollecte);
+        varieteId = creerVariete().getId();
     }
 
     private Utilisateur creerUtilisateur(RoleUtilisateur role) {
@@ -97,6 +106,14 @@ class IdorAccessControlTest {
         return jwtService.generateToken(new CustomUserDetails(utilisateur));
     }
 
+    private VarieteOlive creerVariete() {
+        VarieteOlive variete = new VarieteOlive();
+        variete.setNom("Chemlali");
+        variete.setTypeHuile("Extra vierge");
+        variete.setPeriodeMaturiteTypique("Octobre-Décembre");
+        return varieteOliveRepository.save(variete);
+    }
+
     private Verger creerVerger(String agriculteurId) {
         Verger verger = new Verger();
         verger.setNom("Verger de test");
@@ -106,7 +123,17 @@ class IdorAccessControlTest {
         verger.setStatut(StatutVerger.EN_ATTENTE);
         verger.setNiveauMaturite(0.2);
         verger.setDateCreation(Instant.now());
+        verger.setParcelles(List.of(creerParcelle()));
         return vergerRepository.save(verger);
+    }
+
+    private Parcelle creerParcelle() {
+        Parcelle parcelle = new Parcelle();
+        parcelle.setId(UUID.randomUUID().toString());
+        parcelle.setNom("Parcelle 1");
+        parcelle.setSuperficie(1.0);
+        parcelle.setNombreArbres(50);
+        return parcelle;
     }
 
     private Recolte creerRecolte(String agriculteurId, String vergerId) {
@@ -278,7 +305,7 @@ class IdorAccessControlTest {
     @Test
     void creerVerger_agriculteur_idForgeIgnore() throws Exception {
         String corpsAvecIdForge = objectMapper.writeValueAsString(new CreateVergerRequestTest(
-                "Verger forgé", agriculteurB.getId(), new GeoPointTest(10.0, 34.0), 1.5
+                "Verger forgé", agriculteurB.getId(), new GeoPointTest(10.0, 34.0), 1.5, uneParcelleTest()
         ));
 
         mockMvc.perform(post("/api/vergers")
@@ -292,7 +319,7 @@ class IdorAccessControlTest {
     @Test
     void creerVerger_responsableSansAgriculteurId_400() throws Exception {
         String corpsSansAgriculteurId = objectMapper.writeValueAsString(new CreateVergerRequestTest(
-                "Verger sans proprietaire", null, new GeoPointTest(10.0, 34.0), 1.5
+                "Verger sans proprietaire", null, new GeoPointTest(10.0, 34.0), 1.5, uneParcelleTest()
         ));
 
         mockMvc.perform(post("/api/vergers")
@@ -313,11 +340,16 @@ class IdorAccessControlTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("agriculteurId"))));
     }
 
+    private List<ParcelleDto> uneParcelleTest() {
+        return List.of(new ParcelleDto(null, "Parcelle 1", 1.0, 50, 0.0, varieteId));
+    }
+
     private record GeoPointTest(double longitude, double latitude) {
     }
 
     private record CreateVergerRequestTest(
-            String nom, String agriculteurId, GeoPointTest localisation, double superficie
+            String nom, String agriculteurId, GeoPointTest localisation, double superficie,
+            List<ParcelleDto> parcelles
     ) {
     }
 }

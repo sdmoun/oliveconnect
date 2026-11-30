@@ -161,7 +161,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
 
     private Document schemaVergers() {
         return new Document("bsonType", "object")
-                .append("required", List.of("nom", "agriculteurId", "localisation", "superficie", "statut"))
+                .append("required", List.of("nom", "agriculteurId", "localisation", "superficie", "statut", "parcelles"))
                 .append("properties", new Document()
                         .append("statut", new Document("enum", List.of(
                                 "EN_ATTENTE", "MATURITE_OPTIMALE", "EN_COURS_RECOLTE", "RECOLTE", "PROBLEME_SIGNALE")))
@@ -171,6 +171,8 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
                                         .append("type", new Document("enum", List.of("Point")))
                                         .append("coordinates", new Document("bsonType", "array")
                                                 .append("minItems", 2)
-                                                .append("maxItems", 2)))));
+                                                .append("maxItems", 2))))
+                        .append("parcelles", new Document("bsonType", "array")
+                                .append("minItems", 1)));
     }
 }

@@ -48,6 +48,16 @@
     color: var(--text-color);
   }
 
+  .bouton-lien {
+    background: transparent;
+    border: none;
+    color: var(--danger-color);
+    padding: 0.25rem 0;
+    align-self: flex-start;
+    font-size: 0.8rem;
+    text-decoration: underline;
+  }
+
   .info {
     color: var(--accent-color);
     font-size: 0.85rem;
@@ -58,5 +68,43 @@
     color: var(--danger-color);
     font-size: 0.85rem;
     margin: 0;
+  }
+
+  .bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin: 0;
+    min-width: 0;
+
+    legend {
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 0 0.25rem;
+    }
+  }
+
+  .parcelle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dashed var(--border-color);
+
+    &:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+  }
+
+  select {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+    font-family: inherit;
+    font-size: 1rem;
   }
 }

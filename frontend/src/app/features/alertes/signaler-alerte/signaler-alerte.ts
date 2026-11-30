@@ -1,20 +1,23 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { GeoPoint } from '../../../core/models/geo.model';
 import { TypeAlerte } from '../../../core/models/enums';
 import { Verger } from '../../../core/models/verger.model';
 import { AlerteService } from '../../../core/services/alerte.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { VergerService } from '../../../core/services/verger.service';
+import { CarteSelectionPosition } from '../../../shared/carte-selection-position/carte-selection-position';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CarteSelectionPosition],
   selector: 'app-signaler-alerte',
   styleUrl: './signaler-alerte.scss',
   templateUrl: './signaler-alerte.html',
 })
 export class SignalerAlerte implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly carteSelection = viewChild(CarteSelectionPosition);
 
   readonly vergers = signal<Verger[]>([]);
   readonly enCours = signal(false);
@@ -44,6 +47,11 @@ export class SignalerAlerte implements OnInit {
     this.vergerService.findAll({ agriculteurId }).subscribe((vergers) => this.vergers.set(vergers));
   }
 
+  surPositionChoisie(point: GeoPoint): void {
+    this.form.patchValue({ longitude: point.longitude, latitude: point.latitude });
+    this.positionAcquise.set(true);
+  }
+
   localiserAutomatiquement(): void {
     if (!navigator.geolocation) {
       this.erreur.set('La géolocalisation n’est pas disponible sur cet appareil.');
@@ -51,11 +59,10 @@ export class SignalerAlerte implements OnInit {
     }
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        this.form.patchValue({
-          longitude: position.coords.longitude,
-          latitude: position.coords.latitude,
-        });
+        const point: GeoPoint = { longitude: position.coords.longitude, latitude: position.coords.latitude };
+        this.form.patchValue({ longitude: point.longitude, latitude: point.latitude });
         this.positionAcquise.set(true);
+        this.carteSelection()?.definirPosition(point);
       },
       () => this.erreur.set('Impossible de récupérer votre position.'),
     );

@@ -1,0 +1,11 @@
+<div [id]="id" class="carte-leaflet"></div>
+
+@if (coordonneesActuelles(); as coordonnees) {
+  <p class="coordonnees">
+    Position choisie : {{ coordonnees.latitude | number: '1.5-5' }}, {{ coordonnees.longitude | number: '1.5-5' }}
+  </p>
+} @else {
+  <p class="coordonnees coordonnees--vide">
+    Touchez la carte pour placer le point, ou utilisez votre position actuelle.
+  </p>
+}

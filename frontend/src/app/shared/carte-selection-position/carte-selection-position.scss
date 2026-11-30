@@ -1,0 +1,17 @@
+.carte-leaflet {
+  height: 220px;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-color);
+  touch-action: none;
+}
+
+.coordonnees {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-color);
+
+  &--vide {
+    opacity: 0.7;
+  }
+}

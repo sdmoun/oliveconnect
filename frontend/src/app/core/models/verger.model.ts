@@ -37,7 +37,7 @@ export interface CreateVergerRequest {
   agriculteurId?: string;
   localisation: GeoPoint;
   superficie: number;
-  parcelles?: Parcelle[];
+  parcelles: Parcelle[];
 }
 
 export interface VarieteOlive {

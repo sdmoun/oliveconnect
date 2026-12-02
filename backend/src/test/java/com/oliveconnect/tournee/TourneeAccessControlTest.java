@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -76,6 +77,87 @@ class TourneeAccessControlTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void demarrer_chefProprietaire_200() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefA = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Tournee tournee = creerTourneePlanifiee(responsable.getId(), chefA.getId());
+
+        mockMvc.perform(patch("/api/tournees/{id}/demarrer", tournee.getId())
+                        .header("Authorization", "Bearer " + token(chefA)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void demarrer_chefNonProprietaire_403() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefA = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Utilisateur chefB = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Tournee tournee = creerTourneePlanifiee(responsable.getId(), chefA.getId());
+
+        mockMvc.perform(patch("/api/tournees/{id}/demarrer", tournee.getId())
+                        .header("Authorization", "Bearer " + token(chefB)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void mettreAJourAvancement_chefNonProprietaire_403() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefA = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Utilisateur chefB = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Tournee tournee = creerTourneeEnCours(responsable.getId(), chefA.getId());
+
+        mockMvc.perform(patch("/api/tournees/{id}/avancement", tournee.getId())
+                        .header("Authorization", "Bearer " + token(chefB))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"avancement\":0.5,\"quantiteTotaleRecoltee\":100}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void terminer_chefNonProprietaire_403() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefA = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Utilisateur chefB = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Tournee tournee = creerTourneeEnCours(responsable.getId(), chefA.getId());
+
+        mockMvc.perform(patch("/api/tournees/{id}/terminer", tournee.getId())
+                        .header("Authorization", "Bearer " + token(chefB)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void findById_chefNonProprietaire_403() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefA = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Utilisateur chefB = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Tournee tournee = creerTourneePlanifiee(responsable.getId(), chefA.getId());
+
+        mockMvc.perform(get("/api/tournees/{id}", tournee.getId())
+                        .header("Authorization", "Bearer " + token(chefB)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void findById_responsableCollecte_200SurTourneeDontIlNestPasChef() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chefA = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Tournee tournee = creerTourneePlanifiee(responsable.getId(), chefA.getId());
+
+        mockMvc.perform(get("/api/tournees/{id}", tournee.getId())
+                        .header("Authorization", "Bearer " + token(responsable)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void findAllRecoltes_chefEquipe_403() throws Exception {
+        Utilisateur chef = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+
+        mockMvc.perform(get("/api/recoltes")
+                        .header("Authorization", "Bearer " + token(chef)))
+                .andExpect(status().isForbidden());
+    }
+
     private Utilisateur creerUtilisateur(RoleUtilisateur role) {
         Utilisateur utilisateur = new Utilisateur();
         utilisateur.setNom("Nom");
@@ -94,11 +176,24 @@ class TourneeAccessControlTest {
     }
 
     private Tournee creerTourneeEnCours(String responsableId) {
+        return creerTourneeEnCours(responsableId, "chef-1");
+    }
+
+    private Tournee creerTourneeEnCours(String responsableId, String chefEquipeId) {
         Tournee tournee = new Tournee();
         tournee.setDateTournee(Instant.now());
         tournee.setResponsableCollecteId(responsableId);
-        tournee.setChefEquipeId("chef-1");
+        tournee.setChefEquipeId(chefEquipeId);
         tournee.setStatut(StatutTournee.EN_COURS);
+        return tourneeRepository.save(tournee);
+    }
+
+    private Tournee creerTourneePlanifiee(String responsableId, String chefEquipeId) {
+        Tournee tournee = new Tournee();
+        tournee.setDateTournee(Instant.now());
+        tournee.setResponsableCollecteId(responsableId);
+        tournee.setChefEquipeId(chefEquipeId);
+        tournee.setStatut(StatutTournee.PLANIFIEE);
         return tourneeRepository.save(tournee);
     }
 }

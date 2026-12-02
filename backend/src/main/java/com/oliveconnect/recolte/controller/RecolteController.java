@@ -38,7 +38,7 @@ public class RecolteController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','CHEF_EQUIPE','ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
     public List<RecolteResponse> findAll(@RequestParam(required = false) StatutRecolte statut) {
         List<Recolte> recoltes = statut != null ? recolteService.findByStatut(statut) : recolteService.findAll();
         return recoltes.stream().map(RecolteResponse::from).toList();

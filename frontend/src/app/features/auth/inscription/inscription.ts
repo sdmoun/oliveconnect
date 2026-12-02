@@ -34,7 +34,7 @@ export class Inscription {
   soumettre(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.erreur.set('Renseignez le nom, le prénom, un email valide et un mot de passe d’au moins 8 caractères.');
+      this.erreur.set('Corrigez les champs indiqués en rouge.');
       return;
     }
     this.erreur.set(null);

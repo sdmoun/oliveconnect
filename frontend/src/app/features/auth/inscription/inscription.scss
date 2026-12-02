@@ -62,6 +62,18 @@
     margin: 0;
   }
 
+  .erreur-champ {
+    color: #b3261e;
+    font-size: 0.8rem;
+    margin: -0.4rem 0 0;
+  }
+
+  .aide-champ {
+    color: var(--text-muted, #5b6760);
+    font-size: 0.8rem;
+    margin: -0.4rem 0 0;
+  }
+
   .lien-secondaire {
     margin-top: 0.5rem;
     font-size: 0.875rem;

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LABELS_STATUT_TOURNEE } from '../../../core/models/enums';
-import { Tournee } from '../../../core/models/tournee.model';
+import { TourneeDetail } from '../../../core/models/tournee.model';
 import { TourneeService } from '../../../core/services/tournee.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
@@ -15,7 +15,7 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 export class MesTournees implements OnInit {
   private readonly fb = inject(FormBuilder);
 
-  readonly tournees = signal<Tournee[]>([]);
+  readonly tournees = signal<TourneeDetail[]>([]);
   readonly erreur = signal<string | null>(null);
   readonly labelsStatut = LABELS_STATUT_TOURNEE;
 
@@ -34,7 +34,7 @@ export class MesTournees implements OnInit {
     this.tourneeService.mesTournees().subscribe((tournees) => this.tournees.set(tournees));
   }
 
-  demarrer(tournee: Tournee): void {
+  demarrer(tournee: TourneeDetail): void {
     this.erreur.set(null);
     this.tourneeService.demarrer(tournee.id).subscribe({
       next: () => this.charger(),
@@ -42,7 +42,7 @@ export class MesTournees implements OnInit {
     });
   }
 
-  mettreAJour(tournee: Tournee): void {
+  mettreAJour(tournee: TourneeDetail): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.erreur.set('Avancement (0 à 1) et quantité récoltée (≥ 0) invalides.');
@@ -61,7 +61,7 @@ export class MesTournees implements OnInit {
       });
   }
 
-  terminer(tournee: Tournee): void {
+  terminer(tournee: TourneeDetail): void {
     this.erreur.set(null);
     this.tourneeService.terminer(tournee.id).subscribe({
       next: () => this.charger(),

@@ -6,8 +6,14 @@
   }
 }
 
-.vide {
+.vide,
+.vide-bloc {
   color: var(--text-muted);
+}
+
+.vide-bloc {
+  font-size: 0.8rem;
+  margin: 0.2rem 0;
 }
 
 .erreur {
@@ -55,6 +61,24 @@
   h2 {
     font-size: 1rem;
     margin: 0;
+  }
+}
+
+.bloc {
+  margin-top: 0.6rem;
+
+  h3 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+    color: var(--text-color);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
   }
 }
 

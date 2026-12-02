@@ -24,8 +24,9 @@ export class TourneeService {
     return this.http.get<TourneeDetail[]>(this.baseUrl, { params });
   }
 
-  mesTournees(): Observable<Tournee[]> {
-    return this.http.get<Tournee[]>(`${this.baseUrl}/mes-tournees`);
+  /** Vue enrichie, comme l'écran « Tournées » : vergers (nom + localisation), agriculteur, quantités. */
+  mesTournees(): Observable<TourneeDetail[]> {
+    return this.http.get<TourneeDetail[]>(`${this.baseUrl}/mes-tournees`);
   }
 
   demarrer(id: string): Observable<Tournee> {

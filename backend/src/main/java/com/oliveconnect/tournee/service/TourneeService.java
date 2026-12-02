@@ -1,6 +1,8 @@
 package com.oliveconnect.tournee.service;
 
+import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.common.util.FuseauMetier;
@@ -9,6 +11,8 @@ import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.service.RecolteService;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
+import com.oliveconnect.security.CurrentUser;
+import com.oliveconnect.security.CurrentUserProvider;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
 import com.oliveconnect.tournee.dto.RecolteDetailDto;
@@ -19,6 +23,7 @@ import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.repository.TourneeRepository;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
+import com.oliveconnect.verger.dto.GeoPointDto;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
 import org.springframework.stereotype.Service;
@@ -43,19 +48,22 @@ public class TourneeService {
     private final UtilisateurService utilisateurService;
     private final VergerService vergerService;
     private final NotificationService notificationService;
+    private final CurrentUserProvider currentUserProvider;
 
     public TourneeService(TourneeRepository tourneeRepository,
                            RecolteService recolteService,
                            RessourceService ressourceService,
                            UtilisateurService utilisateurService,
                            VergerService vergerService,
-                           NotificationService notificationService) {
+                           NotificationService notificationService,
+                           CurrentUserProvider currentUserProvider) {
         this.tourneeRepository = tourneeRepository;
         this.recolteService = recolteService;
         this.ressourceService = ressourceService;
         this.utilisateurService = utilisateurService;
         this.vergerService = vergerService;
         this.notificationService = notificationService;
+        this.currentUserProvider = currentUserProvider;
     }
 
     /**
@@ -110,6 +118,13 @@ public class TourneeService {
 
     public Tournee findById(String id) {
         return tourneeRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Tournee", id));
+    }
+
+    /** Utilisé par l'endpoint exposé : applique le contrôle de propriété pour un CHEF_EQUIPE. */
+    public Tournee findByIdVisible(String id) {
+        Tournee tournee = findById(id);
+        verifierAccesChefEquipe(tournee);
+        return tournee;
     }
 
     /**
@@ -175,12 +190,13 @@ public class TourneeService {
                 .map(id -> {
                     Recolte recolte = recoltesParId.get(id);
                     if (recolte == null) {
-                        return new RecolteDetailDto(id, id, id, 0);
+                        return new RecolteDetailDto(id, id, null, id, 0);
                     }
-                    String vergerNom = vergersParId.containsKey(recolte.getVergerId())
-                            ? vergersParId.get(recolte.getVergerId()).getNom() : recolte.getVergerId();
+                    Verger verger = vergersParId.get(recolte.getVergerId());
+                    String vergerNom = verger != null ? verger.getNom() : recolte.getVergerId();
+                    GeoPointDto vergerLocalisation = verger != null ? GeoPointDto.from(verger.getLocalisation()) : null;
                     return new RecolteDetailDto(
-                            id, vergerNom, nomComplet(utilisateursParId, recolte.getAgriculteurId()),
+                            id, vergerNom, vergerLocalisation, nomComplet(utilisateursParId, recolte.getAgriculteurId()),
                             recolte.getQuantiteEstimee()
                     );
                 })
@@ -210,6 +226,11 @@ public class TourneeService {
         return tourneeRepository.findByChefEquipeId(chefEquipeId);
     }
 
+    /** Écran « Mes tournées » (CHEF_EQUIPE) : même vue enrichie que l'écran « Tournées », filtrée sur le chef courant. */
+    public List<TourneeDetailResponse> findByChefEquipeDetaille(String chefEquipeId) {
+        return enrichir(findByChefEquipe(chefEquipeId));
+    }
+
     /** Calendrier d'une ressource : tournées où elle est affectée, triées par date. */
     public List<Tournee> findByRessource(String ressourceId) {
         return tourneeRepository.findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc(ressourceId);
@@ -217,6 +238,7 @@ public class TourneeService {
 
     public Tournee demarrer(String id) {
         Tournee tournee = findById(id);
+        verifierAccesChefEquipe(tournee);
         if (tournee.getStatut() != StatutTournee.PLANIFIEE) {
             throw new BusinessRuleException("Seule une tournée PLANIFIEE peut démarrer");
         }
@@ -228,6 +250,7 @@ public class TourneeService {
 
     public Tournee mettreAJourAvancement(String id, AvancementRequest request) {
         Tournee tournee = findById(id);
+        verifierAccesChefEquipe(tournee);
         if (tournee.getStatut() != StatutTournee.EN_COURS) {
             throw new BusinessRuleException("La tournée doit être EN_COURS pour mettre à jour l'avancement");
         }
@@ -238,6 +261,7 @@ public class TourneeService {
 
     public Tournee terminer(String id) {
         Tournee tournee = findById(id);
+        verifierAccesChefEquipe(tournee);
         tournee.setStatut(StatutTournee.TERMINEE);
         tournee.setDateFin(Instant.now());
         tournee.setAvancement(1.0);
@@ -252,5 +276,14 @@ public class TourneeService {
         tournee.setStatut(StatutTournee.ANNULEE);
         tournee.getRecolteIds().forEach(recolteService::retirerDeTournee);
         return tourneeRepository.save(tournee);
+    }
+
+    /** Un CHEF_EQUIPE ne peut agir que sur une tournée dont il est le chef ; les autres rôles ne sont pas restreints. */
+    private void verifierAccesChefEquipe(Tournee tournee) {
+        CurrentUser currentUser = currentUserProvider.get();
+        if (currentUser.role() == RoleUtilisateur.CHEF_EQUIPE
+                && !tournee.getChefEquipeId().equals(currentUser.id())) {
+            throw new AccessDeniedBusinessException("Cette tournée n'est pas affectée à ce chef d'équipe");
+        }
     }
 }

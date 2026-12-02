@@ -117,7 +117,7 @@ export class GestionComptes implements OnInit {
   creer(): void {
     if (this.formCreation.invalid) {
       this.formCreation.markAllAsTouched();
-      this.erreur.set('Renseignez le nom, le prénom, un email valide, le mot de passe et le rôle.');
+      this.erreur.set('Corrigez les champs indiqués en rouge.');
       return;
     }
     this.erreur.set(null);
@@ -214,7 +214,7 @@ export class GestionComptes implements OnInit {
   reinitialiserMotDePasse(compte: Utilisateur): void {
     if (this.formReinit.invalid) {
       this.formReinit.markAllAsTouched();
-      this.erreur.set('Le nouveau mot de passe doit contenir au moins 8 caractères.');
+      this.erreur.set('Corrigez les champs indiqués en rouge.');
       return;
     }
     this.erreur.set(null);

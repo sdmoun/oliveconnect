@@ -1,4 +1,5 @@
 import { StatutTournee, TypeRessource } from './enums';
+import { GeoPoint } from './geo.model';
 
 export interface AffectationRessource {
   ressourceId: string;
@@ -43,6 +44,7 @@ export interface AvancementRequest {
 export interface RecolteDetail {
   id: string;
   vergerNom: string;
+  vergerLocalisation: GeoPoint | null;
   agriculteurNom: string;
   quantiteEstimee: number;
 }

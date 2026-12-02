@@ -12,18 +12,31 @@
         Nom
         <input type="text" formControlName="nom" />
       </label>
+      @if (formCreation.get('nom')?.invalid && formCreation.get('nom')?.touched) {
+        <p class="erreur-champ">Le nom est obligatoire.</p>
+      }
       <label>
         Prénom
         <input type="text" formControlName="prenom" />
       </label>
+      @if (formCreation.get('prenom')?.invalid && formCreation.get('prenom')?.touched) {
+        <p class="erreur-champ">Le prénom est obligatoire.</p>
+      }
       <label>
         Email
         <input type="email" formControlName="email" />
       </label>
+      @if (formCreation.get('email')?.invalid && formCreation.get('email')?.touched) {
+        <p class="erreur-champ">Email invalide.</p>
+      }
       <label>
         Mot de passe initial
         <input type="password" formControlName="motDePasse" />
       </label>
+      <p class="aide-champ">Au moins 8 caractères.</p>
+      @if (formCreation.get('motDePasse')?.invalid && formCreation.get('motDePasse')?.touched) {
+        <p class="erreur-champ">Au moins 8 caractères.</p>
+      }
       <label>
         Téléphone
         <input type="text" formControlName="telephone" />
@@ -165,6 +178,10 @@
                   Nouveau mot de passe
                   <input type="password" formControlName="nouveauMotDePasse" />
                 </label>
+                <p class="aide-champ">Au moins 8 caractères.</p>
+                @if (formReinit.get('nouveauMotDePasse')?.invalid && formReinit.get('nouveauMotDePasse')?.touched) {
+                  <p class="erreur-champ">Au moins 8 caractères.</p>
+                }
                 <div class="actions-formulaire">
                   <button type="submit">Réinitialiser</button>
                   <button type="button" class="secondaire" (click)="fermerReinitialisation()">Annuler</button>

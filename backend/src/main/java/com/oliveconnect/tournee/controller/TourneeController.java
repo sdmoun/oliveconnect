@@ -50,16 +50,17 @@ public class TourneeController {
         return tourneeService.findAllDetaille(statut, du, au);
     }
 
+    /** Vue enrichie, comme l'écran « Tournées » : le chef a sur le terrain tout ce dont il a besoin sans appeler /api/recoltes. */
     @GetMapping("/mes-tournees")
     @PreAuthorize("hasRole('CHEF_EQUIPE')")
-    public List<TourneeResponse> mesTournees(Authentication authentication) {
+    public List<TourneeDetailResponse> mesTournees(Authentication authentication) {
         String chefEquipeId = utilisateurService.findByEmail(authentication.getName()).getId();
-        return tourneeService.findByChefEquipe(chefEquipeId).stream().map(TourneeResponse::from).toList();
+        return tourneeService.findByChefEquipeDetaille(chefEquipeId);
     }
 
     @GetMapping("/{id}")
     public TourneeResponse findById(@PathVariable String id) {
-        return TourneeResponse.from(tourneeService.findById(id));
+        return TourneeResponse.from(tourneeService.findByIdVisible(id));
     }
 
     @PatchMapping("/{id}/demarrer")

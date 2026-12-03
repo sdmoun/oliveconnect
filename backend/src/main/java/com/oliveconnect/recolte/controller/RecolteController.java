@@ -79,10 +79,4 @@ public class RecolteController {
     public RecolteResponse demarrer(@PathVariable String id) {
         return RecolteResponse.from(recolteService.demarrer(id));
     }
-
-    @PatchMapping("/{id}/terminer")
-    @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
-    public RecolteResponse terminer(@PathVariable String id, @RequestParam double quantiteRecoltee) {
-        return RecolteResponse.from(recolteService.terminer(id, quantiteRecoltee));
-    }
 }

@@ -3,6 +3,7 @@ package com.oliveconnect.tournee.controller;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import com.oliveconnect.tournee.dto.TerminerTourneeRequest;
 import com.oliveconnect.tournee.dto.TourneeDetailResponse;
 import com.oliveconnect.tournee.dto.TourneeResponse;
 import com.oliveconnect.tournee.entity.Tournee;
@@ -77,8 +78,8 @@ public class TourneeController {
 
     @PatchMapping("/{id}/terminer")
     @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
-    public TourneeResponse terminer(@PathVariable String id) {
-        return TourneeResponse.from(tourneeService.terminer(id));
+    public TourneeResponse terminer(@PathVariable String id, @Valid @RequestBody TerminerTourneeRequest request) {
+        return TourneeResponse.from(tourneeService.terminer(id, request));
     }
 
     @PatchMapping("/{id}/annuler")

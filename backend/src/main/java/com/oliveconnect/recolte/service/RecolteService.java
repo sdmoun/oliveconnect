@@ -25,6 +25,11 @@ public class RecolteService {
             StatutRecolte.DEMANDEE, StatutRecolte.VALIDEE, StatutRecolte.PLANIFIEE
     );
 
+    /** Statuts pour lesquels une récolte est encore « en vie » (ni terminée, ni annulée). */
+    private static final Set<StatutRecolte> ACTIFS = Set.of(
+            StatutRecolte.DEMANDEE, StatutRecolte.VALIDEE, StatutRecolte.PLANIFIEE, StatutRecolte.EN_COURS
+    );
+
     private final RecolteRepository recolteRepository;
     private final CurrentUserProvider currentUserProvider;
 
@@ -139,6 +144,19 @@ public class RecolteService {
         recolte.setQuantiteRecoltee(quantiteRecoltee);
         recolte.setDateModification(Instant.now());
         return recolteRepository.save(recolte);
+    }
+
+    /** Saisie progressive en cours de tournée : ne change pas le statut, juste la quantité constatée à ce stade. */
+    public Recolte enregistrerQuantitePartielle(String id, double quantiteRecoltee) {
+        Recolte recolte = findById(id);
+        recolte.setQuantiteRecoltee(quantiteRecoltee);
+        recolte.setDateModification(Instant.now());
+        return recolteRepository.save(recolte);
+    }
+
+    /** Appelé par TourneeService.terminer pour décider du nouveau statut du verger. */
+    public List<Recolte> findActivesParVerger(String vergerId) {
+        return recolteRepository.findByVergerIdAndStatutIn(vergerId, ACTIFS);
     }
 
     private void verifierProprietaireSiAgriculteur(Recolte recolte) {

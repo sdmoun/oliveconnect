@@ -122,7 +122,9 @@ class TourneeAccessControlTest {
         Tournee tournee = creerTourneeEnCours(responsable.getId(), chefA.getId());
 
         mockMvc.perform(patch("/api/tournees/{id}/terminer", tournee.getId())
-                        .header("Authorization", "Bearer " + token(chefB)))
+                        .header("Authorization", "Bearer " + token(chefB))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantites\":[{\"recolteId\":\"peu-importe\",\"quantiteRecoltee\":10}]}"))
                 .andExpect(status().isForbidden());
     }
 

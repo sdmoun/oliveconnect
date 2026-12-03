@@ -7,8 +7,11 @@ import com.oliveconnect.security.JwtService;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import com.oliveconnect.variete.entity.VarieteOlive;
+import com.oliveconnect.variete.repository.VarieteOliveRepository;
 import com.oliveconnect.verger.dto.CreateVergerRequest;
 import com.oliveconnect.verger.dto.GeoPointDto;
+import com.oliveconnect.verger.dto.ParcelleDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,16 +47,28 @@ class CreateVergerValidationTest {
     @Autowired
     private UtilisateurRepository utilisateurRepository;
     @Autowired
+    private VarieteOliveRepository varieteOliveRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
     private JwtService jwtService;
 
     private String token;
+    private String varieteId;
 
     @BeforeEach
     void setUp() {
         Utilisateur agriculteur = creerAgriculteur();
         token = jwtService.generateToken(new CustomUserDetails(agriculteur));
+        varieteId = creerVariete().getId();
+    }
+
+    private VarieteOlive creerVariete() {
+        VarieteOlive variete = new VarieteOlive();
+        variete.setNom("Chemlali");
+        variete.setTypeHuile("Extra vierge");
+        variete.setPeriodeMaturiteTypique("Octobre-Décembre");
+        return varieteOliveRepository.save(variete);
     }
 
     private Utilisateur creerAgriculteur() {
@@ -79,5 +94,52 @@ class CreateVergerValidationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
+    }
+
+    /**
+     * Une parcelle est un sous-ensemble physique du verger : la somme de leurs
+     * superficies ne peut pas dépasser celle du verger (VergerService.verifierSuperficieParcelles).
+     */
+    @Test
+    void sommeParcelles_egaleSuperficieVerger_201() throws Exception {
+        CreateVergerRequest request = creerRequete(3.0, List.of(
+                new ParcelleDto(null, "Parcelle A", 1.5, 10, 0, varieteId),
+                new ParcelleDto(null, "Parcelle B", 1.5, 10, 0, varieteId)));
+
+        mockMvc.perform(post("/api/vergers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void sommeParcelles_inferieureSuperficieVerger_201() throws Exception {
+        CreateVergerRequest request = creerRequete(3.0, List.of(
+                new ParcelleDto(null, "Parcelle A", 1.0, 10, 0, varieteId)));
+
+        mockMvc.perform(post("/api/vergers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void sommeParcelles_superieureSuperficieVerger_400() throws Exception {
+        CreateVergerRequest request = creerRequete(3.0, List.of(
+                new ParcelleDto(null, "Parcelle A", 2.0, 10, 0, varieteId),
+                new ParcelleDto(null, "Parcelle B", 1.5, 10, 0, varieteId)));
+
+        mockMvc.perform(post("/api/vergers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private CreateVergerRequest creerRequete(double superficie, List<ParcelleDto> parcelles) {
+        return new CreateVergerRequest(
+                "Verger test", null, new GeoPointDto(10.5, 34.7), superficie, parcelles);
     }
 }

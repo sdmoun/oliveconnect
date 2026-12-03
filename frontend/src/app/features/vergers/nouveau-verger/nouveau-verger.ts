@@ -21,6 +21,8 @@ export class NouveauVerger implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly positionAcquise = signal(false);
   readonly varietes = signal<VarieteOlive[]>([]);
+  readonly superficieVerger = signal(0);
+  readonly sommeParcelles = signal(0);
 
   readonly form = this.fb.group({
     nom: ['', Validators.required],
@@ -38,6 +40,21 @@ export class NouveauVerger implements OnInit {
 
   ngOnInit(): void {
     this.varieteOliveService.findAll().subscribe((varietes) => this.varietes.set(varietes));
+    this.recalculerSuperficies();
+    this.form.valueChanges.subscribe(() => this.recalculerSuperficies());
+  }
+
+  private recalculerSuperficies(): void {
+    this.superficieVerger.set(this.form.get('superficie')?.value ?? 0);
+    const somme = this.parcelles.controls.reduce(
+      (total, controle) => total + (controle.get('superficie')?.value ?? 0),
+      0,
+    );
+    this.sommeParcelles.set(Math.round(somme * 100) / 100);
+  }
+
+  depassementSuperficie(): boolean {
+    return this.sommeParcelles() > this.superficieVerger();
   }
 
   get parcelles(): FormArray {
@@ -88,6 +105,12 @@ export class NouveauVerger implements OnInit {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.erreur.set('Renseignez le nom, la superficie, la position et au moins une parcelle valide.');
+      return;
+    }
+    if (this.depassementSuperficie()) {
+      this.erreur.set(
+        `La somme des parcelles (${this.sommeParcelles()} ha) dépasse la superficie du verger (${this.superficieVerger()} ha).`,
+      );
       return;
     }
     this.erreur.set(null);

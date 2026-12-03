@@ -97,6 +97,13 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   doublée côté applicatif par `@NotEmpty` sur
   `CreateVergerRequest.parcelles`. Appliqué au démarrage par
   `DatabaseBootstrap`.
+- **Règle métier — somme des parcelles** : une parcelle est une subdivision
+  physique de son verger, donc `Σ parcelles[].superficie ≤ superficie`. Un
+  `$jsonSchema` ne sait vérifier qu'un champ (ou un document) à la fois, pas
+  une somme sur un tableau ; la contrainte est donc appliquée côté
+  applicatif, dans `VergerService` (création, et réutilisable pour une
+  future modification), qui lève `RequeteInvalideException` → 400 si
+  dépassée.
 
 ### 2.4 `alertes`
 ```json

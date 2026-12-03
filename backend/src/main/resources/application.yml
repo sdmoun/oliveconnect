@@ -18,7 +18,7 @@ oliveconnect:
     data-dir: ${IMPORT_DATA_DIR:./data-import}
     cron: ${IMPORT_CRON:0 0 */1 * * *}
   statistiques:
-    cron: ${STATS_CRON:0 30 * * * *}
+    cron: ${STATS_CRON:0 0,30 * * * *}
 
 springdoc:
   swagger-ui:

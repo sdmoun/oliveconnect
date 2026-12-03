@@ -1,8 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LABELS_STATUT_TOURNEE } from '../../../core/models/enums';
-import { TourneeDetail } from '../../../core/models/tournee.model';
+import { QuantiteRecolteeRequest, TourneeDetail } from '../../../core/models/tournee.model';
 import { TourneeService } from '../../../core/services/tournee.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
@@ -24,6 +24,10 @@ export class MesTournees implements OnInit {
     quantiteTotaleRecoltee: [0, Validators.min(0)],
   });
 
+  /** Un FormGroup par tournée EN_COURS, un contrôle par récolte — réutilisé pour la saisie
+   *  progressive (mettreAJour, facultative) et pour la validation stricte au moment de terminer. */
+  private readonly quantitesParTournee = new Map<string, FormGroup>();
+
   constructor(private readonly tourneeService: TourneeService) {}
 
   ngOnInit(): void {
@@ -31,7 +35,21 @@ export class MesTournees implements OnInit {
   }
 
   charger(): void {
-    this.tourneeService.mesTournees().subscribe((tournees) => this.tournees.set(tournees));
+    this.tourneeService.mesTournees().subscribe((tournees) => {
+      this.tournees.set(tournees);
+      this.quantitesParTournee.clear();
+      for (const tournee of tournees) {
+        const controles: Record<string, unknown> = {};
+        for (const recolte of tournee.recoltes) {
+          controles[recolte.id] = this.fb.control<number | null>(null);
+        }
+        this.quantitesParTournee.set(tournee.id, this.fb.group(controles));
+      }
+    });
+  }
+
+  quantitesForm(tourneeId: string): FormGroup {
+    return this.quantitesParTournee.get(tourneeId)!;
   }
 
   demarrer(tournee: TourneeDetail): void {
@@ -50,10 +68,12 @@ export class MesTournees implements OnInit {
     }
     this.erreur.set(null);
     const valeurs = this.form.getRawValue();
+    const quantites = this.quantitesSaisies(tournee.id);
     this.tourneeService
       .mettreAJourAvancement(tournee.id, {
         avancement: valeurs.avancement!,
         quantiteTotaleRecoltee: valeurs.quantiteTotaleRecoltee!,
+        quantites: quantites.length > 0 ? quantites : undefined,
       })
       .subscribe({
         next: () => this.charger(),
@@ -62,10 +82,30 @@ export class MesTournees implements OnInit {
   }
 
   terminer(tournee: TourneeDetail): void {
+    const groupe = this.quantitesForm(tournee.id);
+    Object.values(groupe.controls).forEach((controle) => {
+      controle.setValidators([Validators.required, Validators.min(0.01)]);
+      controle.updateValueAndValidity();
+    });
+    if (groupe.invalid) {
+      groupe.markAllAsTouched();
+      this.erreur.set('Indiquez une quantité récoltée (> 0) pour chaque récolte avant de terminer.');
+      return;
+    }
     this.erreur.set(null);
-    this.tourneeService.terminer(tournee.id).subscribe({
+    this.tourneeService.terminer(tournee.id, { quantites: this.quantitesSaisies(tournee.id) }).subscribe({
       next: () => this.charger(),
       error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de terminer cette tournée.')),
     });
+  }
+
+  private quantitesSaisies(tourneeId: string): QuantiteRecolteeRequest[] {
+    const groupe = this.quantitesParTournee.get(tourneeId);
+    if (!groupe) {
+      return [];
+    }
+    return Object.entries(groupe.getRawValue())
+      .filter(([, valeur]) => valeur !== null && (valeur as number) > 0)
+      .map(([recolteId, valeur]) => ({ recolteId, quantiteRecoltee: valeur as number }));
   }
 }

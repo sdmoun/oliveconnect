@@ -35,9 +35,19 @@ export interface PlanifierTourneeRequest {
   ressources?: AffectationRequest[];
 }
 
+export interface QuantiteRecolteeRequest {
+  recolteId: string;
+  quantiteRecoltee: number;
+}
+
 export interface AvancementRequest {
   avancement: number;
   quantiteTotaleRecoltee: number;
+  quantites?: QuantiteRecolteeRequest[];
+}
+
+export interface TerminerTourneeRequest {
+  quantites: QuantiteRecolteeRequest[];
 }
 
 /** Récolte d'une tournée, déjà enrichie côté serveur (verger + agriculteur résolus). */

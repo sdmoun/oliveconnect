@@ -19,6 +19,8 @@ import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -52,6 +54,11 @@ public class VergerService {
             agriculteurId = request.agriculteurId();
         }
 
+        List<Parcelle> parcelles = request.parcelles() != null
+                ? request.parcelles().stream().map(this::toParcelle).toList()
+                : List.<Parcelle>of();
+        verifierSuperficieParcelles(request.superficie(), parcelles);
+
         Verger verger = new Verger();
         verger.setNom(request.nom());
         verger.setAgriculteurId(agriculteurId);
@@ -59,10 +66,28 @@ public class VergerService {
         verger.setSuperficie(request.superficie());
         verger.setStatut(StatutVerger.EN_ATTENTE);
         verger.setDateCreation(Instant.now());
-        if (request.parcelles() != null) {
-            verger.setParcelles(request.parcelles().stream().map(this::toParcelle).toList());
-        }
+        verger.setParcelles(parcelles);
         return vergerRepository.save(verger);
+    }
+
+    /**
+     * Une parcelle est un sous-ensemble physique du verger qui la contient
+     * (règle métier) : la somme de leurs superficies ne peut donc pas dépasser
+     * celle du verger. Appliqué à la création et réutilisable pour une future
+     * modification du verger ou de ses parcelles.
+     */
+    private void verifierSuperficieParcelles(double superficieVerger, List<Parcelle> parcelles) {
+        double sommeParcelles = parcelles.stream().mapToDouble(Parcelle::getSuperficie).sum();
+        if (sommeParcelles > superficieVerger) {
+            throw new RequeteInvalideException(
+                    "La somme des parcelles (" + formatHectares(sommeParcelles) + " ha) dépasse la superficie du verger ("
+                            + formatHectares(superficieVerger) + " ha)");
+        }
+    }
+
+    private String formatHectares(double valeur) {
+        BigDecimal arrondi = BigDecimal.valueOf(valeur).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+        return arrondi.scale() < 0 ? arrondi.setScale(0).toPlainString() : arrondi.toPlainString();
     }
 
     private Parcelle toParcelle(ParcelleDto dto) {

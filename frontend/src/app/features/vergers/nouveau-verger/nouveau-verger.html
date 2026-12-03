@@ -25,6 +25,10 @@
     <fieldset class="bloc" formArrayName="parcelles">
       <legend>Parcelles</legend>
 
+      <p class="recap-superficie" [class.erreur]="depassementSuperficie()">
+        Parcelles : {{ sommeParcelles() }} / {{ superficieVerger() }} ha
+      </p>
+
       @for (parcelle of parcelles.controls; track $index) {
         <div class="parcelle" [formGroupName]="$index">
           <label [for]="'parcelle-nom-' + $index">Nom de la parcelle</label>
@@ -61,7 +65,7 @@
       <p class="erreur" role="alert">{{ erreur() }}</p>
     }
 
-    <button type="submit" [disabled]="enCours()">
+    <button type="submit" [disabled]="enCours() || depassementSuperficie()">
       {{ enCours() ? 'Création...' : 'Créer le verger' }}
     </button>
   </form>

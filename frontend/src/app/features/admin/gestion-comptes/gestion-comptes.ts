@@ -221,7 +221,10 @@ export class GestionComptes implements OnInit {
     this.utilisateurService
       .reinitialiserMotDePasse(compte.id, { nouveauMotDePasse: this.formReinit.getRawValue().nouveauMotDePasse! })
       .subscribe({
-        next: () => this.compteReinitId.set(null),
+        next: () => {
+          this.compteReinitId.set(null);
+          this.charger();
+        },
         error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de réinitialiser le mot de passe.')),
       });
   }

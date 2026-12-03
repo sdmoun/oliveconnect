@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.security.CustomUserDetails;
 import com.oliveconnect.security.JwtService;
+import com.oliveconnect.security.dto.LoginRequest;
 import com.oliveconnect.utilisateur.dto.CreateUtilisateurRequest;
+import com.oliveconnect.utilisateur.dto.ReinitialiserMotDePasseRequest;
 import com.oliveconnect.utilisateur.dto.UpdateUtilisateurAdminRequest;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
@@ -30,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -187,6 +190,35 @@ class GestionComptesTest {
         assertTrue(idsRenvoyes.contains(chefActif.getId()), "le chef actif doit apparaître");
         assertFalse(idsRenvoyes.contains(chefInactif.getId()), "le chef inactif ne doit pas apparaître");
         assertFalse(idsRenvoyes.contains(autreAdmin.getId()), "aucun administrateur ne doit apparaître");
+    }
+
+    /**
+     * Après réinitialisation par un admin, le nouveau mot de passe doit
+     * authentifier et l'ancien doit être refusé (le hash précédent n'est
+     * plus valide une fois remplacé).
+     */
+    @Test
+    void admin_reinitialiseMotDePasse_ancienRefuseNouveauAccepte() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        Utilisateur cible = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        String nouveauMotDePasse = "NouveauPass!2027";
+
+        mockMvc.perform(patch("/api/utilisateurs/{id}/mot-de-passe", cible.getId())
+                        .header("Authorization", "Bearer " + token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ReinitialiserMotDePasseRequest(nouveauMotDePasse))))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(cible.getEmail(), "Passw0rd!2026"))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(cible.getEmail(), nouveauMotDePasse))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
     }
 
     private Utilisateur creerUtilisateur(RoleUtilisateur role) {

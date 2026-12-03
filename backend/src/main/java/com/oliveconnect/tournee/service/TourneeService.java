@@ -1,9 +1,12 @@
 package com.oliveconnect.tournee.service;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
+import com.oliveconnect.common.exception.RequeteInvalideException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.notification.service.NotificationService;
@@ -13,10 +16,13 @@ import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
 import com.oliveconnect.security.CurrentUser;
 import com.oliveconnect.security.CurrentUserProvider;
+import com.oliveconnect.statistique.service.StatistiqueAggregationService;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
+import com.oliveconnect.tournee.dto.QuantiteRecolteeDto;
 import com.oliveconnect.tournee.dto.RecolteDetailDto;
 import com.oliveconnect.tournee.dto.RessourceDetailDto;
+import com.oliveconnect.tournee.dto.TerminerTourneeRequest;
 import com.oliveconnect.tournee.dto.TourneeDetailResponse;
 import com.oliveconnect.tournee.entity.AffectationRessource;
 import com.oliveconnect.tournee.entity.Tournee;
@@ -49,6 +55,7 @@ public class TourneeService {
     private final VergerService vergerService;
     private final NotificationService notificationService;
     private final CurrentUserProvider currentUserProvider;
+    private final StatistiqueAggregationService statistiqueAggregationService;
 
     public TourneeService(TourneeRepository tourneeRepository,
                            RecolteService recolteService,
@@ -56,7 +63,8 @@ public class TourneeService {
                            UtilisateurService utilisateurService,
                            VergerService vergerService,
                            NotificationService notificationService,
-                           CurrentUserProvider currentUserProvider) {
+                           CurrentUserProvider currentUserProvider,
+                           StatistiqueAggregationService statistiqueAggregationService) {
         this.tourneeRepository = tourneeRepository;
         this.recolteService = recolteService;
         this.ressourceService = ressourceService;
@@ -64,6 +72,7 @@ public class TourneeService {
         this.vergerService = vergerService;
         this.notificationService = notificationService;
         this.currentUserProvider = currentUserProvider;
+        this.statistiqueAggregationService = statistiqueAggregationService;
     }
 
     /**
@@ -236,6 +245,13 @@ public class TourneeService {
         return tourneeRepository.findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc(ressourceId);
     }
 
+    /**
+     * Pas de @Transactional : les transactions MongoDB exigent un replica set, que
+     * l'embedded Mongo des tests d'intégration (hors TourneePlanifierTransactionTest,
+     * dédié) n'a pas. Contrairement à planifier(), il n'y a ici aucune règle métier
+     * vérifiée après une première écriture (tout — propriété, statut — est contrôlé
+     * avant la boucle ci-dessous) : pas de scénario de rollback à couvrir.
+     */
     public Tournee demarrer(String id) {
         Tournee tournee = findById(id);
         verifierAccesChefEquipe(tournee);
@@ -244,7 +260,12 @@ public class TourneeService {
         }
         tournee.setStatut(StatutTournee.EN_COURS);
         tournee.setDateDebut(Instant.now());
-        tournee.getRecolteIds().forEach(recolteService::demarrer);
+        Set<String> vergerIds = new HashSet<>();
+        tournee.getRecolteIds().forEach(recolteId -> {
+            Recolte recolte = recolteService.demarrer(recolteId);
+            vergerIds.add(recolte.getVergerId());
+        });
+        vergerIds.forEach(vergerId -> vergerService.updateStatut(vergerId, StatutVerger.EN_COURS_RECOLTE));
         return tourneeRepository.save(tournee);
     }
 
@@ -254,18 +275,80 @@ public class TourneeService {
         if (tournee.getStatut() != StatutTournee.EN_COURS) {
             throw new BusinessRuleException("La tournée doit être EN_COURS pour mettre à jour l'avancement");
         }
+        if (request.quantites() != null) {
+            verifierRecolteIdsDeLaTournee(tournee, request.quantites());
+            request.quantites().forEach(q ->
+                    recolteService.enregistrerQuantitePartielle(q.recolteId(), q.quantiteRecoltee()));
+        }
         tournee.setAvancement(request.avancement());
         tournee.setQuantiteTotaleRecoltee(request.quantiteTotaleRecoltee());
         return tourneeRepository.save(tournee);
     }
 
-    public Tournee terminer(String id) {
+    /** Pas de @Transactional : même raisonnement que demarrer() ci-dessus. */
+    public Tournee terminer(String id, TerminerTourneeRequest request) {
         Tournee tournee = findById(id);
         verifierAccesChefEquipe(tournee);
+        if (tournee.getStatut() != StatutTournee.EN_COURS) {
+            throw new BusinessRuleException("Seule une tournée EN_COURS peut être terminée");
+        }
+        verifierRecolteIdsDeLaTournee(tournee, request.quantites());
+        Map<String, Double> quantitesParRecolteId = request.quantites().stream()
+                .collect(Collectors.toMap(QuantiteRecolteeDto::recolteId, QuantiteRecolteeDto::quantiteRecoltee));
+        for (String recolteId : tournee.getRecolteIds()) {
+            if (!quantitesParRecolteId.containsKey(recolteId)) {
+                throw new RequeteInvalideException(
+                        "La quantité récoltée est obligatoire pour chaque récolte de la tournée");
+            }
+        }
+
+        Set<String> vergerIds = new HashSet<>();
+        double total = 0;
+        for (String recolteId : tournee.getRecolteIds()) {
+            double quantite = quantitesParRecolteId.get(recolteId);
+            Recolte recolte = recolteService.terminer(recolteId, quantite);
+            vergerIds.add(recolte.getVergerId());
+            total += quantite;
+        }
+        vergerIds.forEach(this::mettreAJourStatutVergerApresFinTournee);
+
         tournee.setStatut(StatutTournee.TERMINEE);
         tournee.setDateFin(Instant.now());
         tournee.setAvancement(1.0);
-        return tourneeRepository.save(tournee);
+        tournee.setQuantiteTotaleRecoltee(total);
+        Tournee sauvegardee = tourneeRepository.save(tournee);
+        statistiqueAggregationService.recalculer();
+        return sauvegardee;
+    }
+
+    /**
+     * Un verger ne repasse en RECOLTE que si plus aucune de ses récoltes n'est active ;
+     * s'il en reste une EN_COURS (autre tournée en train de le collecter), il reste/
+     * repasse en EN_COURS_RECOLTE ; sinon (récoltes encore en attente mais aucune en
+     * cours) il repasse en EN_ATTENTE.
+     */
+    private void mettreAJourStatutVergerApresFinTournee(String vergerId) {
+        List<Recolte> actives = recolteService.findActivesParVerger(vergerId);
+        StatutVerger nouveauStatut;
+        if (actives.isEmpty()) {
+            nouveauStatut = StatutVerger.RECOLTE;
+        } else if (actives.stream().anyMatch(r -> r.getStatut() == StatutRecolte.EN_COURS)) {
+            nouveauStatut = StatutVerger.EN_COURS_RECOLTE;
+        } else {
+            nouveauStatut = StatutVerger.EN_ATTENTE;
+        }
+        vergerService.updateStatut(vergerId, nouveauStatut);
+    }
+
+    /** Anti-tampering : un chef ne doit pas pouvoir renseigner la quantité d'une récolte hors de sa tournée. */
+    private void verifierRecolteIdsDeLaTournee(Tournee tournee, List<QuantiteRecolteeDto> quantites) {
+        Set<String> recolteIdsValides = new HashSet<>(tournee.getRecolteIds());
+        for (QuantiteRecolteeDto q : quantites) {
+            if (!recolteIdsValides.contains(q.recolteId())) {
+                throw new RequeteInvalideException(
+                        "La récolte " + q.recolteId() + " ne fait pas partie de cette tournée");
+            }
+        }
     }
 
     public Tournee annuler(String id) {

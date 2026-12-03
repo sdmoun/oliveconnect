@@ -3,7 +3,13 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StatutTournee } from '../models/enums';
-import { AvancementRequest, PlanifierTourneeRequest, Tournee, TourneeDetail } from '../models/tournee.model';
+import {
+  AvancementRequest,
+  PlanifierTourneeRequest,
+  TerminerTourneeRequest,
+  Tournee,
+  TourneeDetail,
+} from '../models/tournee.model';
 
 @Injectable({ providedIn: 'root' })
 export class TourneeService {
@@ -37,8 +43,8 @@ export class TourneeService {
     return this.http.patch<Tournee>(`${this.baseUrl}/${id}/avancement`, request);
   }
 
-  terminer(id: string): Observable<Tournee> {
-    return this.http.patch<Tournee>(`${this.baseUrl}/${id}/terminer`, {});
+  terminer(id: string, request: TerminerTourneeRequest): Observable<Tournee> {
+    return this.http.patch<Tournee>(`${this.baseUrl}/${id}/terminer`, request);
   }
 
   annuler(id: string): Observable<Tournee> {

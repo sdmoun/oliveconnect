@@ -24,14 +24,24 @@
           @if (tournee.recoltes.length === 0) {
             <p class="vide-bloc">Aucune récolte.</p>
           }
-          <ul>
+          <ul [formGroup]="quantitesForm(tournee.id)">
             @for (recolte of tournee.recoltes; track recolte.id) {
               <li>
                 {{ recolte.vergerNom }}
                 @if (recolte.vergerLocalisation) {
                   ({{ recolte.vergerLocalisation.latitude }}, {{ recolte.vergerLocalisation.longitude }})
                 }
-                — {{ recolte.agriculteurNom }} — {{ recolte.quantiteEstimee }} kg
+                — {{ recolte.agriculteurNom }} — estimé {{ recolte.quantiteEstimee }} kg
+
+                @if (tournee.statut === 'EN_COURS') {
+                  <label class="quantite-recoltee">
+                    Quantité récoltée (kg)
+                    <input type="number" min="0" step="0.1" [formControlName]="recolte.id" />
+                  </label>
+                  @if (quantitesForm(tournee.id).get(recolte.id)?.invalid && quantitesForm(tournee.id).get(recolte.id)?.touched) {
+                    <p class="erreur-champ">Quantité récoltée obligatoire (&gt; 0).</p>
+                  }
+                }
               </li>
             }
           </ul>

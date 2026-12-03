@@ -110,7 +110,7 @@ class TourneeAccessControlTest {
         mockMvc.perform(patch("/api/tournees/{id}/avancement", tournee.getId())
                         .header("Authorization", "Bearer " + token(chefB))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"avancement\":0.5,\"quantiteTotaleRecoltee\":100}"))
+                        .content("{\"avancement\":0.5}"))
                 .andExpect(status().isForbidden());
     }
 

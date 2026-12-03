@@ -29,7 +29,7 @@
               <li>
                 {{ recolte.vergerNom }}
                 @if (recolte.vergerLocalisation) {
-                  ({{ recolte.vergerLocalisation.latitude }}, {{ recolte.vergerLocalisation.longitude }})
+                  (<a [href]="lienCarte(recolte.vergerLocalisation)" target="_blank" rel="noopener">Voir sur la carte</a>)
                 }
                 — {{ recolte.agriculteurNom }} — estimé {{ recolte.quantiteEstimee }} kg
 
@@ -66,12 +66,8 @@
         @if (tournee.statut === 'EN_COURS') {
           <form class="formulaire-avancement" [formGroup]="form" (ngSubmit)="mettreAJour(tournee)">
             <label>
-              Avancement (0 à 1)
-              <input type="number" step="0.1" min="0" max="1" formControlName="avancement" />
-            </label>
-            <label>
-              Quantité totale récoltée (kg)
-              <input type="number" min="0" formControlName="quantiteTotaleRecoltee" />
+              Avancement (%)
+              <input type="number" step="1" min="0" max="100" formControlName="avancement" />
             </label>
             <div class="actions">
               <button type="submit">Mettre à jour</button>

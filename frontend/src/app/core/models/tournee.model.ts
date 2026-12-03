@@ -40,9 +40,9 @@ export interface QuantiteRecolteeRequest {
   quantiteRecoltee: number;
 }
 
+/** avancement : fraction 0 à 1 (le formulaire le saisit en %, converti avant l'envoi). */
 export interface AvancementRequest {
   avancement: number;
-  quantiteTotaleRecoltee: number;
   quantites?: QuantiteRecolteeRequest[];
 }
 

@@ -7,6 +7,7 @@ import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.enums.TypeRecolte;
 import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.repository.RecolteRepository;
+import com.oliveconnect.recolte.service.RecolteService;
 import com.oliveconnect.security.CustomUserDetails;
 import com.oliveconnect.security.JwtService;
 import com.oliveconnect.tournee.entity.Tournee;
@@ -53,6 +54,8 @@ class TourneeTerminerTest {
     private VergerRepository vergerRepository;
     @Autowired
     private RecolteRepository recolteRepository;
+    @Autowired
+    private RecolteService recolteService;
     @Autowired
     private TourneeRepository tourneeRepository;
     @Autowired
@@ -153,6 +156,46 @@ class TourneeTerminerTest {
                 .andExpect(status().isOk());
 
         assertEquals(StatutVerger.EN_COURS_RECOLTE, vergerRepository.findById(verger.getId()).orElseThrow().getStatut());
+    }
+
+    /**
+     * Simule un rejeu après échec partiel : sans @Transactional, si l'écriture d'une
+     * récolte réussit mais qu'une erreur survient avant la sauvegarde finale de la
+     * tournée (qui a lieu en dernier), la tournée reste EN_COURS et le chef peut
+     * renvoyer la même requête. La récolte déjà TERMINEE (avec la même quantité) ne
+     * doit pas faire échouer ce rejeu.
+     */
+    @Test
+    void terminer_recolteDejaTermineeAvecMemeQuantite_rejouableSansErreur() throws Exception {
+        Utilisateur agriculteur = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chef = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Verger verger = creerVerger(agriculteur.getId());
+        Recolte recolte1 = creerRecolte(agriculteur.getId(), verger.getId());
+        Recolte recolte2 = creerRecolte(agriculteur.getId(), verger.getId());
+        Tournee tournee = creerTourneeEnCours(responsable.getId(), chef.getId(),
+                List.of(recolte1.getId(), recolte2.getId()));
+
+        // Simule la première tentative, interrompue après avoir terminé recolte1 mais
+        // avant la sauvegarde finale de la tournée (toujours EN_COURS en base).
+        recolteService.terminer(recolte1.getId(), 40.0);
+
+        String corps = String.format(
+                "{\"quantites\":[{\"recolteId\":\"%s\",\"quantiteRecoltee\":40.0},"
+                        + "{\"recolteId\":\"%s\",\"quantiteRecoltee\":60.0}]}",
+                recolte1.getId(), recolte2.getId());
+
+        mockMvc.perform(patch("/api/tournees/{id}/terminer", tournee.getId())
+                        .header("Authorization", "Bearer " + token(chef))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corps))
+                .andExpect(status().isOk());
+
+        assertEquals(StatutRecolte.TERMINEE, recolteRepository.findById(recolte1.getId()).orElseThrow().getStatut());
+        assertEquals(40.0, recolteRepository.findById(recolte1.getId()).orElseThrow().getQuantiteRecoltee());
+        assertEquals(StatutRecolte.TERMINEE, recolteRepository.findById(recolte2.getId()).orElseThrow().getStatut());
+        assertEquals(StatutTournee.TERMINEE, tourneeRepository.findById(tournee.getId()).orElseThrow().getStatut());
+        assertEquals(100.0, tourneeRepository.findById(tournee.getId()).orElseThrow().getQuantiteTotaleRecoltee());
     }
 
     private Utilisateur creerUtilisateur(RoleUtilisateur role) {

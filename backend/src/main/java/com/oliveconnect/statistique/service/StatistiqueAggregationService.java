@@ -52,13 +52,27 @@ public class StatistiqueAggregationService {
     /**
      * Pipeline $lookup(vergers) + $lookup(tournees) + $group par verger :
      * rendement (kg récoltés / superficie) et délai moyen de collecte.
+     *
+     * <p>Les références ({@code vergerId}, {@code tourneeId}) sont des
+     * {@code String} côté entité (choix documenté en 04-api-persistance.md :
+     * pas de {@code @DBRef}), mais le {@code _id} des collections référencées
+     * reste un {@code ObjectId} natif Mongo — {@code $lookup} compare les
+     * valeurs BSON telles quelles, donc une comparaison string/ObjectId ne
+     * matche jamais. D'où la conversion explicite par {@code $toObjectId}
+     * avant chaque {@code $lookup}.</p>
      */
     private void recalculerRendementEtDelaiParVerger(String periode) {
         Aggregation pipeline = Aggregation.newAggregation(
                 Aggregation.match(Criteria.where("statut").is("TERMINEE")),
-                Aggregation.lookup("vergers", "vergerId", "_id", "vergerDoc"),
+                Aggregation.stage("""
+                        { $addFields: {
+                            vergerObjectId: { $toObjectId: '$vergerId' },
+                            tourneeObjectId: { $toObjectId: '$tourneeId' }
+                        } }
+                        """),
+                Aggregation.lookup("vergers", "vergerObjectId", "_id", "vergerDoc"),
                 Aggregation.unwind("vergerDoc"),
-                Aggregation.lookup("tournees", "tourneeId", "_id", "tourneeDoc"),
+                Aggregation.lookup("tournees", "tourneeObjectId", "_id", "tourneeDoc"),
                 Aggregation.unwind("tourneeDoc", true),
                 Aggregation.stage("""
                         { $addFields: {
@@ -108,10 +122,13 @@ public class StatistiqueAggregationService {
     /**
      * Pipeline $lookup(ressources) + $group global : taux de remplissage
      * moyen des bennes au pressoir, tous vergers confondus pour la période.
+     * Même conversion {@code $toObjectId} que ci-dessus, pour la même raison
+     * (benneRessourceId est un String, ressources._id un ObjectId).
      */
     private void recalculerTauxRemplissageBennesGlobal(String periode) {
         Aggregation pipeline = Aggregation.newAggregation(
-                Aggregation.lookup("ressources", "benneRessourceId", "_id", "benneDoc"),
+                Aggregation.stage("{ $addFields: { benneObjectId: { $toObjectId: '$benneRessourceId' } } }"),
+                Aggregation.lookup("ressources", "benneObjectId", "_id", "benneDoc"),
                 Aggregation.unwind("benneDoc"),
                 Aggregation.stage("""
                         { $addFields: {

@@ -45,6 +45,48 @@ une équipe de 3 étudiants.
   d'index manuels — garantit que le schéma d'index documenté en
   [02-schema-nosql.md](02-schema-nosql.md) reste synchronisé avec le code.
 
+## Transactions : planifier vs démarrer/terminer (diapo 24)
+
+Le cours (diapo 24) distingue deux façons d'obtenir la cohérence d'une
+séquence d'écritures : la **transaction** (utile quand une règle métier ne
+peut être vérifiée qu'*après* une première écriture, donc avec un vrai
+risque de rollback) et la **validation amont** (toutes les règles sont
+vérifiées *avant* la première écriture, donc rien à annuler).
+
+- **`TourneeService.planifier` : `@Transactional`.** La disponibilité d'une
+  ressource (`RessourceService.estDisponible`) est revérifiée *après* que
+  des récoltes aient déjà été affectées à la tournée et qu'une notification
+  ait été envoyée à l'agriculteur — si une ressource s'avère indisponible à
+  ce stade, tout (tournée, affectations de récoltes) doit être annulé : un
+  vrai scénario de rollback.
+- **`TourneeService.demarrer`/`terminer` : pas de `@Transactional`.** Pour
+  ces deux méthodes, toutes les vérifications (accès du chef, statut de la
+  tournée, complétude des quantités pour `terminer`, appartenance de chaque
+  `recolteId` à la tournée) ont lieu avant la première écriture ; aucune
+  règle métier ne peut plus échouer pendant la boucle d'écriture qui suit.
+  La cohérence vient de la validation amont, pas du rollback — contrainte
+  également pratique : les transactions MongoDB exigent un replica set, que
+  ces deux opérations n'ont pas besoin d'imposer puisqu'elles n'en tirent
+  aucun bénéfice de cohérence supplémentaire.
+
+  Deux propriétés renforcent spécifiquement `terminer` (qui écrit dans
+  plusieurs récoltes puis le verger puis la tournée, sans transaction) :
+  - la **tournée est sauvegardée en dernier** : si l'écriture d'une récolte
+    échoue en cours de boucle (panne infra), la tournée reste `EN_COURS` en
+    base plutôt que de rester dans un état incohérent ;
+  - `RecolteService.terminer` est **idempotent** : rejouer la même requête
+    (même `recolteId`, même quantité) sur une récolte déjà `TERMINEE` ne lève
+    aucune erreur, puisque la méthode réécrit statut + quantité sans jamais
+    comparer à l'état courant. Un chef peut donc renvoyer sans risque la
+    même requête `PATCH /terminer` après une erreur réseau ou un timeout.
+
+  Effet de bord non bloquant : le recalcul du tableau de bord
+  (`StatistiqueAggregationService.recalculer`) est déclenché après la
+  sauvegarde de la tournée, mais son échec est seulement journalisé — une
+  tournée déjà entièrement sauvegardée ne doit jamais être renvoyée en échec
+  (500) à cause d'un problème sur la vue pré-calculée, qui sera de toute
+  façon recalculée par le job planifié (`0 0,30 * * * *`, toutes les 30 min).
+
 ## Architecture en couches (rappel du cahier des charges IV.1)
 
 ```

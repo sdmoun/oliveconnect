@@ -122,6 +122,7 @@ public class RecolteService {
         return recolteRepository.save(recolte);
     }
 
+    /** Appelé par TourneeService lors du démarrage d'une tournée (pas d'endpoint direct : démarrer une récolte seule hors tournée n'a pas de sens métier). */
     public Recolte demarrer(String id) {
         Recolte recolte = findById(id);
         recolte.setStatut(StatutRecolte.EN_COURS);
@@ -138,6 +139,12 @@ public class RecolteService {
         return recolteRepository.save(recolte);
     }
 
+    /**
+     * Appelé par TourneeService.terminer (pas d'endpoint direct : terminer une récolte
+     * seule hors tournée n'a pas de sens métier). Volontairement idempotent : ne
+     * compare pas au statut courant avant d'écrire, pour pouvoir être rejoué sans
+     * erreur sur une récolte déjà TERMINEE avec la même quantité (cf. TourneeService.terminer).
+     */
     public Recolte terminer(String id, double quantiteRecoltee) {
         Recolte recolte = findById(id);
         recolte.setStatut(StatutRecolte.TERMINEE);

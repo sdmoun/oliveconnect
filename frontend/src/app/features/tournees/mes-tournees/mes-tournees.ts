@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LABELS_STATUT_TOURNEE } from '../../../core/models/enums';
+import { GeoPoint } from '../../../core/models/geo.model';
 import { QuantiteRecolteeRequest, TourneeDetail } from '../../../core/models/tournee.model';
 import { TourneeService } from '../../../core/services/tournee.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
@@ -20,8 +21,7 @@ export class MesTournees implements OnInit {
   readonly labelsStatut = LABELS_STATUT_TOURNEE;
 
   readonly form = this.fb.group({
-    avancement: [0, [Validators.min(0), Validators.max(1)]],
-    quantiteTotaleRecoltee: [0, Validators.min(0)],
+    avancement: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
   });
 
   /** Un FormGroup par tournée EN_COURS, un contrôle par récolte — réutilisé pour la saisie
@@ -52,6 +52,10 @@ export class MesTournees implements OnInit {
     return this.quantitesParTournee.get(tourneeId)!;
   }
 
+  lienCarte(point: GeoPoint): string {
+    return `https://www.google.com/maps?q=${point.latitude},${point.longitude}`;
+  }
+
   demarrer(tournee: TourneeDetail): void {
     this.erreur.set(null);
     this.tourneeService.demarrer(tournee.id).subscribe({
@@ -63,7 +67,7 @@ export class MesTournees implements OnInit {
   mettreAJour(tournee: TourneeDetail): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.erreur.set('Avancement (0 à 1) et quantité récoltée (≥ 0) invalides.');
+      this.erreur.set('Avancement invalide (0 à 100 %).');
       return;
     }
     this.erreur.set(null);
@@ -71,8 +75,7 @@ export class MesTournees implements OnInit {
     const quantites = this.quantitesSaisies(tournee.id);
     this.tourneeService
       .mettreAJourAvancement(tournee.id, {
-        avancement: valeurs.avancement!,
-        quantiteTotaleRecoltee: valeurs.quantiteTotaleRecoltee!,
+        avancement: valeurs.avancement! / 100,
         quantites: quantites.length > 0 ? quantites : undefined,
       })
       .subscribe({

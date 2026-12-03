@@ -32,6 +32,8 @@ import com.oliveconnect.utilisateur.service.UtilisateurService;
 import com.oliveconnect.verger.dto.GeoPointDto;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +49,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class TourneeService {
+
+    private static final Logger log = LoggerFactory.getLogger(TourneeService.class);
 
     private final TourneeRepository tourneeRepository;
     private final RecolteService recolteService;
@@ -281,11 +285,27 @@ public class TourneeService {
                     recolteService.enregistrerQuantitePartielle(q.recolteId(), q.quantiteRecoltee()));
         }
         tournee.setAvancement(request.avancement());
-        tournee.setQuantiteTotaleRecoltee(request.quantiteTotaleRecoltee());
+        tournee.setQuantiteTotaleRecoltee(calculerQuantiteTotaleRecoltee(tournee));
         return tourneeRepository.save(tournee);
     }
 
-    /** Pas de @Transactional : même raisonnement que demarrer() ci-dessus. */
+    /** Jamais saisie par le client : somme des quantités déjà constatées sur chaque récolte de la tournée. */
+    private double calculerQuantiteTotaleRecoltee(Tournee tournee) {
+        return recolteService.findAllById(tournee.getRecolteIds()).stream()
+                .mapToDouble(recolte -> recolte.getQuantiteRecoltee() != null ? recolte.getQuantiteRecoltee() : 0.0)
+                .sum();
+    }
+
+    /**
+     * Pas de @Transactional : même raisonnement que demarrer() ci-dessus — toutes les
+     * vérifications (accès, statut, complétude des quantités, appartenance des
+     * recolteId) ont lieu avant la première écriture. La tournée est volontairement
+     * sauvegardée en dernier : si l'écriture d'une récolte échoue en cours de boucle,
+     * la tournée reste EN_COURS et un rejeu de la même requête est possible — ce rejeu
+     * est sans danger car RecolteService.terminer() réécrit simplement statut +
+     * quantiteRecoltee, sans jamais lire-puis-vérifier l'état courant (une récolte déjà
+     * TERMINEE avec la même quantité ne provoque pas d'erreur).
+     */
     public Tournee terminer(String id, TerminerTourneeRequest request) {
         Tournee tournee = findById(id);
         verifierAccesChefEquipe(tournee);
@@ -317,8 +337,23 @@ public class TourneeService {
         tournee.setAvancement(1.0);
         tournee.setQuantiteTotaleRecoltee(total);
         Tournee sauvegardee = tourneeRepository.save(tournee);
-        statistiqueAggregationService.recalculer();
+        recalculerStatistiquesSansBloquer();
         return sauvegardee;
+    }
+
+    /**
+     * Le recalcul du tableau de bord est un effet secondaire, pas une condition de
+     * succès de la fin de tournée : une tournée déjà entièrement sauvegardée (récoltes
+     * + verger + tournée) ne doit jamais être renvoyée en échec (500) à cause d'un
+     * problème sur la vue pré-calculée — celle-ci sera de toute façon recalculée par le
+     * job planifié (toutes les 30 min).
+     */
+    private void recalculerStatistiquesSansBloquer() {
+        try {
+            statistiqueAggregationService.recalculer();
+        } catch (Exception e) {
+            log.error("Échec du recalcul des statistiques après fin de tournée", e);
+        }
     }
 
     /**

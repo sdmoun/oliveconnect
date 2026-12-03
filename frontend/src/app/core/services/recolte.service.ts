@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StatutRecolte } from '../models/enums';
-import { CreateRecolteRequest, Recolte } from '../models/recolte.model';
+import { CreateRecolteRequest, Recolte, RecolteDetaillee } from '../models/recolte.model';
 
 @Injectable({ providedIn: 'root' })
 export class RecolteService {
@@ -19,8 +19,9 @@ export class RecolteService {
     return this.http.get<Recolte[]>(`${this.baseUrl}/mes-recoltes`);
   }
 
-  findAll(statut?: StatutRecolte): Observable<Recolte[]> {
-    return this.http.get<Recolte[]>(this.baseUrl, { params: statut ? { statut } : {} });
+  /** Vue enrichie (verger + agriculteur résolus) : file de validation, planifier une tournée. */
+  findAll(statut?: StatutRecolte): Observable<RecolteDetaillee[]> {
+    return this.http.get<RecolteDetaillee[]>(this.baseUrl, { params: statut ? { statut } : {} });
   }
 
   annuler(id: string): Observable<Recolte> {

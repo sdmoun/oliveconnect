@@ -101,6 +101,7 @@ class TourneePlanifierTransactionTest {
         Verger verger = creerVerger(agriculteur.getId());
         Recolte recolte = creerRecolteValidee(agriculteur.getId(), verger.getId());
         Ressource ressource = creerRessource();
+        Ressource benne = creerBenne();
         Instant dateTournee = Instant.now();
         creerTourneeConflictuelle(dateTournee, ressource.getId());
 
@@ -110,8 +111,9 @@ class TourneePlanifierTransactionTest {
                 dateTournee,
                 "chef-equipe-1",
                 List.of(recolte.getId()),
-                List.of(new AffectationRequest(
-                        ressource.getId(), dateTournee, dateTournee.plusSeconds(3600)))
+                List.of(
+                        new AffectationRequest(ressource.getId(), dateTournee, dateTournee.plusSeconds(3600)),
+                        new AffectationRequest(benne.getId(), dateTournee, dateTournee.plusSeconds(3600)))
         );
 
         assertThrows(BusinessRuleException.class,
@@ -133,21 +135,25 @@ class TourneePlanifierTransactionTest {
         Verger verger = creerVerger(agriculteur.getId());
         Recolte recolte = creerRecolteValidee(agriculteur.getId(), verger.getId());
         Ressource ressource = creerRessource();
+        Ressource benne = creerBenne();
 
-        Instant dateTournee = LocalDate.of(2026, 12, 2).atTime(8, 0).atZone(FuseauMetier.ZONE).toInstant();
+        LocalDate demain = LocalDate.now(FuseauMetier.ZONE).plusDays(1);
+        Instant dateTournee = demain.atTime(8, 0).atZone(FuseauMetier.ZONE).toInstant();
 
         PlanifierTourneeRequest request = new PlanifierTourneeRequest(
                 dateTournee,
                 "chef-equipe-1",
                 List.of(recolte.getId()),
-                List.of(new AffectationRequest(ressource.getId(), dateTournee, dateTournee.plusSeconds(3600)))
+                List.of(
+                        new AffectationRequest(ressource.getId(), dateTournee, dateTournee.plusSeconds(3600)),
+                        new AffectationRequest(benne.getId(), dateTournee, dateTournee.plusSeconds(3600)))
         );
 
         tourneeService.planifier("responsable-1", request);
 
-        assertTrue(ressourceService.estDisponible(ressource.getId(), LocalDate.of(2026, 12, 1)));
-        assertFalse(ressourceService.estDisponible(ressource.getId(), LocalDate.of(2026, 12, 2)));
-        assertTrue(ressourceService.estDisponible(ressource.getId(), LocalDate.of(2026, 12, 3)));
+        assertTrue(ressourceService.estDisponible(ressource.getId(), demain.minusDays(1)));
+        assertFalse(ressourceService.estDisponible(ressource.getId(), demain));
+        assertTrue(ressourceService.estDisponible(ressource.getId(), demain.plusDays(1)));
     }
 
     private Utilisateur creerAgriculteur() {
@@ -203,6 +209,15 @@ class TourneePlanifierTransactionTest {
         ressource.setLibelle("Tracteur");
         ressource.setStatut(StatutRessource.DISPONIBLE);
         return ressourceRepository.save(ressource);
+    }
+
+    /** Toute tournée doit comporter au moins une BENNE (règle métier) : fournie à part du tracteur testé. */
+    private Ressource creerBenne() {
+        Ressource benne = new Ressource();
+        benne.setType(TypeRessource.BENNE);
+        benne.setLibelle("Benne");
+        benne.setStatut(StatutRessource.DISPONIBLE);
+        return ressourceRepository.save(benne);
     }
 
     /** Une autre tournée PLANIFIEE mobilisant déjà la ressource, à la même date. */

@@ -5,17 +5,25 @@ import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.recolte.dto.CreateRecolteRequest;
+import com.oliveconnect.recolte.dto.RecolteDetailResponse;
 import com.oliveconnect.recolte.dto.UpdateRecolteRequest;
 import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.recolte.repository.RecolteRepository;
 import com.oliveconnect.security.CurrentUser;
 import com.oliveconnect.security.CurrentUserProvider;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.service.UtilisateurService;
+import com.oliveconnect.verger.entity.Verger;
+import com.oliveconnect.verger.service.VergerService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 @Service
@@ -32,10 +40,15 @@ public class RecolteService {
 
     private final RecolteRepository recolteRepository;
     private final CurrentUserProvider currentUserProvider;
+    private final VergerService vergerService;
+    private final UtilisateurService utilisateurService;
 
-    public RecolteService(RecolteRepository recolteRepository, CurrentUserProvider currentUserProvider) {
+    public RecolteService(RecolteRepository recolteRepository, CurrentUserProvider currentUserProvider,
+                           VergerService vergerService, UtilisateurService utilisateurService) {
         this.recolteRepository = recolteRepository;
         this.currentUserProvider = currentUserProvider;
+        this.vergerService = vergerService;
+        this.utilisateurService = utilisateurService;
     }
 
     public Recolte declarer(String agriculteurId, CreateRecolteRequest request) {
@@ -73,6 +86,38 @@ public class RecolteService {
 
     public List<Recolte> findByStatut(StatutRecolte statut) {
         return recolteRepository.findByStatutOrderByDateSouhaiteeAsc(statut);
+    }
+
+    /**
+     * Écrans internes (file de validation, planifier une tournée) : vue enrichie
+     * (verger + agriculteur résolus), par requêtes groupées ($in) — pas de N+1.
+     */
+    public List<RecolteDetailResponse> findAllDetaille(StatutRecolte statut) {
+        List<Recolte> recoltes = statut != null ? findByStatut(statut) : findAll();
+        return enrichir(recoltes);
+    }
+
+    private List<RecolteDetailResponse> enrichir(List<Recolte> recoltes) {
+        Set<String> vergerIds = recoltes.stream().map(Recolte::getVergerId).collect(Collectors.toSet());
+        Map<String, Verger> vergersParId = vergerService.findAllById(vergerIds).stream()
+                .collect(Collectors.toMap(Verger::getId, Function.identity()));
+
+        Set<String> agriculteurIds = recoltes.stream().map(Recolte::getAgriculteurId).collect(Collectors.toSet());
+        Map<String, Utilisateur> utilisateursParId = utilisateurService.findAllById(agriculteurIds).stream()
+                .collect(Collectors.toMap(Utilisateur::getId, Function.identity()));
+
+        return recoltes.stream().map(r -> {
+            Verger verger = vergersParId.get(r.getVergerId());
+            Utilisateur agriculteur = utilisateursParId.get(r.getAgriculteurId());
+            String vergerNom = verger != null ? verger.getNom() : r.getVergerId();
+            String agriculteurNom = agriculteur != null
+                    ? agriculteur.getPrenom() + " " + agriculteur.getNom() : r.getAgriculteurId();
+            return new RecolteDetailResponse(
+                    r.getId(), vergerNom, agriculteurNom, r.getType(), r.getStatut(), r.getDateSouhaitee(),
+                    r.getQuantiteEstimee(), r.getQuantiteRecoltee(), r.getTourneeId(), r.getCommentaire(),
+                    r.getDateCreation(), r.getDateModification()
+            );
+        }).toList();
     }
 
     /** Requête groupée ($in) : utilisée pour enrichir une liste sans un appel par élément (pas de N+1). */

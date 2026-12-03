@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Recolte } from '../../../core/models/recolte.model';
+import { RecolteDetaillee } from '../../../core/models/recolte.model';
 import { RecolteService } from '../../../core/services/recolte.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
@@ -11,7 +11,7 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
   templateUrl: './validation-recoltes.html',
 })
 export class ValidationRecoltes implements OnInit {
-  readonly recoltes = signal<Recolte[]>([]);
+  readonly recoltes = signal<RecolteDetaillee[]>([]);
   readonly erreur = signal<string | null>(null);
 
   constructor(private readonly recolteService: RecolteService) {}
@@ -24,7 +24,7 @@ export class ValidationRecoltes implements OnInit {
     this.recolteService.findAll('DEMANDEE').subscribe((recoltes) => this.recoltes.set(recoltes));
   }
 
-  valider(recolte: Recolte): void {
+  valider(recolte: RecolteDetaillee): void {
     this.erreur.set(null);
     this.recolteService.valider(recolte.id).subscribe({
       next: () => this.charger(),

@@ -3,7 +3,7 @@
 
   <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
     <label for="dateTournee">Date de la tournée</label>
-    <input id="dateTournee" type="date" formControlName="dateTournee" />
+    <input id="dateTournee" type="date" [attr.min]="dateMinimum" formControlName="dateTournee" />
 
     <label for="chefEquipeId">Chef d'équipe</label>
     <select id="chefEquipeId" formControlName="chefEquipeId">
@@ -25,6 +25,7 @@
             [checked]="recolteIdsChoisies().has(recolte.id)"
             (change)="basculerRecolte(recolte.id)"
           />
+          {{ recolte.vergerNom }} — {{ recolte.agriculteurNom }} —
           {{ recolte.quantiteEstimee }} kg — souhaitée le {{ recolte.dateSouhaitee | date: 'mediumDate' }}
         </label>
       }

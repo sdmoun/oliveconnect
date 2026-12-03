@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Recolte } from '../../../core/models/recolte.model';
+import { RecolteDetaillee } from '../../../core/models/recolte.model';
 import { Ressource } from '../../../core/models/ressource.model';
 import { Utilisateur } from '../../../core/models/utilisateur.model';
 import { RecolteService } from '../../../core/services/recolte.service';
@@ -20,7 +20,8 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 export class PlanifierTournee implements OnInit {
   private readonly fb = inject(FormBuilder);
 
-  readonly recoltesValidees = signal<Recolte[]>([]);
+  readonly recoltesValidees = signal<RecolteDetaillee[]>([]);
+  readonly dateMinimum = new Date().toISOString().slice(0, 10);
   readonly chefsEquipe = signal<Utilisateur[]>([]);
   readonly ressourcesDisponibles = signal<Ressource[]>([]);
   readonly enCours = signal(false);

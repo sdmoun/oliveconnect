@@ -2,6 +2,7 @@ package com.oliveconnect.recolte.controller;
 
 import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.recolte.dto.CreateRecolteRequest;
+import com.oliveconnect.recolte.dto.RecolteDetailResponse;
 import com.oliveconnect.recolte.dto.RecolteResponse;
 import com.oliveconnect.recolte.dto.UpdateRecolteRequest;
 import com.oliveconnect.recolte.entity.Recolte;
@@ -37,11 +38,11 @@ public class RecolteController {
         return ResponseEntity.status(HttpStatus.CREATED).body(RecolteResponse.from(created));
     }
 
+    /** Vue enrichie (verger + agriculteur résolus) : file de validation, planifier une tournée. */
     @GetMapping
     @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
-    public List<RecolteResponse> findAll(@RequestParam(required = false) StatutRecolte statut) {
-        List<Recolte> recoltes = statut != null ? recolteService.findByStatut(statut) : recolteService.findAll();
-        return recoltes.stream().map(RecolteResponse::from).toList();
+    public List<RecolteDetailResponse> findAll(@RequestParam(required = false) StatutRecolte statut) {
+        return recolteService.findAllDetaille(statut);
     }
 
     @GetMapping("/mes-recoltes")

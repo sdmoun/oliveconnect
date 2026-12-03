@@ -4,6 +4,7 @@ import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.enums.StatutVerger;
+import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.RequeteInvalideException;
@@ -17,6 +18,7 @@ import com.oliveconnect.ressource.service.RessourceService;
 import com.oliveconnect.security.CurrentUser;
 import com.oliveconnect.security.CurrentUserProvider;
 import com.oliveconnect.statistique.service.StatistiqueAggregationService;
+import com.oliveconnect.tournee.dto.AffectationRequest;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
 import com.oliveconnect.tournee.dto.QuantiteRecolteeDto;
@@ -40,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -84,9 +87,19 @@ public class TourneeService {
      * (vérifié par date, voir RessourceService.estDisponible — refus 409 sinon).
      * Transactionnel : écrit dans tournees, recoltes et notifications — si l'une de ces
      * écritures échoue (ex. ressource devenue indisponible entre-temps), tout est annulé.
+     * Les règles de forme (date, présence d'une BENNE) sont vérifiées avant toute
+     * écriture, pour ne pas envoyer de notification puis faire un rollback inutile.
      */
     @Transactional
     public Tournee planifier(String responsableCollecteId, PlanifierTourneeRequest request) {
+        verifierDateNonPassee(request.dateTournee());
+        List<String> ressourceIds = request.ressources() != null
+                ? request.ressources().stream().map(AffectationRequest::ressourceId).toList()
+                : List.of();
+        Map<String, Ressource> ressourcesParId = ressourceService.findAllById(ressourceIds).stream()
+                .collect(Collectors.toMap(Ressource::getId, Function.identity()));
+        verifierAuMoinsUneBenne(ressourcesParId.values());
+
         Tournee tournee = new Tournee();
         tournee.setDateTournee(request.dateTournee());
         tournee.setResponsableCollecteId(responsableCollecteId);
@@ -110,7 +123,10 @@ public class TourneeService {
             LocalDate jourTournee = request.dateTournee().atZone(FuseauMetier.ZONE).toLocalDate();
             Set<String> ressourceIdsDejaAffectees = new HashSet<>();
             request.ressources().forEach(affectationRequest -> {
-                Ressource ressource = ressourceService.findById(affectationRequest.ressourceId());
+                Ressource ressource = ressourcesParId.get(affectationRequest.ressourceId());
+                if (ressource == null) {
+                    throw ResourceNotFoundException.of("Ressource", affectationRequest.ressourceId());
+                }
                 if (!ressourceIdsDejaAffectees.add(ressource.getId())) {
                     throw new BusinessRuleException("La ressource " + ressource.getLibelle()
                             + " est affectée plusieurs fois dans la même tournée");
@@ -127,6 +143,22 @@ public class TourneeService {
         }
 
         return tourneeRepository.save(saved);
+    }
+
+    /** Règle métier : une tournée ne peut pas être planifiée dans le passé (jour calculé dans le fuseau Africa/Tunis). */
+    private void verifierDateNonPassee(Instant dateTournee) {
+        LocalDate jourTournee = dateTournee.atZone(FuseauMetier.ZONE).toLocalDate();
+        if (jourTournee.isBefore(LocalDate.now(FuseauMetier.ZONE))) {
+            throw new RequeteInvalideException("La date de la tournée ne peut pas être antérieure à aujourd'hui");
+        }
+    }
+
+    /** Règle métier : le transport des olives jusqu'au pressoir nécessite au moins une benne. */
+    private void verifierAuMoinsUneBenne(Collection<Ressource> ressources) {
+        boolean auMoinsUneBenne = ressources.stream().anyMatch(r -> r.getType() == TypeRessource.BENNE);
+        if (!auMoinsUneBenne) {
+            throw new RequeteInvalideException("La tournée doit comporter au moins une ressource de type BENNE");
+        }
     }
 
     public Tournee findById(String id) {

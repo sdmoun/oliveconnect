@@ -1,6 +1,11 @@
 <div class="auth-page">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="soumettre()">
-    <h1>Connexion OliveConnect</h1>
+    <div class="marque">
+      <span class="logo">🫒</span>
+      <span class="nom">OliveConnect</span>
+    </div>
+    <h1>Bon retour parmi nous</h1>
+    <p class="sous-titre">Connectez-vous pour gérer vos récoltes et vos tournées.</p>
 
     <label for="email">Email</label>
     <input id="email" type="email" formControlName="email" autocomplete="email" />

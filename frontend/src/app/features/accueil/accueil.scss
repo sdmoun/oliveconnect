@@ -1,14 +1,85 @@
-.accueil {
+.hero {
+  margin: -1px -1px 0;
+  padding: 3.5rem 2rem;
+  background:
+    linear-gradient(135deg, rgba(63, 77, 43, 0.88), rgba(96, 119, 67, 0.5)),
+    url('/images/olive-hero.jpg') center / cover no-repeat;
+  color: #f3efe0;
+}
+
+.hero-contenu {
   max-width: 48rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  margin: 0 auto;
+
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--olive-tan, #c3ae83);
+  }
 
   h1 {
-    font-size: 1.6rem;
+    margin: 0 0 0.75rem;
+    font-size: 2.1rem;
   }
 
   p {
+    margin: 0;
+    max-width: 38rem;
+    color: #e4e6d7;
+    line-height: 1.6;
+  }
+}
+
+.raccourcis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  max-width: 64rem;
+  margin: -2rem auto 2rem;
+  padding: 0 1.5rem;
+  position: relative;
+}
+
+.carte-raccourci {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+  box-shadow: 0 0.5rem 1.5rem rgba(63, 77, 43, 0.1);
+  text-decoration: none;
+  color: var(--text-color);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.75rem 2rem rgba(63, 77, 43, 0.18);
+    border-color: var(--accent-color);
+  }
+
+  .icone {
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    font-family: var(--font-corps);
+    font-weight: 700;
+    color: var(--text-color);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
     color: var(--text-muted);
-    line-height: 1.5;
+    line-height: 1.4;
   }
 }

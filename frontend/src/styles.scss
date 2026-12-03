@@ -1,22 +1,36 @@
 :root {
+  --font-corps: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-titre: 'Playfair Display', Georgia, serif;
+
+  /* Palette "Olive Summer" */
+  --olive-creme: #eae3d0;
+  --olive-sauge-clair: #c9d8c5;
+  --olive-tan: #c3ae83;
+  --olive-sauge: #7d8f69;
+  --olive-vert: #607743;
+  --olive-fonce: #3f4d2b;
+
   --surface-color: #ffffff;
-  --background-color: #f4f6f3;
-  --border-color: #d8dee4;
-  --text-color: #1b1f17;
-  --text-muted: #5b6760;
-  --accent-color: #4b7a3d;
-  --danger-color: #b3261e;
+  --background-color: #f8f6f0;
+  --border-color: #dde2d4;
+  --text-color: #283420;
+  --text-muted: #6b7a63;
+  --accent-color: var(--olive-vert);
+  --accent-color-fonce: var(--olive-fonce);
+  --accent-contraste: #ffffff;
+  --danger-color: #a8432f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface-color: #1e221c;
-    --background-color: #14160f;
-    --border-color: #343a30;
-    --text-color: #eef1e9;
-    --text-muted: #a3ab9c;
-    --accent-color: #7fb569;
-    --danger-color: #ff6b63;
+    --surface-color: #202a1a;
+    --background-color: #171d13;
+    --border-color: #3a4530;
+    --text-color: #eef1e6;
+    --text-muted: #aab59e;
+    --accent-color: #8fae6f;
+    --accent-color-fonce: #607743;
+    --danger-color: #ff7a63;
   }
 }
 
@@ -28,9 +42,15 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-corps);
   background: var(--background-color);
   color: var(--text-color);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-titre);
 }
 
 a {
@@ -46,6 +66,8 @@ button {
   border-radius: 0.75rem;
   border: 1px solid var(--border-color);
   background: var(--surface-color);
+  box-shadow: 0 2px 10px rgba(63, 77, 43, 0.06);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .badge {

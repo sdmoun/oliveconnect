@@ -8,6 +8,8 @@
         ({{ monPressoir.capaciteDisponible }} / {{ monPressoir.capaciteTotale }} kg)
       </p>
     }
+  } @else if (pressoirs().length === 0) {
+    <p class="vide">Aucun pressoir enregistré.</p>
   } @else {
     <div class="selecteur-pressoir">
       @for (pressoir of pressoirs(); track pressoir.id) {

@@ -7,8 +7,6 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.CompoundIndexes;
-import org.springframework.data.mongodb.core.index.GeoSpatialIndexed;
-import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -33,7 +31,7 @@ public class AlerteVerger {
     private TypeAlerte type;
     private String description;
 
-    @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)
+    /** Index 2dsphere déclaré explicitement par DatabaseBootstrap — voir Verger.localisation. */
     private GeoJsonPoint geolocalisation;
 
     private StatutAlerte statut = StatutAlerte.NOUVELLE;

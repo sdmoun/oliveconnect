@@ -10,7 +10,12 @@ import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationResults;
+import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;
+import org.springframework.data.mongodb.core.index.GeospatialIndex;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexResolver;
 import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexResolver.IndexDefinitionHolder;
@@ -55,8 +60,10 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
     public void afterSingletonsInstantiated() {
         migrerStatutsRessourceObsoletes();
         creerCollectionsTimeSeries();
+        nettoyerDoublonsMesures();
         supprimerIndexObsoletes();
         creerIndexDeclares();
+        creerIndexGeospatiaux();
         appliquerValidateursSchema();
     }
 
@@ -100,6 +107,45 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
     }
 
     // ------------------------------------------------------------------
+    // 1 bis. Doublons de mesures (donneesMeteo / donneesCapteurMaturite)
+    // antérieurs à l'import idempotent (voir 02-schema-nosql.md : pas
+    // d'index unique possible sur une collection time series)
+    // ------------------------------------------------------------------
+
+    /**
+     * Avant que l'import ne devienne idempotent (contrôle d'existence par
+     * vergerId + date), chaque passage du job planifié réinsérait les mêmes
+     * relevés de l'exemple fourni (donc : plusieurs documents identiques pour
+     * un même vergerId + date). Migration idempotente par groupe de doublons
+     * (ne modifie plus rien une fois les doublons éliminés) : conserve le
+     * premier document de chaque groupe, supprime les autres.
+     */
+    void nettoyerDoublonsMesures() {
+        nettoyerDoublons("donneesMeteo");
+        nettoyerDoublons("donneesCapteurMaturite");
+    }
+
+    private void nettoyerDoublons(String collection) {
+        Aggregation pipeline = Aggregation.newAggregation(
+                Aggregation.group("vergerId", "date").push("_id").as("ids").count().as("total"),
+                Aggregation.match(Criteria.where("total").gt(1))
+        );
+        AggregationResults<Document> groupesDoublons = mongoTemplate.aggregate(pipeline, collection, Document.class);
+        long supprimes = 0;
+        for (Document groupe : groupesDoublons.getMappedResults()) {
+            List<Object> ids = groupe.getList("ids", Object.class);
+            List<Object> aSupprimer = ids.subList(1, ids.size());
+            supprimes += mongoTemplate.remove(
+                    new Query(Criteria.where("_id").in(aSupprimer)), collection
+            ).getDeletedCount();
+        }
+        if (supprimes > 0) {
+            log.info("{} doublon(s) supprimé(s) dans {} (même vergerId + date, import pré-idempotent)",
+                    supprimes, collection);
+        }
+    }
+
+    // ------------------------------------------------------------------
     // 2. Index obsolètes (supprimés lors de l'audit NoSQL : simples devenus
     // redondants ou non utilisés par aucune requête)
     // ------------------------------------------------------------------
@@ -138,6 +184,45 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
             }
         }
         log.info("Index déclarés par annotation créés/vérifiés");
+    }
+
+    // ------------------------------------------------------------------
+    // 3 bis. Index géospatiaux (2dsphere) déclarés explicitement, plutôt que
+    // par @GeoSpatialIndexed : cette annotation porte un attribut bucketSize
+    // (hérité de l'ancien index 2d/geoHaystack) que MongoPersistentEntityIndexResolver
+    // journalise comme obsolète à chaque résolution — y compris quand il n'est
+    // pas renseigné, puisque l'annotation lui donne toujours une valeur par
+    // défaut. GeospatialIndex (même API, sans passer par l'annotation) ne porte
+    // bucketSize que pour un index GEO_HAYSTACK ; pour GEO_2DSPHERE il est
+    // simplement absent des options envoyées à MongoDB.
+    // ------------------------------------------------------------------
+
+    private void creerIndexGeospatiaux() {
+        // Nom identique à celui que créait l'ancienne @GeoSpatialIndexed (le nom
+        // du champ, sans suffixe) : une base déjà en place ne doit rien voir
+        // changer. MongoDB, sans nom explicite, aurait généré "localisation_2dsphere"
+        // et serait entré en conflit (IndexOptionsConflict) avec l'index existant.
+        creerIndexGeospatial("vergers", "localisation");
+        creerIndexGeospatial("alertes", "geolocalisation");
+    }
+
+    /**
+     * Si un index différent existe déjà sur ce champ (même motif de clé, nom
+     * différent — ex. l'ancien nom auto-généré par Mongo avant qu'on ne nomme
+     * nous-mêmes l'index), MongoDB refuse d'en créer un second identique sous
+     * un autre nom (IndexOptionsConflict) : on journalise et on conserve
+     * l'index existant plutôt que de faire planter le démarrage. Il reste
+     * fonctionnellement équivalent (même champ, même type 2dsphere).
+     */
+    void creerIndexGeospatial(String collection, String champ) {
+        try {
+            mongoTemplate.indexOps(collection).ensureIndex(
+                    new GeospatialIndex(champ).named(champ).typed(GeoSpatialIndexType.GEO_2DSPHERE));
+            log.info("Index géospatial (2dsphere) '{}' créé/vérifié sur {}", champ, collection);
+        } catch (DataAccessException e) {
+            log.warn("Index géospatial '{}' sur {} : un index existe déjà sur ce champ sous un autre nom "
+                    + "— conservé tel quel ({})", champ, collection, e.getMostSpecificCause().getMessage());
+        }
     }
 
     // ------------------------------------------------------------------

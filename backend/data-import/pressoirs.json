@@ -1,0 +1,14 @@
+[
+  {
+    "nom": "Pressoir Sfax Centre",
+    "longitude": 10.76,
+    "latitude": 34.74,
+    "capaciteTotale": 5000
+  },
+  {
+    "nom": "Pressoir Sfax Sud",
+    "longitude": 10.72,
+    "latitude": 34.68,
+    "capaciteTotale": 3500
+  }
+]

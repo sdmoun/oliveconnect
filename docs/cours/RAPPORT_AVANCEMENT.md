@@ -136,13 +136,26 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
   puis upsert les résultats dans `statistiquesAgregees`. Le frontend ne
   lit **jamais** les collections brutes pour le dashboard — uniquement
   cette vue précalculée (conforme à la règle R7 de la conception).
-- **Import de données externes** : job planifié (`oliveconnect.import.cron`,
-  toutes les heures par défaut) qui lit `meteo.json` et
-  `capteurs-maturite.json` dans `backend/data-import/`, valide la
-  conformité de chaque relevé, et insère dans les collections time series.
-  Fichiers d'exemple déjà présents — **remplacez les `vergerId` placeholders
-  par de vrais IDs** une fois des vergers créés pour voir l'import
-  fonctionner.
+- **Import de données externes** (III.2, deux sources simulées) : job
+  planifié (`oliveconnect.import.cron`, toutes les heures par défaut) qui
+  lit, dans `backend/data-import/` :
+  - un **référentiel** (`varietes.json`, `pressoirs.json`,
+    `ressources.json` — 3 variétés, 2 pressoirs autour de Sfax, une
+    dizaine de ressources) importé de façon **idempotente** par clé
+    naturelle (nom de variété/pressoir, libellé de ressource) : un
+    élément déjà présent est mis à jour, jamais dupliqué ;
+  - une **donnée dynamique** (`capacite-pressoirs.json`) qui met à jour la
+    capacité disponible d'un pressoir déjà référencé ;
+  - les flux déjà en place (`meteo.json`, `capteurs-maturite.json`).
+
+  Chaque élément est contrôlé (champs obligatoires, valeurs positives,
+  énumérations connues, coordonnées GeoJSON valides) ; un élément non
+  conforme est rejeté et journalisé avec sa raison, sans bloquer les
+  autres. Le journal (`ResultatImport`) donne à chaque import le nombre
+  d'éléments créés/mis à jour/rejetés. Fichiers météo/capteurs d'exemple
+  déjà présents — **remplacez les `vergerId` placeholders par de vrais
+  IDs** une fois des vergers créés pour voir ces deux imports fonctionner
+  (les référentiels, eux, fonctionnent dès le premier démarrage).
 
 ### 3.4 Lancer le backend
 

@@ -1,0 +1,32 @@
+[
+  { "libelle": "Ouvrier équipe A", "type": "OUVRIER" },
+  { "libelle": "Ouvrier équipe B", "type": "OUVRIER" },
+  { "libelle": "Ouvrier équipe C", "type": "OUVRIER" },
+  { "libelle": "Tracteur Massey 1", "type": "TRACTEUR" },
+  { "libelle": "Tracteur Massey 2", "type": "TRACTEUR" },
+  {
+    "libelle": "Benne 1",
+    "type": "BENNE",
+    "attributsSpecifiques": { "capaciteKg": 800 }
+  },
+  {
+    "libelle": "Benne 2",
+    "type": "BENNE",
+    "attributsSpecifiques": { "capaciteKg": 500 }
+  },
+  {
+    "libelle": "Filet de récolte 1",
+    "type": "MATERIEL",
+    "attributsSpecifiques": { "nature": "filet" }
+  },
+  {
+    "libelle": "Vibreur électrique 1",
+    "type": "MATERIEL",
+    "attributsSpecifiques": { "nature": "vibreur" }
+  },
+  {
+    "libelle": "Vibreur électrique 2",
+    "type": "MATERIEL",
+    "attributsSpecifiques": { "nature": "vibreur" }
+  }
+]

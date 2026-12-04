@@ -5,8 +5,6 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
-import org.springframework.data.mongodb.core.index.GeoSpatialIndexed;
-import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -25,7 +23,13 @@ public class Verger {
 
     private String agriculteurId;
 
-    @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)
+    /**
+     * Index 2dsphere déclaré explicitement par DatabaseBootstrap (pas
+     * @GeoSpatialIndexed) : son attribut bucketSize, hérité de l'ancien index
+     * 2d/geoHaystack, n'a plus de sens pour un 2dsphere et MongoPersistentEntityIndexResolver
+     * le journalise à chaque résolution — en déclarant l'index nous-mêmes, on
+     * évite ce chemin de code.
+     */
     private GeoJsonPoint localisation;
 
     private double superficie;

@@ -87,6 +87,53 @@ vérifiées *avant* la première écriture, donc rien à annuler).
   (500) à cause d'un problème sur la vue pré-calculée, qui sera de toute
   façon recalculée par le job planifié (`0 0,30 * * * *`, toutes les 30 min).
 
+## Import périodique de données externes (III.2)
+
+Le sujet (III.2) demande que les données proviennent de **deux sources
+externes simulées**, chargées automatiquement et périodiquement après
+contrôle de conformité. `DonneeExterneImportService` (un seul job
+planifié, `oliveconnect.import.cron`) couvre les deux :
+
+- **Référentiels** (identité et attributs stables) : variétés d'olive,
+  pressoirs, ressources — fichiers `varietes.json`, `pressoirs.json`,
+  `ressources.json` dans `backend/data-import/`.
+- **Données dynamiques** (valeurs qui évoluent à chaque passage) :
+  capacité disponible des pressoirs (`capacite-pressoirs.json`), météo et
+  capteurs de maturité (déjà couverts, voir plus haut `donneesMeteo`/
+  `donneesCapteurMaturite`).
+
+Les référentiels sont importés avant les données dynamiques dans la même
+exécution, pour qu'un pressoir tout juste créé soit déjà résolvable par
+`capacite-pressoirs.json`.
+
+**Contrôle de conformité par élément** : chaque DTO d'import expose
+`erreursConformite()` (liste de raisons, vide si valide) plutôt qu'un
+simple booléen — champs obligatoires, valeurs positives, coordonnées
+GeoJSON dans leurs bornes (`longitude` ∈ [-180, 180], `latitude` ∈
+[-90, 90]), et pour les ressources un type d'énumération **connu** : le
+champ est lu en `String` (pas directement en `TypeRessource`) afin qu'une
+valeur inconnue soit rejetée élément par élément plutôt que de faire
+échouer la désérialisation Jackson de tout le fichier. Un élément non
+conforme est journalisé (`log.warn`, avec la raison) et ignoré ; les
+autres éléments du même fichier sont importés normalement.
+
+**Idempotence par clé naturelle** : les référentiels externes n'ont pas
+d'identifiant Mongo stable d'un import à l'autre, donc la clé de
+correspondance est métier — nom de la variété, nom du pressoir, libellé
+de la ressource (`findByNom`/`findByLibelle` sur le repository). Un
+élément déjà présent est **mis à jour**, jamais recréé en double ; un
+élément absent est créé. Les champs **opérationnels**, non portés par le
+référentiel externe, ne sont jamais écrasés par une réimportation :
+`capaciteDisponible`/`responsablePressoirId` d'un pressoir existant,
+`statut`/`responsableLogistiqueId` d'une ressource existante — seule
+`capacite-pressoirs.json` (donnée dynamique, par construction) fait
+évoluer `capaciteDisponible`, et seulement sur un pressoir déjà connu
+(un nom inconnu dans ce fichier est rejeté, pas créé).
+
+**Journal** : chaque import loggue le nombre d'éléments créés, mis à jour
+et rejetés (`ResultatImport`), avec la raison de chaque rejet — observable
+sans ouvrir la base.
+
 ## Architecture en couches (rappel du cahier des charges IV.1)
 
 ```

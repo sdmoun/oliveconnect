@@ -347,6 +347,17 @@ db.createCollection("donneesMeteo", {
   cas d'usage exact des time series MongoDB — compression automatique,
   pas d'index manuel à gérer sur le temps, purge facile via TTL sur `date`.
 - **Index** additionnel : `{metaField: 1, date: -1}` (auto-créé par Mongo).
+- **Idempotence de l'import sans index unique** : MongoDB **n'autorise pas**
+  d'index unique sur une collection time series (seul l'index automatique
+  `{metaField, timeField}` existe, et il n'est pas unique). L'import
+  (`DonneeExterneImportService`) ne peut donc pas compter sur la base pour
+  rejeter un doublon à l'écriture — il doit le faire lui-même, *avant*
+  d'insérer : `existsByVergerIdAndDate(vergerId, date)` interroge exactement
+  les deux champs de cet index automatique (égalité sur le meta puis sur le
+  temps), donc servi par l'index existant, sans scan. Un relevé déjà présent
+  pour le même `vergerId` + `date` est compté « ignoré » (doublon) dans le
+  journal, distinct d'un relevé rejeté (non conforme) — rejouer l'import ne
+  duplique donc plus les mesures déjà importées.
 
 ### 2.12 `statistiquesAgregees`
 ```json

@@ -1,0 +1,48 @@
+<section class="page">
+  <header class="entete">
+    <h1>Imports</h1>
+    <button type="button" [disabled]="enCours()" (click)="lancerImport()">
+      {{ enCours() ? 'Import en cours...' : 'Lancer l’import maintenant' }}
+    </button>
+  </header>
+
+  <p class="sous-titre">
+    Référentiels (variétés, pressoirs, ressources) et données dynamiques (capacité des
+    pressoirs, météo, capteurs de maturité) — importés automatiquement au démarrage et
+    périodiquement.
+  </p>
+
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  @if (journal().length === 0) {
+    <p class="vide">Aucun import n'a encore eu lieu.</p>
+  }
+
+  <div class="liste">
+    @for (entree of journal(); track entree.fichier) {
+      <article class="carte">
+        <div class="entete-carte">
+          <h2>{{ entree.fichier }}</h2>
+          <span class="date">{{ entree.date | date: 'short' }}</span>
+        </div>
+        <div class="compteurs">
+          <span class="badge cree">{{ entree.crees }} créé(s)</span>
+          <span class="badge maj">{{ entree.misAJour }} mis à jour</span>
+          <span class="badge ignore">{{ entree.ignores }} ignoré(s) (doublon)</span>
+          <span class="badge rejet" [class.vide-rejet]="entree.rejets.length === 0">
+            {{ entree.rejets.length }} rejeté(s)
+          </span>
+        </div>
+        @if (entree.rejets.length > 0) {
+          <ul class="rejets">
+            @for (raison of entree.rejets; track raison) {
+              <li>{{ raison }}</li>
+            }
+          </ul>
+        }
+      </article>
+    }
+  </div>
+</section>

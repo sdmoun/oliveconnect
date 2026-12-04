@@ -19,6 +19,7 @@ import { ListeTournees } from './features/tournees/liste-tournees/liste-tournees
 import { ReceptionsPressoir } from './features/pressoir/receptions-pressoir/receptions-pressoir';
 import { TableauDeBord } from './features/dashboard/tableau-de-bord/tableau-de-bord';
 import { GestionComptes } from './features/admin/gestion-comptes/gestion-comptes';
+import { Imports } from './features/admin/imports/imports';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'carte' },
@@ -102,6 +103,12 @@ export const routes: Routes = [
   {
     path: 'admin/comptes',
     component: GestionComptes,
+    canActivate: [roleGuard(['ADMINISTRATEUR'])],
+  },
+
+  {
+    path: 'admin/imports',
+    component: Imports,
     canActivate: [roleGuard(['ADMINISTRATEUR'])],
   },
 

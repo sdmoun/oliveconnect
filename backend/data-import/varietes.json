@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "Chemlali",
+    "typeHuile": "Extra vierge",
+    "periodeMaturiteTypique": "Octobre-Décembre"
+  },
+  {
+    "nom": "Chetoui",
+    "typeHuile": "Vierge",
+    "periodeMaturiteTypique": "Septembre-Novembre"
+  },
+  {
+    "nom": "Oueslati",
+    "typeHuile": "Extra vierge",
+    "periodeMaturiteTypique": "Novembre-Janvier"
+  }
+]

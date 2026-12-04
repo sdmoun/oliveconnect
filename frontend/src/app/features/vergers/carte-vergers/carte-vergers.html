@@ -1,4 +1,25 @@
 <section class="page-carte">
   <h1>Carte interactive des vergers</h1>
+
+  <div class="legende" role="group" aria-label="Légende et filtre par statut">
+    @for (statut of statuts; track statut) {
+      <label class="item-legende">
+        <input
+          type="checkbox"
+          [checked]="statutsVisibles()[statut]"
+          (change)="basculerStatut(statut)"
+        />
+        <span class="pastille" [style.background-color]="couleursStatut[statut]"></span>
+        {{ labelsStatut[statut] }}
+      </label>
+    }
+    @if (afficheAlertes) {
+      <span class="item-legende item-legende-alerte">
+        <span class="pastille-alerte">⚠</span>
+        Alerte signalée (nouvelle / en cours de traitement)
+      </span>
+    }
+  </div>
+
   <div id="carte-vergers" class="carte-leaflet"></div>
 </section>

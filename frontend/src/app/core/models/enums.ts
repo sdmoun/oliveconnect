@@ -58,6 +58,13 @@ export const LABELS_STATUT_ALERTE: Record<StatutAlerte, string> = {
   IGNOREE: 'Ignorée',
 };
 
+export const LABELS_TYPE_ALERTE: Record<TypeAlerte, string> = {
+  MATURITE_OPTIMALE: 'Maturité optimale',
+  PLUIE: 'Pluie',
+  RAVAGEUR: 'Ravageur',
+  AUTRE: 'Autre',
+};
+
 export const LABELS_STATUT_RECOLTE: Record<StatutRecolte, string> = {
   DEMANDEE: 'Demandée',
   VALIDEE: 'Validée',

@@ -10,6 +10,11 @@ dist/
 .idea/
 .vscode/
 *.iml
+# Secrets locaux (MONGODB_URI Atlas, JWT_SECRET, ...) — jamais committés
+.env
+.env.*
+!.env.example
+
 # Fichiers personnels
 
 docs/A_FAIRE.md

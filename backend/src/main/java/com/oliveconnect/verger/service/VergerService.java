@@ -14,6 +14,7 @@ import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.VarieteSnapshot;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
@@ -33,12 +34,15 @@ public class VergerService {
     private final VergerRepository vergerRepository;
     private final VarieteOliveService varieteOliveService;
     private final CurrentUserProvider currentUserProvider;
+    private final double seuilMaturiteOptimale;
 
     public VergerService(VergerRepository vergerRepository, VarieteOliveService varieteOliveService,
-                          CurrentUserProvider currentUserProvider) {
+                          CurrentUserProvider currentUserProvider,
+                          @Value("${oliveconnect.maturite.seuil-optimal}") double seuilMaturiteOptimale) {
         this.vergerRepository = vergerRepository;
         this.varieteOliveService = varieteOliveService;
         this.currentUserProvider = currentUserProvider;
+        this.seuilMaturiteOptimale = seuilMaturiteOptimale;
     }
 
     /** Pour un AGRICULTEUR, l'agriculteurId vient toujours du jeton ; pour les autres rôles, il est obligatoire dans la requête. */
@@ -156,21 +160,23 @@ public class VergerService {
     public Verger updateNiveauMaturite(String id, double niveauMaturite) {
         Verger verger = findById(id);
         verifierProprietaireSiAgriculteur(verger);
-        return appliquerMesureMaturite(verger, niveauMaturite);
+        return appliquerMesureMaturite(verger, niveauMaturite, Instant.now());
     }
 
     /**
      * Appelé par le job d'import des capteurs de maturité (donnée dynamique, III.2) :
      * pas de contrôle de propriété, car l'import n'a pas d'utilisateur agriculteur
-     * connecté (exécution planifiée/au démarrage).
+     * connecté (exécution planifiée/au démarrage). dateMesure est la date du relevé
+     * (pas forcément "maintenant"), reportée sur Verger.dateDerniereMesureMaturite.
      */
-    public Verger appliquerMesureMaturite(String id, double niveauMaturite) {
-        return appliquerMesureMaturite(findById(id), niveauMaturite);
+    public Verger appliquerMesureMaturite(String id, double niveauMaturite, Instant dateMesure) {
+        return appliquerMesureMaturite(findById(id), niveauMaturite, dateMesure);
     }
 
-    private Verger appliquerMesureMaturite(Verger verger, double niveauMaturite) {
+    private Verger appliquerMesureMaturite(Verger verger, double niveauMaturite, Instant dateMesure) {
         verger.setNiveauMaturite(niveauMaturite);
-        if (niveauMaturite >= 0.8 && verger.getStatut() == StatutVerger.EN_ATTENTE) {
+        verger.setDateDerniereMesureMaturite(dateMesure);
+        if (niveauMaturite >= seuilMaturiteOptimale && verger.getStatut() == StatutVerger.EN_ATTENTE) {
             verger.setStatut(StatutVerger.MATURITE_OPTIMALE);
         }
         return vergerRepository.save(verger);

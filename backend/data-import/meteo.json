@@ -1,6 +1,7 @@
 [
   {
     "vergerNom": "alibey",
+    "agriculteurEmail": "ali@gmail.com",
     "date": "2026-12-03T06:00:00Z",
     "temperature": 17.2,
     "pluviometrieMm": 0.0,
@@ -8,6 +9,7 @@
   },
   {
     "vergerNom": "alibey",
+    "agriculteurEmail": "ali@gmail.com",
     "date": "2026-12-03T18:00:00Z",
     "temperature": 14.8,
     "pluviometrieMm": 6.5,
@@ -15,6 +17,7 @@
   },
   {
     "vergerNom": "verger sioud",
+    "agriculteurEmail": "ali@gmail.com",
     "date": "2026-12-03T06:00:00Z",
     "temperature": 16.5,
     "pluviometrieMm": 0.0,
@@ -22,6 +25,7 @@
   },
   {
     "vergerNom": "verger sioud",
+    "agriculteurEmail": "ali@gmail.com",
     "date": "2026-12-03T12:00:00Z",
     "temperature": 21.3,
     "pluviometrieMm": 0.0,
@@ -29,6 +33,7 @@
   },
   {
     "vergerNom": "vergerammouna",
+    "agriculteurEmail": "sioudamna79@gmail.com",
     "date": "2026-12-03T06:00:00Z",
     "temperature": 18.1,
     "pluviometrieMm": 0.0,
@@ -36,6 +41,7 @@
   },
   {
     "vergerNom": "vergerammouna",
+    "agriculteurEmail": "sioudamna79@gmail.com",
     "date": "2026-12-03T12:00:00Z",
     "temperature": 22.4,
     "pluviometrieMm": 0.0,

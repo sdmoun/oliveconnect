@@ -39,6 +39,14 @@ public class Verger {
 
     private double niveauMaturite;
 
+    /**
+     * Motif calculé (pas une nouvelle source de vérité) : mis à jour par
+     * VergerService.appliquerMesureMaturite en même temps que niveauMaturite,
+     * pour éviter une requête sur donneesCapteurMaturite à chaque affichage
+     * de la liste des vergers ou de la carte publique.
+     */
+    private Instant dateDerniereMesureMaturite;
+
     private List<Parcelle> parcelles = new ArrayList<>();
 
     @CreatedDate
@@ -101,6 +109,14 @@ public class Verger {
 
     public void setNiveauMaturite(double niveauMaturite) {
         this.niveauMaturite = niveauMaturite;
+    }
+
+    public Instant getDateDerniereMesureMaturite() {
+        return dateDerniereMesureMaturite;
+    }
+
+    public void setDateDerniereMesureMaturite(Instant dateDerniereMesureMaturite) {
+        this.dateDerniereMesureMaturite = dateDerniereMesureMaturite;
     }
 
     public List<Parcelle> getParcelles() {

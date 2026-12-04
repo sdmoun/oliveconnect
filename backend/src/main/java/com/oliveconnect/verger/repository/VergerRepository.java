@@ -14,6 +14,14 @@ public interface VergerRepository extends MongoRepository<Verger, String> {
     /** Clé naturelle utilisée par l'import météo/capteurs (III.2) : le verger y est référencé par son nom. */
     Optional<Verger> findByNom(String nom);
 
+    /**
+     * Le nom d'un verger n'est pas unique entre agriculteurs : l'import
+     * météo/capteurs résout le verger par la paire (nom, agriculteurId) —
+     * une liste de taille différente de 1 (0 ou plusieurs) est rejetée par
+     * l'import.
+     */
+    List<Verger> findByNomAndAgriculteurId(String nom, String agriculteurId);
+
     List<Verger> findByAgriculteurId(String agriculteurId);
 
     List<Verger> findByAgriculteurIdAndStatut(String agriculteurId, StatutVerger statut);

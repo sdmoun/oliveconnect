@@ -21,6 +21,8 @@ import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
 import com.oliveconnect.variete.entity.VarieteOlive;
 import com.oliveconnect.variete.repository.VarieteOliveRepository;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
 import com.oliveconnect.verger.service.VergerService;
@@ -68,6 +70,7 @@ public class DonneeExterneImportService {
     private final RessourceRepository ressourceRepository;
     private final VergerRepository vergerRepository;
     private final VergerService vergerService;
+    private final UtilisateurRepository utilisateurRepository;
     private final ObjectMapper objectMapper;
     private final Path dataDir;
     private final Map<String, JournalImport> journalParFichier = new ConcurrentHashMap<>();
@@ -80,6 +83,7 @@ public class DonneeExterneImportService {
             RessourceRepository ressourceRepository,
             VergerRepository vergerRepository,
             VergerService vergerService,
+            UtilisateurRepository utilisateurRepository,
             @Value("${oliveconnect.import.data-dir}") String dataDir
     ) {
         this.meteoRepository = meteoRepository;
@@ -89,8 +93,34 @@ public class DonneeExterneImportService {
         this.ressourceRepository = ressourceRepository;
         this.vergerRepository = vergerRepository;
         this.vergerService = vergerService;
+        this.utilisateurRepository = utilisateurRepository;
         this.objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         this.dataDir = Path.of(dataDir);
+    }
+
+    /**
+     * Résout le verger référencé par un relevé externe : le nom d'un verger
+     * n'est pas unique entre agriculteurs, donc la clé naturelle est la paire
+     * (vergerNom, agriculteurEmail). Ajoute la raison du rejet à {@code erreurs}
+     * si l'agriculteur est inconnu, si aucun verger ne correspond, ou si
+     * plusieurs vergers du même agriculteur portent ce nom.
+     */
+    private Optional<Verger> resoudreVerger(String vergerNom, String agriculteurEmail, List<String> erreurs) {
+        Optional<Utilisateur> agriculteur = utilisateurRepository.findByEmail(agriculteurEmail);
+        if (agriculteur.isEmpty()) {
+            erreurs.add("agriculteur inconnu: " + agriculteurEmail);
+            return Optional.empty();
+        }
+        List<Verger> vergers = vergerRepository.findByNomAndAgriculteurId(vergerNom, agriculteur.get().getId());
+        if (vergers.isEmpty()) {
+            erreurs.add("verger inconnu: " + vergerNom + " (agriculteur " + agriculteurEmail + ")");
+            return Optional.empty();
+        }
+        if (vergers.size() > 1) {
+            erreurs.add("plusieurs vergers correspondent au nom '" + vergerNom + "' pour l'agriculteur " + agriculteurEmail);
+            return Optional.empty();
+        }
+        return Optional.of(vergers.get(0));
     }
 
     /**
@@ -343,11 +373,8 @@ public class DonneeExterneImportService {
             for (MeteoImportDto releve : releves) {
                 List<String> erreurs = new ArrayList<>(releve.erreursConformite());
                 Optional<Verger> verger = erreurs.isEmpty()
-                        ? vergerRepository.findByNom(releve.vergerNom())
+                        ? resoudreVerger(releve.vergerNom(), releve.agriculteurEmail(), erreurs)
                         : Optional.empty();
-                if (erreurs.isEmpty() && verger.isEmpty()) {
-                    erreurs.add("verger inconnu: " + releve.vergerNom());
-                }
                 if (!erreurs.isEmpty()) {
                     rejeter(rejets, "Relevé météo", releve.vergerNom() + "@" + releve.date(), erreurs);
                     continue;
@@ -394,11 +421,8 @@ public class DonneeExterneImportService {
             for (CapteurMaturiteImportDto releve : releves) {
                 List<String> erreurs = new ArrayList<>(releve.erreursConformite());
                 Optional<Verger> verger = erreurs.isEmpty()
-                        ? vergerRepository.findByNom(releve.vergerNom())
+                        ? resoudreVerger(releve.vergerNom(), releve.agriculteurEmail(), erreurs)
                         : Optional.empty();
-                if (erreurs.isEmpty() && verger.isEmpty()) {
-                    erreurs.add("verger inconnu: " + releve.vergerNom());
-                }
                 if (!erreurs.isEmpty()) {
                     rejeter(rejets, "Relevé capteur", releve.vergerNom() + "@" + releve.date(), erreurs);
                     continue;
@@ -421,7 +445,8 @@ public class DonneeExterneImportService {
             // import), pour rattraper un import précédent qui aurait échoué avant cette étape.
             for (String vergerId : vergersTouches) {
                 capteurRepository.findTopByVergerIdOrderByDateDesc(vergerId)
-                        .ifPresent(derniere -> vergerService.appliquerMesureMaturite(vergerId, derniere.getNiveauMaturiteMesure()));
+                        .ifPresent(derniere -> vergerService.appliquerMesureMaturite(
+                                vergerId, derniere.getNiveauMaturiteMesure(), derniere.getDate()));
             }
             return enregistrerJournal("capteurs-maturite.json", new ResultatImport(importes, 0, ignores, rejets));
         } catch (IOException e) {

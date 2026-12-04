@@ -9,7 +9,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Lecture des flux externes pour l'API (distinct de {@link DonneeExterneImportService},
@@ -53,9 +56,17 @@ public class DonneeExterneQueryService {
         return capteurRepository.findTopByVergerIdOrderByDateDesc(vergerId).orElse(null);
     }
 
-    /** Avertissement « Planifier tournée » : de la pluie a-t-elle été mesurée sur ce verger dans les dernières 24h ? */
-    public boolean pluieDernieres24h(String vergerId) {
+    /**
+     * Avertissement « Planifier tournée » : parmi les vergers donnés, lesquels ont eu
+     * de la pluie dans les dernières 24h — une seule requête pour toute la liste de
+     * récoltes à enrichir, pas une requête par récolte/verger.
+     */
+    public Set<String> vergersAvecPluieDernieres24h(Collection<String> vergerIds) {
+        if (vergerIds.isEmpty()) {
+            return Set.of();
+        }
         Instant seuil = Instant.now().minus(Duration.ofHours(24));
-        return meteoRepository.existsByVergerIdAndDateAfterAndPluviometrieMmGreaterThan(vergerId, seuil, 0.0);
+        return meteoRepository.findByVergerIdInAndDateAfterAndPluviometrieMmGreaterThan(vergerIds, seuil, 0.0)
+                .stream().map(DonneeMeteo::getVergerId).collect(Collectors.toSet());
     }
 }

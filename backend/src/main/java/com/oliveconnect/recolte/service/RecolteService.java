@@ -110,13 +110,16 @@ public class RecolteService {
         Map<String, Utilisateur> utilisateursParId = utilisateurService.findAllById(agriculteurIds).stream()
                 .collect(Collectors.toMap(Utilisateur::getId, Function.identity()));
 
+        // Une seule requête pour toute la liste (vergerId IN ...), pas une par récolte.
+        Set<String> vergersAvecPluie = donneeExterneQueryService.vergersAvecPluieDernieres24h(vergerIds);
+
         return recoltes.stream().map(r -> {
             Verger verger = vergersParId.get(r.getVergerId());
             Utilisateur agriculteur = utilisateursParId.get(r.getAgriculteurId());
             String vergerNom = verger != null ? verger.getNom() : r.getVergerId();
             String agriculteurNom = agriculteur != null
                     ? agriculteur.getPrenom() + " " + agriculteur.getNom() : r.getAgriculteurId();
-            boolean pluieRecente24h = donneeExterneQueryService.pluieDernieres24h(r.getVergerId());
+            boolean pluieRecente24h = vergersAvecPluie.contains(r.getVergerId());
             return new RecolteDetailResponse(
                     r.getId(), vergerNom, agriculteurNom, r.getType(), r.getStatut(), r.getDateSouhaitee(),
                     r.getQuantiteEstimee(), r.getQuantiteRecoltee(), r.getTourneeId(), r.getCommentaire(),

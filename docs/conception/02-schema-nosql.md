@@ -67,6 +67,7 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   "superficie": 3.5,
   "statut": "MATURITE_OPTIMALE",
   "niveauMaturite": 0.82,
+  "dateDerniereMesureMaturite": ISODate,
   "parcelles": [
     { "_id": ObjectId, "nom": "P1", "superficie": 1.2,
       "nombreArbres": 140, "niveauMaturite": 0.8,
@@ -358,23 +359,39 @@ db.createCollection("donneesMeteo", {
   pour le même `vergerId` + `date` est compté « ignoré » (doublon) dans le
   journal, distinct d'un relevé rejeté (non conforme) — rejouer l'import ne
   duplique donc plus les mesures déjà importées.
-- **Référence par nom, résolue à l'import** : les fichiers `meteo.json` et
-  `capteurs-maturite.json` désignent le verger par son `vergerNom` (clé
-  naturelle lisible, comme pour les référentiels variétés/pressoirs/
-  ressources), jamais par un `vergerId` interne. `DonneeExterneImportService`
-  résout ce nom via `VergerRepository.findByNom` avant d'insérer ; un nom
-  inconnu produit un rejet journalisé (« verger inconnu : … »), sans bloquer
-  les autres relevés du fichier — même traitement élément par élément que les
-  référentiels (3.3).
+- **Référence par nom + email de l'agriculteur, résolue à l'import** : le nom
+  d'un verger n'est **pas unique entre agriculteurs** (deux agriculteurs
+  peuvent nommer un verger « Oliveraie Nord »), donc `vergerNom` seul ne
+  suffit pas comme clé naturelle. Les fichiers `meteo.json` et
+  `capteurs-maturite.json` désignent le verger par la paire
+  `(vergerNom, agriculteurEmail)` : `DonneeExterneImportService` résout
+  d'abord l'agriculteur (`UtilisateurRepository.findByEmail`), puis le verger
+  (`VergerRepository.findByNomAndAgriculteurId`) ; un email inconnu, un
+  verger inconnu pour cet agriculteur, ou plusieurs vergers correspondants
+  (nom dupliqué chez le même agriculteur) produisent un rejet journalisé,
+  sans bloquer les autres relevés du fichier — même traitement élément par
+  élément que les référentiels (3.3).
+- **`dateDerniereMesureMaturite` : motif calculé (diapo 21)** : ajouté comme
+  champ de `Verger`, mis à jour par `VergerService.appliquerMesureMaturite`
+  en même temps que `niveauMaturite`, plutôt que recalculé à chaque lecture
+  par une requête sur `donneesCapteurMaturite`. Justification : cette date
+  est lue à chaque affichage de la liste des vergers et de la carte
+  publique (potentiellement de nombreux vergers par écran), alors qu'elle
+  n'est *écrite* qu'une fois par relevé capteur importé — le motif calculé
+  évite une requête par verger à l'affichage (élimine le N+1 qui existait
+  avant cette correction) au prix d'une dénormalisation que l'import tient
+  à jour.
 - **Rôle applicatif (pas seulement un flux stocké)** : avant ces
   modifications, ces deux collections étaient importées mais n'étaient lues
   par aucun écran. Elles pilotent désormais une donnée métier du verger :
   après l'import d'un relevé capteur, `VergerService.appliquerMesureMaturite`
-  recalcule `Verger.niveauMaturite` à partir de la mesure la plus récente en
-  base pour ce verger (pas seulement celles du fichier en cours, pour
-  rattraper un import précédent resté incomplet), et fait passer le verger de
-  `EN_ATTENTE` à `MATURITE_OPTIMALE` si le seuil (0,8) est dépassé — même
-  règle que `PATCH /vergers/{id}/maturite`, mais sans contrôle de propriété
+  recalcule `Verger.niveauMaturite` (et `dateDerniereMesureMaturite`) à
+  partir de la mesure la plus récente en base pour ce verger (pas seulement
+  celles du fichier en cours, pour rattraper un import précédent resté
+  incomplet), et fait passer le verger de `EN_ATTENTE` à `MATURITE_OPTIMALE`
+  si le seuil est dépassé — seuil configurable
+  (`oliveconnect.maturite.seuil-optimal`, 0,8 par défaut), même règle que
+  `PATCH /vergers/{id}/maturite`, mais sans contrôle de propriété
   agriculteur (le job d'import n'a pas d'utilisateur connecté : exécution
   planifiée ou au démarrage).
 - **Contrôle d'accès** : les endpoints de lecture
@@ -382,11 +399,15 @@ db.createCollection("donneesMeteo", {
   `VergerService.findByIdVisible` avant d'interroger les données, qui
   applique le même contrôle de propriété qu'ailleurs dans l'application : un
   AGRICULTEUR ne peut lire les relevés que de ses propres vergers (403 sinon).
-  Le panneau « Détail du verger » (dernière météo + 10 derniers relevés de
-  chaque flux) et l'avertissement pluie dans « Planifier tournée »
-  (`DonneeExterneQueryService.pluieDernieres24h`, utilisé par
-  `RecolteService.enrichir`) passent par ce même service, donc par ce même
-  contrôle.
+  Le panneau « Détail du verger » passe par ce même service.
+- **Avertissement pluie : une requête pour toute la liste, pas une par
+  récolte** : `DonneeExterneQueryService.vergersAvecPluieDernieres24h`
+  prend l'ensemble des `vergerId` de la liste de récoltes à enrichir et
+  renvoie en une seule requête (`vergerId IN (...)`, servie par l'index
+  automatique `{metaField, timeField}` sur le préfixe `vergerId`) l'ensemble
+  de ceux ayant une pluviométrie positive dans les dernières 24h ;
+  `RecolteService.enrichir` teste simplement l'appartenance à cet ensemble
+  pour chaque récolte, au lieu d'une requête par récolte.
 
 ### 2.12 `statistiquesAgregees`
 ```json

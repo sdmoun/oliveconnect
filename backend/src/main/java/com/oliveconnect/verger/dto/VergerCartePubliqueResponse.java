@@ -23,7 +23,7 @@ public record VergerCartePubliqueResponse(
         Instant dateDerniereMesureMaturite,
         List<String> varietes
 ) {
-    public static VergerCartePubliqueResponse from(Verger v, Instant dateDerniereMesureMaturite) {
+    public static VergerCartePubliqueResponse from(Verger v) {
         List<String> varietes = v.getParcelles().stream()
                 .map(Parcelle::getVariete)
                 .filter(Objects::nonNull)
@@ -33,7 +33,7 @@ public record VergerCartePubliqueResponse(
                 .toList();
         return new VergerCartePubliqueResponse(
                 v.getId(), v.getNom(), GeoPointDto.from(v.getLocalisation()), v.getStatut(), v.getNiveauMaturite(),
-                dateDerniereMesureMaturite, varietes
+                v.getDateDerniereMesureMaturite(), varietes
         );
     }
 }

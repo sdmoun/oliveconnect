@@ -1,5 +1,6 @@
 package com.oliveconnect.donneeexterne;
 
+import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.donneeexterne.dto.ResultatImport;
 import com.oliveconnect.donneeexterne.repository.DonneeMeteoRepository;
@@ -7,6 +8,8 @@ import com.oliveconnect.donneeexterne.service.DonneeExterneImportService;
 import com.oliveconnect.pressoir.entity.Pressoir;
 import com.oliveconnect.pressoir.repository.PressoirRepository;
 import com.oliveconnect.ressource.repository.RessourceRepository;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
 import com.oliveconnect.variete.repository.VarieteOliveRepository;
 import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.Verger;
@@ -60,6 +63,8 @@ class DonneeExterneImportServiceTest {
     private DonneeMeteoRepository donneeMeteoRepository;
     @Autowired
     private VergerRepository vergerRepository;
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
 
     @Test
     void importVarietes_fichierValide_toutesCreees() throws IOException {
@@ -142,11 +147,12 @@ class DonneeExterneImportServiceTest {
 
     @Test
     void importMeteo_rejoue_ignoreLeDoublonAuSecondImport() throws IOException {
-        Verger verger = creerVerger(StatutVerger.EN_COURS_RECOLTE);
+        Utilisateur agriculteur = creerAgriculteur();
+        Verger verger = creerVerger(StatutVerger.EN_COURS_RECOLTE, agriculteur);
         ecrireFichier("meteo.json", """
-                [ { "vergerNom": "%s", "date": "2026-12-04T06:00:00Z", "temperature": 18.5,
-                    "pluviometrieMm": 0.0, "humidite": 55 } ]
-                """.formatted(verger.getNom()));
+                [ { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-04T06:00:00Z",
+                    "temperature": 18.5, "pluviometrieMm": 0.0, "humidite": 55 } ]
+                """.formatted(verger.getNom(), agriculteur.getEmail()));
 
         ResultatImport premier = importService.importerMeteo();
         assertEquals(1, premier.crees());
@@ -162,11 +168,12 @@ class DonneeExterneImportServiceTest {
 
     @Test
     void importMeteo_referenceParNomDeVerger_resoluEnVergerId() throws IOException {
-        Verger verger = creerVerger(StatutVerger.EN_COURS_RECOLTE);
+        Utilisateur agriculteur = creerAgriculteur();
+        Verger verger = creerVerger(StatutVerger.EN_COURS_RECOLTE, agriculteur);
         ecrireFichier("meteo.json", """
-                [ { "vergerNom": "%s", "date": "2026-12-05T06:00:00Z", "temperature": 19.0,
-                    "pluviometrieMm": 3.2, "humidite": 70 } ]
-                """.formatted(verger.getNom()));
+                [ { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T06:00:00Z",
+                    "temperature": 19.0, "pluviometrieMm": 3.2, "humidite": 70 } ]
+                """.formatted(verger.getNom(), agriculteur.getEmail()));
 
         ResultatImport resultat = importService.importerMeteo();
 
@@ -178,11 +185,12 @@ class DonneeExterneImportServiceTest {
 
     @Test
     void importMeteo_vergerInconnu_rejeteEtJournalise() throws IOException {
+        Utilisateur agriculteur = creerAgriculteur();
         String nomInconnu = "verger-inconnu-" + UUID.randomUUID();
         ecrireFichier("meteo.json", """
-                [ { "vergerNom": "%s", "date": "2026-12-05T06:00:00Z", "temperature": 19.0,
-                    "pluviometrieMm": 0.0, "humidite": 60 } ]
-                """.formatted(nomInconnu));
+                [ { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T06:00:00Z",
+                    "temperature": 19.0, "pluviometrieMm": 0.0, "humidite": 60 } ]
+                """.formatted(nomInconnu, agriculteur.getEmail()));
 
         ResultatImport resultat = importService.importerMeteo();
 
@@ -192,14 +200,65 @@ class DonneeExterneImportServiceTest {
     }
 
     @Test
+    void importMeteo_nomDeVergerDuplique_rejeteEtJournalise() throws IOException {
+        Utilisateur agriculteur = creerAgriculteur();
+        String nomPartage = "Oliveraie Nord " + UUID.randomUUID();
+        creerVerger(nomPartage, StatutVerger.EN_COURS_RECOLTE, agriculteur);
+        creerVerger(nomPartage, StatutVerger.EN_COURS_RECOLTE, agriculteur);
+        ecrireFichier("meteo.json", """
+                [ { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T06:00:00Z",
+                    "temperature": 19.0, "pluviometrieMm": 0.0, "humidite": 60 } ]
+                """.formatted(nomPartage, agriculteur.getEmail()));
+
+        ResultatImport resultat = importService.importerMeteo();
+
+        assertEquals(0, resultat.crees());
+        assertEquals(1, resultat.rejets().size());
+        assertTrue(resultat.rejets().get(0).contains("plusieurs vergers"), "la raison du rejet doit être explicite");
+    }
+
+    /**
+     * Le nom d'un verger n'est pas unique entre agriculteurs : deux agriculteurs
+     * peuvent chacun avoir un verger « Oliveraie Nord ». La clé naturelle de
+     * résolution est (vergerNom, agriculteurEmail), donc chaque relevé doit
+     * rejoindre le verger de son propre agriculteur, jamais celui de l'autre.
+     */
+    @Test
+    void importMeteo_memeNomDeVergerChezDeuxAgriculteurs_chaqueReleveVaAuBonVerger() throws IOException {
+        String nomPartage = "Oliveraie Nord " + UUID.randomUUID();
+        Utilisateur agriculteurA = creerAgriculteur();
+        Utilisateur agriculteurB = creerAgriculteur();
+        Verger vergerA = creerVerger(nomPartage, StatutVerger.EN_COURS_RECOLTE, agriculteurA);
+        Verger vergerB = creerVerger(nomPartage, StatutVerger.EN_COURS_RECOLTE, agriculteurB);
+        ecrireFichier("meteo.json", """
+                [ { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T06:00:00Z",
+                    "temperature": 19.0, "pluviometrieMm": 3.2, "humidite": 70 },
+                  { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T06:00:00Z",
+                    "temperature": 21.0, "pluviometrieMm": 1.1, "humidite": 65 } ]
+                """.formatted(nomPartage, agriculteurA.getEmail(), nomPartage, agriculteurB.getEmail()));
+
+        ResultatImport resultat = importService.importerMeteo();
+
+        assertEquals(2, resultat.crees());
+        assertTrue(resultat.rejets().isEmpty());
+        assertEquals(1, donneeMeteoRepository.findByVergerIdOrderByDateDesc(vergerA.getId()).size(),
+                "le relevé de l'agriculteur A doit rejoindre le verger de l'agriculteur A");
+        assertEquals(1, donneeMeteoRepository.findByVergerIdOrderByDateDesc(vergerB.getId()).size(),
+                "le relevé de l'agriculteur B doit rejoindre le verger de l'agriculteur B");
+        assertEquals(19.0, donneeMeteoRepository.findByVergerIdOrderByDateDesc(vergerA.getId()).get(0).getTemperature(), 0.0001);
+        assertEquals(21.0, donneeMeteoRepository.findByVergerIdOrderByDateDesc(vergerB.getId()).get(0).getTemperature(), 0.0001);
+    }
+
+    @Test
     void importCapteursMaturite_metAJourLaMaturiteDuVergerAvecLaMesurePlusRecente() throws IOException {
-        Verger verger = creerVerger(StatutVerger.EN_ATTENTE);
+        Utilisateur agriculteur = creerAgriculteur();
+        Verger verger = creerVerger(StatutVerger.EN_ATTENTE, agriculteur);
         ecrireFichier("capteurs-maturite.json", """
-                [ { "vergerNom": "%s", "date": "2026-12-05T06:00:00Z", "niveauMaturiteMesure": 0.5,
-                    "capteurId": "CAPT-TEST" },
-                  { "vergerNom": "%s", "date": "2026-12-05T18:00:00Z", "niveauMaturiteMesure": 0.85,
-                    "capteurId": "CAPT-TEST" } ]
-                """.formatted(verger.getNom(), verger.getNom()));
+                [ { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T06:00:00Z",
+                    "niveauMaturiteMesure": 0.5, "capteurId": "CAPT-TEST" },
+                  { "vergerNom": "%s", "agriculteurEmail": "%s", "date": "2026-12-05T18:00:00Z",
+                    "niveauMaturiteMesure": 0.85, "capteurId": "CAPT-TEST" } ]
+                """.formatted(verger.getNom(), agriculteur.getEmail(), verger.getNom(), agriculteur.getEmail()));
 
         ResultatImport resultat = importService.importerCapteursMaturite();
 
@@ -209,12 +268,27 @@ class DonneeExterneImportServiceTest {
                 "le verger doit refléter la mesure la plus récente, pas la première importée");
         assertEquals(StatutVerger.MATURITE_OPTIMALE, apres.getStatut(),
                 "seuil de 0.8 dépassé et verger EN_ATTENTE : passage en MATURITE_OPTIMALE");
+        assertEquals(Instant.parse("2026-12-05T18:00:00Z"), apres.getDateDerniereMesureMaturite(),
+                "la date de dernière mesure doit refléter la mesure la plus récente, pas forcément la dernière traitée");
     }
 
-    private Verger creerVerger(StatutVerger statut) {
+    private Utilisateur creerAgriculteur() {
+        Utilisateur utilisateur = new Utilisateur();
+        utilisateur.setNom("Nom");
+        utilisateur.setPrenom("Prenom");
+        utilisateur.setEmail("agriculteur-" + UUID.randomUUID() + "@oliveconnect.tn");
+        utilisateur.setRole(RoleUtilisateur.AGRICULTEUR);
+        return utilisateurRepository.save(utilisateur);
+    }
+
+    private Verger creerVerger(StatutVerger statut, Utilisateur agriculteur) {
+        return creerVerger("verger-test-" + UUID.randomUUID(), statut, agriculteur);
+    }
+
+    private Verger creerVerger(String nom, StatutVerger statut, Utilisateur agriculteur) {
         Verger verger = new Verger();
-        verger.setNom("verger-test-" + UUID.randomUUID());
-        verger.setAgriculteurId("agriculteur-test-" + UUID.randomUUID());
+        verger.setNom(nom);
+        verger.setAgriculteurId(agriculteur.getId());
         verger.setLocalisation(new GeoJsonPoint(10.76, 34.74));
         verger.setSuperficie(5.0);
         verger.setStatut(statut);

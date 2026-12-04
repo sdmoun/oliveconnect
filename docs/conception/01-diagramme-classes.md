@@ -55,6 +55,7 @@ classDiagram
       +double superficie
       +StatutVerger statut
       +double niveauMaturite
+      +Date dateDerniereMesureMaturite
       +Date dateCreation
     }
     class Parcelle {

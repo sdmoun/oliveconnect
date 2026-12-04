@@ -8,6 +8,7 @@ import { MonProfil } from './features/profil/mon-profil/mon-profil';
 import { CarteVergers } from './features/vergers/carte-vergers/carte-vergers';
 import { ListeVergers } from './features/vergers/liste-vergers/liste-vergers';
 import { NouveauVerger } from './features/vergers/nouveau-verger/nouveau-verger';
+import { DetailVergerComponent } from './features/vergers/detail-verger/detail-verger';
 import { SignalerAlerte } from './features/alertes/signaler-alerte/signaler-alerte';
 import { ListeAlertes } from './features/alertes/liste-alertes/liste-alertes';
 import { DeclarerRecolte } from './features/recoltes/declarer-recolte/declarer-recolte';
@@ -39,6 +40,11 @@ export const routes: Routes = [
     path: 'vergers/nouveau',
     component: NouveauVerger,
     canActivate: [roleGuard(['AGRICULTEUR', 'ADMINISTRATEUR'])],
+  },
+  {
+    path: 'vergers/:id',
+    component: DetailVergerComponent,
+    canActivate: [roleGuard(['AGRICULTEUR', 'RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])],
   },
 
   {

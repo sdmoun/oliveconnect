@@ -18,6 +18,8 @@ export interface Verger {
   superficie: number;
   statut: StatutVerger;
   niveauMaturite: number;
+  /** Date du relevé capteur le plus récent (donnée dynamique, pas un champ du verger) ; absente si aucun relevé. */
+  dateDerniereMesureMaturite?: string;
   parcelles: Parcelle[];
   dateCreation?: string;
 }
@@ -29,6 +31,7 @@ export interface VergerCartePublique {
   localisation: GeoPoint;
   statut: StatutVerger;
   niveauMaturite: number;
+  dateDerniereMesureMaturite?: string;
   varietes: string[];
 }
 

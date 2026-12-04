@@ -1,6 +1,8 @@
 package com.oliveconnect.verger.controller;
 
 import com.oliveconnect.common.enums.StatutVerger;
+import com.oliveconnect.donneeexterne.entity.DonneeCapteurMaturite;
+import com.oliveconnect.donneeexterne.service.DonneeExterneQueryService;
 import com.oliveconnect.verger.dto.CreateVergerRequest;
 import com.oliveconnect.verger.dto.VergerCartePubliqueResponse;
 import com.oliveconnect.verger.dto.VergerResponse;
@@ -12,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -19,9 +22,16 @@ import java.util.List;
 public class VergerController {
 
     private final VergerService vergerService;
+    private final DonneeExterneQueryService donneeExterneQueryService;
 
-    public VergerController(VergerService vergerService) {
+    public VergerController(VergerService vergerService, DonneeExterneQueryService donneeExterneQueryService) {
         this.vergerService = vergerService;
+        this.donneeExterneQueryService = donneeExterneQueryService;
+    }
+
+    private Instant dateDerniereMesureMaturite(String vergerId) {
+        DonneeCapteurMaturite derniere = donneeExterneQueryService.derniereMaturite(vergerId);
+        return derniere != null ? derniere.getDate() : null;
     }
 
     @PostMapping
@@ -36,13 +46,17 @@ public class VergerController {
             @RequestParam(required = false) String agriculteurId,
             @RequestParam(required = false) StatutVerger statut
     ) {
-        return vergerService.findAllVisibles(agriculteurId, statut).stream().map(VergerResponse::from).toList();
+        return vergerService.findAllVisibles(agriculteurId, statut).stream()
+                .map(v -> VergerResponse.from(v, dateDerniereMesureMaturite(v.getId())))
+                .toList();
     }
 
     /** Carte interactive publique (Visiteur) : positions et statuts, sans données sensibles. */
     @GetMapping("/public/carte")
     public List<VergerCartePubliqueResponse> cartePublique() {
-        return vergerService.findAll().stream().map(VergerCartePubliqueResponse::from).toList();
+        return vergerService.findAll().stream()
+                .map(v -> VergerCartePubliqueResponse.from(v, dateDerniereMesureMaturite(v.getId())))
+                .toList();
     }
 
     @GetMapping("/proches")

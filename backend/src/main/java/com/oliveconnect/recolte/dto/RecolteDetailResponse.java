@@ -23,6 +23,8 @@ public record RecolteDetailResponse(
         String tourneeId,
         String commentaire,
         Instant dateCreation,
-        Instant dateModification
+        Instant dateModification,
+        /** Avertissement « Planifier tournée » : pluie mesurée sur le verger dans les dernières 24h. */
+        boolean pluieRecente24h
 ) {
 }

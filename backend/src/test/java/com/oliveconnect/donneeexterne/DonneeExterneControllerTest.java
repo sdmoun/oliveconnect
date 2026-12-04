@@ -3,23 +3,30 @@ package com.oliveconnect.donneeexterne;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.security.CustomUserDetails;
 import com.oliveconnect.security.JwtService;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import com.oliveconnect.verger.entity.Parcelle;
+import com.oliveconnect.verger.entity.Verger;
+import com.oliveconnect.verger.repository.VergerRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +46,29 @@ class DonneeExterneControllerTest {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private JwtService jwtService;
+    @Autowired
+    private VergerRepository vergerRepository;
+
+    @Test
+    void meteoParVerger_agriculteurNonProprietaire_403() throws Exception {
+        Utilisateur proprietaire = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+        Utilisateur autreAgriculteur = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+        Verger verger = creerVerger(proprietaire.getId());
+
+        mockMvc.perform(get("/api/donnees-externes/meteo/" + verger.getId())
+                        .header("Authorization", "Bearer " + token(autreAgriculteur)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void meteoParVerger_proprietaire_200() throws Exception {
+        Utilisateur proprietaire = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+        Verger verger = creerVerger(proprietaire.getId());
+
+        mockMvc.perform(get("/api/donnees-externes/meteo/" + verger.getId())
+                        .header("Authorization", "Bearer " + token(proprietaire)))
+                .andExpect(status().isOk());
+    }
 
     @Test
     void declencherImportManuel_nonAdmin_403() throws Exception {
@@ -84,5 +114,22 @@ class DonneeExterneControllerTest {
 
     private String token(Utilisateur utilisateur) {
         return jwtService.generateToken(new CustomUserDetails(utilisateur));
+    }
+
+    private Verger creerVerger(String agriculteurId) {
+        Verger verger = new Verger();
+        verger.setNom("verger-test-" + UUID.randomUUID());
+        verger.setAgriculteurId(agriculteurId);
+        verger.setLocalisation(new GeoJsonPoint(10.76, 34.74));
+        verger.setSuperficie(5.0);
+        verger.setStatut(StatutVerger.EN_ATTENTE);
+        verger.setDateCreation(Instant.now());
+        Parcelle parcelle = new Parcelle();
+        parcelle.setId(UUID.randomUUID().toString());
+        parcelle.setNom("Parcelle test");
+        parcelle.setSuperficie(5.0);
+        parcelle.setNombreArbres(50);
+        verger.setParcelles(List.of(parcelle));
+        return vergerRepository.save(verger);
     }
 }

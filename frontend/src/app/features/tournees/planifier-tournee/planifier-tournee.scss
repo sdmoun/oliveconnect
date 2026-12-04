@@ -54,6 +54,12 @@
     margin: 0;
   }
 
+  .avertissement-pluie {
+    color: var(--danger-color);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+
   button {
     padding: 0.65rem;
     border-radius: 0.5rem;

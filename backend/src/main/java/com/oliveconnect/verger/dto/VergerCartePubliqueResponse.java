@@ -5,6 +5,7 @@ import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.VarieteSnapshot;
 import com.oliveconnect.verger.entity.Verger;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,9 +20,10 @@ public record VergerCartePubliqueResponse(
         GeoPointDto localisation,
         StatutVerger statut,
         double niveauMaturite,
+        Instant dateDerniereMesureMaturite,
         List<String> varietes
 ) {
-    public static VergerCartePubliqueResponse from(Verger v) {
+    public static VergerCartePubliqueResponse from(Verger v, Instant dateDerniereMesureMaturite) {
         List<String> varietes = v.getParcelles().stream()
                 .map(Parcelle::getVariete)
                 .filter(Objects::nonNull)
@@ -31,7 +33,7 @@ public record VergerCartePubliqueResponse(
                 .toList();
         return new VergerCartePubliqueResponse(
                 v.getId(), v.getNom(), GeoPointDto.from(v.getLocalisation()), v.getStatut(), v.getNiveauMaturite(),
-                varietes
+                dateDerniereMesureMaturite, varietes
         );
     }
 }

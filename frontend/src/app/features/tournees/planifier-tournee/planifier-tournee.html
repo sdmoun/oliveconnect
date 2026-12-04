@@ -27,6 +27,11 @@
           />
           {{ recolte.vergerNom }} — {{ recolte.agriculteurNom }} —
           {{ recolte.quantiteEstimee }} kg — souhaitée le {{ recolte.dateSouhaitee | date: 'mediumDate' }}
+          @if (recolte.pluieRecente24h) {
+            <span class="avertissement-pluie" title="De la pluie a été mesurée sur ce verger dans les dernières 24h">
+              ⚠ Pluie récente
+            </span>
+          }
         </label>
       }
     </fieldset>

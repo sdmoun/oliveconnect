@@ -29,6 +29,8 @@ export interface RecolteDetaillee {
   commentaire?: string;
   dateCreation?: string;
   dateModification?: string;
+  /** Pluie mesurée sur le verger dans les dernières 24h (avertissement « Planifier tournée »). */
+  pluieRecente24h: boolean;
 }
 
 export interface CreateRecolteRequest {

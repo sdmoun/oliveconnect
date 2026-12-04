@@ -1,5 +1,6 @@
 package com.oliveconnect.donneeexterne;
 
+import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.donneeexterne.dto.ResultatImport;
 import com.oliveconnect.donneeexterne.repository.DonneeMeteoRepository;
 import com.oliveconnect.donneeexterne.service.DonneeExterneImportService;
@@ -7,10 +8,14 @@ import com.oliveconnect.pressoir.entity.Pressoir;
 import com.oliveconnect.pressoir.repository.PressoirRepository;
 import com.oliveconnect.ressource.repository.RessourceRepository;
 import com.oliveconnect.variete.repository.VarieteOliveRepository;
+import com.oliveconnect.verger.entity.Parcelle;
+import com.oliveconnect.verger.entity.Verger;
+import com.oliveconnect.verger.repository.VergerRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -18,6 +23,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,6 +58,8 @@ class DonneeExterneImportServiceTest {
     private RessourceRepository ressourceRepository;
     @Autowired
     private DonneeMeteoRepository donneeMeteoRepository;
+    @Autowired
+    private VergerRepository vergerRepository;
 
     @Test
     void importVarietes_fichierValide_toutesCreees() throws IOException {
@@ -133,11 +142,11 @@ class DonneeExterneImportServiceTest {
 
     @Test
     void importMeteo_rejoue_ignoreLeDoublonAuSecondImport() throws IOException {
-        String vergerId = "verger-test-" + UUID.randomUUID();
+        Verger verger = creerVerger(StatutVerger.EN_COURS_RECOLTE);
         ecrireFichier("meteo.json", """
-                [ { "vergerId": "%s", "date": "2026-12-04T06:00:00Z", "temperature": 18.5,
+                [ { "vergerNom": "%s", "date": "2026-12-04T06:00:00Z", "temperature": 18.5,
                     "pluviometrieMm": 0.0, "humidite": 55 } ]
-                """.formatted(vergerId));
+                """.formatted(verger.getNom()));
 
         ResultatImport premier = importService.importerMeteo();
         assertEquals(1, premier.crees());
@@ -147,8 +156,76 @@ class DonneeExterneImportServiceTest {
         assertEquals(0, second.crees(), "le même relevé (vergerId + date) ne doit pas être réinséré");
         assertEquals(1, second.ignores());
 
-        assertEquals(1, donneeMeteoRepository.findByVergerIdOrderByDateDesc(vergerId).size(),
+        assertEquals(1, donneeMeteoRepository.findByVergerIdOrderByDateDesc(verger.getId()).size(),
                 "un seul relevé en base malgré les deux imports");
+    }
+
+    @Test
+    void importMeteo_referenceParNomDeVerger_resoluEnVergerId() throws IOException {
+        Verger verger = creerVerger(StatutVerger.EN_COURS_RECOLTE);
+        ecrireFichier("meteo.json", """
+                [ { "vergerNom": "%s", "date": "2026-12-05T06:00:00Z", "temperature": 19.0,
+                    "pluviometrieMm": 3.2, "humidite": 70 } ]
+                """.formatted(verger.getNom()));
+
+        ResultatImport resultat = importService.importerMeteo();
+
+        assertEquals(1, resultat.crees());
+        assertTrue(resultat.rejets().isEmpty());
+        assertEquals(1, donneeMeteoRepository.findByVergerIdOrderByDateDesc(verger.getId()).size(),
+                "le relevé doit être rattaché au vergerId résolu depuis le nom");
+    }
+
+    @Test
+    void importMeteo_vergerInconnu_rejeteEtJournalise() throws IOException {
+        String nomInconnu = "verger-inconnu-" + UUID.randomUUID();
+        ecrireFichier("meteo.json", """
+                [ { "vergerNom": "%s", "date": "2026-12-05T06:00:00Z", "temperature": 19.0,
+                    "pluviometrieMm": 0.0, "humidite": 60 } ]
+                """.formatted(nomInconnu));
+
+        ResultatImport resultat = importService.importerMeteo();
+
+        assertEquals(0, resultat.crees());
+        assertEquals(1, resultat.rejets().size());
+        assertTrue(resultat.rejets().get(0).contains("verger inconnu"), "la raison du rejet doit être explicite");
+    }
+
+    @Test
+    void importCapteursMaturite_metAJourLaMaturiteDuVergerAvecLaMesurePlusRecente() throws IOException {
+        Verger verger = creerVerger(StatutVerger.EN_ATTENTE);
+        ecrireFichier("capteurs-maturite.json", """
+                [ { "vergerNom": "%s", "date": "2026-12-05T06:00:00Z", "niveauMaturiteMesure": 0.5,
+                    "capteurId": "CAPT-TEST" },
+                  { "vergerNom": "%s", "date": "2026-12-05T18:00:00Z", "niveauMaturiteMesure": 0.85,
+                    "capteurId": "CAPT-TEST" } ]
+                """.formatted(verger.getNom(), verger.getNom()));
+
+        ResultatImport resultat = importService.importerCapteursMaturite();
+
+        assertEquals(2, resultat.crees());
+        Verger apres = vergerRepository.findById(verger.getId()).orElseThrow();
+        assertEquals(0.85, apres.getNiveauMaturite(), 0.0001,
+                "le verger doit refléter la mesure la plus récente, pas la première importée");
+        assertEquals(StatutVerger.MATURITE_OPTIMALE, apres.getStatut(),
+                "seuil de 0.8 dépassé et verger EN_ATTENTE : passage en MATURITE_OPTIMALE");
+    }
+
+    private Verger creerVerger(StatutVerger statut) {
+        Verger verger = new Verger();
+        verger.setNom("verger-test-" + UUID.randomUUID());
+        verger.setAgriculteurId("agriculteur-test-" + UUID.randomUUID());
+        verger.setLocalisation(new GeoJsonPoint(10.76, 34.74));
+        verger.setSuperficie(5.0);
+        verger.setStatut(statut);
+        verger.setDateCreation(Instant.now());
+        Parcelle parcelle = new Parcelle();
+        parcelle.setId(UUID.randomUUID().toString());
+        parcelle.setNom("Parcelle test");
+        parcelle.setSuperficie(5.0);
+        parcelle.setNombreArbres(50);
+        verger.setParcelles(List.of(parcelle));
+        return vergerRepository.save(verger);
     }
 
     private void ecrireFichier(String nom, String contenu) throws IOException {

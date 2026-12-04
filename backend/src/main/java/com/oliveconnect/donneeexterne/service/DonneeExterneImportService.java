@@ -21,6 +21,9 @@ import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
 import com.oliveconnect.variete.entity.VarieteOlive;
 import com.oliveconnect.variete.repository.VarieteOliveRepository;
+import com.oliveconnect.verger.entity.Verger;
+import com.oliveconnect.verger.repository.VergerRepository;
+import com.oliveconnect.verger.service.VergerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,9 +39,11 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -61,6 +66,8 @@ public class DonneeExterneImportService {
     private final VarieteOliveRepository varieteOliveRepository;
     private final PressoirRepository pressoirRepository;
     private final RessourceRepository ressourceRepository;
+    private final VergerRepository vergerRepository;
+    private final VergerService vergerService;
     private final ObjectMapper objectMapper;
     private final Path dataDir;
     private final Map<String, JournalImport> journalParFichier = new ConcurrentHashMap<>();
@@ -71,6 +78,8 @@ public class DonneeExterneImportService {
             VarieteOliveRepository varieteOliveRepository,
             PressoirRepository pressoirRepository,
             RessourceRepository ressourceRepository,
+            VergerRepository vergerRepository,
+            VergerService vergerService,
             @Value("${oliveconnect.import.data-dir}") String dataDir
     ) {
         this.meteoRepository = meteoRepository;
@@ -78,6 +87,8 @@ public class DonneeExterneImportService {
         this.varieteOliveRepository = varieteOliveRepository;
         this.pressoirRepository = pressoirRepository;
         this.ressourceRepository = ressourceRepository;
+        this.vergerRepository = vergerRepository;
+        this.vergerService = vergerService;
         this.objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         this.dataDir = Path.of(dataDir);
     }
@@ -330,20 +341,27 @@ public class DonneeExterneImportService {
             int ignores = 0;
             List<String> rejets = new ArrayList<>();
             for (MeteoImportDto releve : releves) {
-                if (!releve.estConforme()) {
-                    rejeter(rejets, "Relevé météo", releve.vergerId() + "@" + releve.date(),
-                            List.of("champs obligatoires ou valeurs hors bornes"));
+                List<String> erreurs = new ArrayList<>(releve.erreursConformite());
+                Optional<Verger> verger = erreurs.isEmpty()
+                        ? vergerRepository.findByNom(releve.vergerNom())
+                        : Optional.empty();
+                if (erreurs.isEmpty() && verger.isEmpty()) {
+                    erreurs.add("verger inconnu: " + releve.vergerNom());
+                }
+                if (!erreurs.isEmpty()) {
+                    rejeter(rejets, "Relevé météo", releve.vergerNom() + "@" + releve.date(), erreurs);
                     continue;
                 }
+                String vergerId = verger.orElseThrow().getId();
                 // Pas d'index unique possible sur une time series (02-schema-nosql.md) :
                 // on vérifie l'existence (vergerId + date) avant d'insérer, pour qu'un
                 // import rejoué n'insère pas le même relevé en double.
-                if (meteoRepository.existsByVergerIdAndDate(releve.vergerId(), releve.date())) {
+                if (meteoRepository.existsByVergerIdAndDate(vergerId, releve.date())) {
                     ignores++;
                     continue;
                 }
                 DonneeMeteo donnee = new DonneeMeteo();
-                donnee.setVergerId(releve.vergerId());
+                donnee.setVergerId(vergerId);
                 donnee.setDate(releve.date());
                 donnee.setTemperature(releve.temperature());
                 donnee.setPluviometrieMm(releve.pluviometrieMm());
@@ -372,23 +390,38 @@ public class DonneeExterneImportService {
             int importes = 0;
             int ignores = 0;
             List<String> rejets = new ArrayList<>();
+            Set<String> vergersTouches = new HashSet<>();
             for (CapteurMaturiteImportDto releve : releves) {
-                if (!releve.estConforme()) {
-                    rejeter(rejets, "Relevé capteur", releve.vergerId() + "@" + releve.date(),
-                            List.of("champs obligatoires ou valeurs hors bornes"));
+                List<String> erreurs = new ArrayList<>(releve.erreursConformite());
+                Optional<Verger> verger = erreurs.isEmpty()
+                        ? vergerRepository.findByNom(releve.vergerNom())
+                        : Optional.empty();
+                if (erreurs.isEmpty() && verger.isEmpty()) {
+                    erreurs.add("verger inconnu: " + releve.vergerNom());
+                }
+                if (!erreurs.isEmpty()) {
+                    rejeter(rejets, "Relevé capteur", releve.vergerNom() + "@" + releve.date(), erreurs);
                     continue;
                 }
-                if (capteurRepository.existsByVergerIdAndDate(releve.vergerId(), releve.date())) {
+                String vergerId = verger.orElseThrow().getId();
+                if (capteurRepository.existsByVergerIdAndDate(vergerId, releve.date())) {
                     ignores++;
                     continue;
                 }
                 DonneeCapteurMaturite donnee = new DonneeCapteurMaturite();
-                donnee.setVergerId(releve.vergerId());
+                donnee.setVergerId(vergerId);
                 donnee.setDate(releve.date());
                 donnee.setNiveauMaturiteMesure(releve.niveauMaturiteMesure());
                 donnee.setCapteurId(releve.capteurId());
                 capteurRepository.save(donnee);
                 importes++;
+                vergersTouches.add(vergerId);
+            }
+            // Le verger reflète la mesure la plus récente en base (pas seulement celles de cet
+            // import), pour rattraper un import précédent qui aurait échoué avant cette étape.
+            for (String vergerId : vergersTouches) {
+                capteurRepository.findTopByVergerIdOrderByDateDesc(vergerId)
+                        .ifPresent(derniere -> vergerService.appliquerMesureMaturite(vergerId, derniere.getNiveauMaturiteMesure()));
             }
             return enregistrerJournal("capteurs-maturite.json", new ResultatImport(importes, 0, ignores, rejets));
         } catch (IOException e) {

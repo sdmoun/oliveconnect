@@ -14,10 +14,16 @@ public record VergerResponse(
         double superficie,
         StatutVerger statut,
         double niveauMaturite,
+        Instant dateDerniereMesureMaturite,
         List<ParcelleDto> parcelles,
         Instant dateCreation
 ) {
     public static VergerResponse from(Verger v) {
+        return from(v, null);
+    }
+
+    /** dateDerniereMesureMaturite vient de donneesCapteurMaturite (time series) : pas un champ du verger. */
+    public static VergerResponse from(Verger v, Instant dateDerniereMesureMaturite) {
         List<ParcelleDto> parcelles = v.getParcelles().stream()
                 .map(p -> new ParcelleDto(
                         p.getId(), p.getNom(), p.getSuperficie(), p.getNombreArbres(),
@@ -26,7 +32,8 @@ public record VergerResponse(
                 .toList();
         return new VergerResponse(
                 v.getId(), v.getNom(), v.getAgriculteurId(), GeoPointDto.from(v.getLocalisation()),
-                v.getSuperficie(), v.getStatut(), v.getNiveauMaturite(), parcelles, v.getDateCreation()
+                v.getSuperficie(), v.getStatut(), v.getNiveauMaturite(), dateDerniereMesureMaturite,
+                parcelles, v.getDateCreation()
         );
     }
 }

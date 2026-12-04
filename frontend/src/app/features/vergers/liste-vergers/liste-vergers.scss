@@ -50,4 +50,12 @@
     font-size: 0.875rem;
     color: var(--text-muted);
   }
+
+  .lien-detail {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--accent-color);
+  }
 }

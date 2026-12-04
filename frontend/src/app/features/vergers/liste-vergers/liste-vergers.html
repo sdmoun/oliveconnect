@@ -15,7 +15,13 @@
         <p class="badge">{{ labelsStatut[verger.statut] }}</p>
         <p>Superficie: {{ verger.superficie }} ha</p>
         <p>Maturité: {{ (verger.niveauMaturite * 100) | number: '1.0-0' }}%</p>
+        @if (verger.dateDerniereMesureMaturite) {
+          <p>Dernière mesure: {{ verger.dateDerniereMesureMaturite | date: 'medium' : '' : 'fr-FR' }}</p>
+        } @else {
+          <p class="vide">Aucune mesure de maturité disponible</p>
+        }
         <p>{{ verger.parcelles.length }} parcelle(s)</p>
+        <a [routerLink]="['/vergers', verger.id]" class="lien-detail">Voir le détail</a>
       </article>
     }
   </div>

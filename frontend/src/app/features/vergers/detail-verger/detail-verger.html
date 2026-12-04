@@ -1,0 +1,84 @@
+<section class="page">
+  <a routerLink="/vergers" class="retour">&larr; Mes vergers</a>
+
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  @if (verger(); as v) {
+    <header class="entete">
+      <h1>{{ v.nom }}</h1>
+      <p class="badge">{{ labelsStatut[v.statut] }}</p>
+    </header>
+    <p>Superficie: {{ v.superficie }} ha</p>
+    <p>Maturité: {{ (v.niveauMaturite * 100) | number: '1.0-0' }}%</p>
+  }
+
+  @if (detail(); as d) {
+    <section class="bloc">
+      <h2>Dernière météo</h2>
+      @if (d.derniereMeteo; as m) {
+        <p>Température: {{ m.temperature }} °C</p>
+        <p>Pluviométrie: {{ m.pluviometrieMm }} mm</p>
+        <p>Humidité: {{ m.humidite }} %</p>
+        <p class="date">Relevé le {{ m.date | date: 'medium' : '' : 'fr-FR' }}</p>
+      } @else {
+        <p class="vide">Aucun relevé météo disponible.</p>
+      }
+    </section>
+
+    <section class="bloc">
+      <h2>10 derniers relevés de maturité</h2>
+      @if (d.dixDerniersMaturite.length === 0) {
+        <p class="vide">Aucun relevé de maturité disponible.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Maturité</th>
+              <th>Capteur</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (releve of d.dixDerniersMaturite; track releve.id) {
+              <tr>
+                <td>{{ releve.date | date: 'short' : '' : 'fr-FR' }}</td>
+                <td>{{ (releve.niveauMaturiteMesure * 100) | number: '1.0-0' }}%</td>
+                <td>{{ releve.capteurId }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="bloc">
+      <h2>10 derniers relevés météo</h2>
+      @if (d.dixDerniersMeteo.length === 0) {
+        <p class="vide">Aucun relevé météo disponible.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Température</th>
+              <th>Pluie</th>
+              <th>Humidité</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (releve of d.dixDerniersMeteo; track releve.id) {
+              <tr>
+                <td>{{ releve.date | date: 'short' : '' : 'fr-FR' }}</td>
+                <td>{{ releve.temperature }} °C</td>
+                <td>{{ releve.pluviometrieMm }} mm</td>
+                <td>{{ releve.humidite }} %</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+</section>

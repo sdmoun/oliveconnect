@@ -4,6 +4,7 @@ import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.donneeexterne.service.DonneeExterneQueryService;
 import com.oliveconnect.recolte.dto.CreateRecolteRequest;
 import com.oliveconnect.recolte.dto.RecolteDetailResponse;
 import com.oliveconnect.recolte.dto.UpdateRecolteRequest;
@@ -42,13 +43,16 @@ public class RecolteService {
     private final CurrentUserProvider currentUserProvider;
     private final VergerService vergerService;
     private final UtilisateurService utilisateurService;
+    private final DonneeExterneQueryService donneeExterneQueryService;
 
     public RecolteService(RecolteRepository recolteRepository, CurrentUserProvider currentUserProvider,
-                           VergerService vergerService, UtilisateurService utilisateurService) {
+                           VergerService vergerService, UtilisateurService utilisateurService,
+                           DonneeExterneQueryService donneeExterneQueryService) {
         this.recolteRepository = recolteRepository;
         this.currentUserProvider = currentUserProvider;
         this.vergerService = vergerService;
         this.utilisateurService = utilisateurService;
+        this.donneeExterneQueryService = donneeExterneQueryService;
     }
 
     public Recolte declarer(String agriculteurId, CreateRecolteRequest request) {
@@ -112,10 +116,11 @@ public class RecolteService {
             String vergerNom = verger != null ? verger.getNom() : r.getVergerId();
             String agriculteurNom = agriculteur != null
                     ? agriculteur.getPrenom() + " " + agriculteur.getNom() : r.getAgriculteurId();
+            boolean pluieRecente24h = donneeExterneQueryService.pluieDernieres24h(r.getVergerId());
             return new RecolteDetailResponse(
                     r.getId(), vergerNom, agriculteurNom, r.getType(), r.getStatut(), r.getDateSouhaitee(),
                     r.getQuantiteEstimee(), r.getQuantiteRecoltee(), r.getTourneeId(), r.getCommentaire(),
-                    r.getDateCreation(), r.getDateModification()
+                    r.getDateCreation(), r.getDateModification(), pluieRecente24h
             );
         }).toList();
     }

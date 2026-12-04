@@ -156,6 +156,19 @@ public class VergerService {
     public Verger updateNiveauMaturite(String id, double niveauMaturite) {
         Verger verger = findById(id);
         verifierProprietaireSiAgriculteur(verger);
+        return appliquerMesureMaturite(verger, niveauMaturite);
+    }
+
+    /**
+     * Appelé par le job d'import des capteurs de maturité (donnée dynamique, III.2) :
+     * pas de contrôle de propriété, car l'import n'a pas d'utilisateur agriculteur
+     * connecté (exécution planifiée/au démarrage).
+     */
+    public Verger appliquerMesureMaturite(String id, double niveauMaturite) {
+        return appliquerMesureMaturite(findById(id), niveauMaturite);
+    }
+
+    private Verger appliquerMesureMaturite(Verger verger, double niveauMaturite) {
         verger.setNiveauMaturite(niveauMaturite);
         if (niveauMaturite >= 0.8 && verger.getStatut() == StatutVerger.EN_ATTENTE) {
             verger.setStatut(StatutVerger.MATURITE_OPTIMALE);

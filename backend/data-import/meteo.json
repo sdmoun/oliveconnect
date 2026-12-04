@@ -1,16 +1,44 @@
 [
   {
-    "vergerId": "REMPLACER_PAR_UN_ID_DE_VERGER",
-    "date": "2026-11-20T06:00:00Z",
-    "temperature": 18.5,
+    "vergerNom": "alibey",
+    "date": "2026-12-03T06:00:00Z",
+    "temperature": 17.2,
+    "pluviometrieMm": 0.0,
+    "humidite": 58
+  },
+  {
+    "vergerNom": "alibey",
+    "date": "2026-12-03T18:00:00Z",
+    "temperature": 14.8,
+    "pluviometrieMm": 6.5,
+    "humidite": 82
+  },
+  {
+    "vergerNom": "verger sioud",
+    "date": "2026-12-03T06:00:00Z",
+    "temperature": 16.5,
+    "pluviometrieMm": 0.0,
+    "humidite": 60
+  },
+  {
+    "vergerNom": "verger sioud",
+    "date": "2026-12-03T12:00:00Z",
+    "temperature": 21.3,
+    "pluviometrieMm": 0.0,
+    "humidite": 49
+  },
+  {
+    "vergerNom": "vergerammouna",
+    "date": "2026-12-03T06:00:00Z",
+    "temperature": 18.1,
     "pluviometrieMm": 0.0,
     "humidite": 55
   },
   {
-    "vergerId": "REMPLACER_PAR_UN_ID_DE_VERGER",
-    "date": "2026-11-20T12:00:00Z",
-    "temperature": 23.1,
-    "pluviometrieMm": 2.4,
-    "humidite": 48
+    "vergerNom": "vergerammouna",
+    "date": "2026-12-03T12:00:00Z",
+    "temperature": 22.4,
+    "pluviometrieMm": 0.0,
+    "humidite": 46
   }
 ]

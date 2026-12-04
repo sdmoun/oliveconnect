@@ -358,6 +358,35 @@ db.createCollection("donneesMeteo", {
   pour le même `vergerId` + `date` est compté « ignoré » (doublon) dans le
   journal, distinct d'un relevé rejeté (non conforme) — rejouer l'import ne
   duplique donc plus les mesures déjà importées.
+- **Référence par nom, résolue à l'import** : les fichiers `meteo.json` et
+  `capteurs-maturite.json` désignent le verger par son `vergerNom` (clé
+  naturelle lisible, comme pour les référentiels variétés/pressoirs/
+  ressources), jamais par un `vergerId` interne. `DonneeExterneImportService`
+  résout ce nom via `VergerRepository.findByNom` avant d'insérer ; un nom
+  inconnu produit un rejet journalisé (« verger inconnu : … »), sans bloquer
+  les autres relevés du fichier — même traitement élément par élément que les
+  référentiels (3.3).
+- **Rôle applicatif (pas seulement un flux stocké)** : avant ces
+  modifications, ces deux collections étaient importées mais n'étaient lues
+  par aucun écran. Elles pilotent désormais une donnée métier du verger :
+  après l'import d'un relevé capteur, `VergerService.appliquerMesureMaturite`
+  recalcule `Verger.niveauMaturite` à partir de la mesure la plus récente en
+  base pour ce verger (pas seulement celles du fichier en cours, pour
+  rattraper un import précédent resté incomplet), et fait passer le verger de
+  `EN_ATTENTE` à `MATURITE_OPTIMALE` si le seuil (0,8) est dépassé — même
+  règle que `PATCH /vergers/{id}/maturite`, mais sans contrôle de propriété
+  agriculteur (le job d'import n'a pas d'utilisateur connecté : exécution
+  planifiée ou au démarrage).
+- **Contrôle d'accès** : les endpoints de lecture
+  (`GET /api/donnees-externes/{meteo|maturite}/{vergerId}...`) appellent
+  `VergerService.findByIdVisible` avant d'interroger les données, qui
+  applique le même contrôle de propriété qu'ailleurs dans l'application : un
+  AGRICULTEUR ne peut lire les relevés que de ses propres vergers (403 sinon).
+  Le panneau « Détail du verger » (dernière météo + 10 derniers relevés de
+  chaque flux) et l'avertissement pluie dans « Planifier tournée »
+  (`DonneeExterneQueryService.pluieDernieres24h`, utilisé par
+  `RecolteService.enrichir`) passent par ce même service, donc par ce même
+  contrôle.
 
 ### 2.12 `statistiquesAgregees`
 ```json

@@ -47,6 +47,9 @@ export class CarteVergers implements AfterViewInit, OnDestroy {
     }
     for (const verger of vergers) {
       const couleur = COULEURS_STATUT[verger.statut] ?? '#8a8f85';
+      const dateDerniereMesure = verger.dateDerniereMesureMaturite
+        ? new Date(verger.dateDerniereMesureMaturite).toLocaleString('fr-FR')
+        : 'aucune mesure disponible';
       L.circleMarker([verger.localisation.latitude, verger.localisation.longitude], {
         radius: 9,
         color: couleur,
@@ -56,7 +59,7 @@ export class CarteVergers implements AfterViewInit, OnDestroy {
         .bindPopup(
           `<strong>${verger.nom}</strong><br/>` +
             `${LABELS_STATUT_VERGER[verger.statut]}<br/>` +
-            `Maturité: ${Math.round(verger.niveauMaturite * 100)}%<br/>` +
+            `Maturité: ${Math.round(verger.niveauMaturite * 100)}% (dernière mesure: ${dateDerniereMesure})<br/>` +
             `Variétés: ${verger.varietes.length > 0 ? verger.varietes.join(', ') : 'non renseignées'}`,
         )
         .addTo(this.carte);

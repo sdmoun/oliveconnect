@@ -1,6 +1,7 @@
 package com.oliveconnect.donneeexterne.repository;
 
 import com.oliveconnect.donneeexterne.entity.DonneeCapteurMaturite;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.time.Instant;
@@ -10,6 +11,9 @@ import java.util.Optional;
 public interface DonneeCapteurMaturiteRepository extends MongoRepository<DonneeCapteurMaturite, String> {
 
     List<DonneeCapteurMaturite> findByVergerIdOrderByDateDesc(String vergerId);
+
+    /** Pour le panneau « Détail du verger » : les N derniers relevés seulement. */
+    List<DonneeCapteurMaturite> findByVergerIdOrderByDateDesc(String vergerId, Pageable pageable);
 
     Optional<DonneeCapteurMaturite> findTopByVergerIdOrderByDateDesc(String vergerId);
 

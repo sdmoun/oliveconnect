@@ -4,6 +4,15 @@
     Indicateurs recalculés périodiquement par agrégation (vue matérialisée).
   </p>
 
+  <label class="selecteur-periode">
+    Période :
+    <input
+      type="month"
+      [value]="periode()"
+      (change)="changerPeriode($any($event.target).value)"
+    />
+  </label>
+
   @if (statistiqueGlobale()) {
     <article class="carte-globale">
       <h2>Taux de remplissage moyen des bennes</h2>

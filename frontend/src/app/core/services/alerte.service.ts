@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AlerteVerger, CreateAlerteRequest } from '../models/alerte.model';
 import { StatutAlerte } from '../models/enums';
+import { Recolte } from '../models/recolte.model';
 
 @Injectable({ providedIn: 'root' })
 export class AlerteService {
@@ -27,5 +28,10 @@ export class AlerteService {
 
   traiter(id: string, statut: StatutAlerte): Observable<AlerteVerger> {
     return this.http.patch<AlerteVerger>(`${this.baseUrl}/${id}/traiter`, { statut });
+  }
+
+  /** Alerte MATURITE_OPTIMALE : récoltes encore en attente du verger concerné, à valider directement. */
+  recoltesEnAttente(id: string): Observable<Recolte[]> {
+    return this.http.get<Recolte[]>(`${this.baseUrl}/${id}/recoltes-en-attente`);
   }
 }

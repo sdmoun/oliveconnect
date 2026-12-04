@@ -1,26 +1,36 @@
 package com.oliveconnect.pressoir.service;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.pressoir.dto.CreateReceptionRequest;
 import com.oliveconnect.pressoir.entity.ReceptionPressoir;
 import com.oliveconnect.pressoir.repository.ReceptionPressoirRepository;
+import com.oliveconnect.tournee.entity.Tournee;
+import com.oliveconnect.tournee.service.TourneeService;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ReceptionPressoirService {
 
+    private static final Set<StatutTournee> STATUTS_AUTORISES = Set.of(StatutTournee.EN_COURS, StatutTournee.TERMINEE);
+
     private final ReceptionPressoirRepository receptionRepository;
     private final PressoirService pressoirService;
+    private final TourneeService tourneeService;
 
-    public ReceptionPressoirService(ReceptionPressoirRepository receptionRepository, PressoirService pressoirService) {
+    public ReceptionPressoirService(ReceptionPressoirRepository receptionRepository, PressoirService pressoirService,
+                                     TourneeService tourneeService) {
         this.receptionRepository = receptionRepository;
         this.pressoirService = pressoirService;
+        this.tourneeService = tourneeService;
     }
 
     /**
@@ -41,7 +51,27 @@ public class ReceptionPressoirService {
         return pressoirAssigne;
     }
 
+    /**
+     * Règle métier : une benne n'est réceptionnée au pressoir qu'une fois la collecte
+     * engagée (tournée EN_COURS) ou achevée (TERMINEE — rattrapage d'une réception
+     * saisie après coup), jamais pour une tournée encore PLANIFIEE/ANNULEE ; et
+     * seulement pour une benne réellement affectée à cette tournée (anti-tampering,
+     * même logique que TourneeService.verifierRecolteIdsDeLaTournee pour les récoltes).
+     */
     public ReceptionPressoir enregistrer(String pressoirId, String responsablePressoirId, CreateReceptionRequest request) {
+        Tournee tournee = tourneeService.findById(request.tourneeId());
+        if (!STATUTS_AUTORISES.contains(tournee.getStatut())) {
+            throw new BusinessRuleException(
+                    "La réception au pressoir n'est possible que pour une tournée EN_COURS ou TERMINEE (statut actuel : "
+                            + tournee.getStatut() + ")");
+        }
+        boolean benneAffectee = tournee.getRessourcesAffectees().stream()
+                .anyMatch(a -> a.getType() == TypeRessource.BENNE && a.getRessourceId().equals(request.benneRessourceId()));
+        if (!benneAffectee) {
+            throw new BusinessRuleException(
+                    "La benne " + request.benneRessourceId() + " n'est pas affectée à la tournée " + request.tourneeId());
+        }
+
         pressoirService.decrementerCapacite(pressoirId, request.poids());
 
         ReceptionPressoir reception = new ReceptionPressoir();

@@ -219,6 +219,15 @@ public class RecolteService {
         return recolteRepository.findByVergerIdAndStatutIn(vergerId, ACTIFS);
     }
 
+    /**
+     * Appelé par AlerteVergerController : une alerte MATURITE_OPTIMALE propose au
+     * responsable de collecte de valider directement les récoltes encore en attente
+     * de ce verger (DEMANDEE — pas VALIDEE/PLANIFIEE, déjà traitées).
+     */
+    public List<Recolte> findEnAttenteParVerger(String vergerId) {
+        return recolteRepository.findByVergerIdAndStatutIn(vergerId, Set.of(StatutRecolte.DEMANDEE));
+    }
+
     private void verifierProprietaireSiAgriculteur(Recolte recolte) {
         CurrentUser currentUser = currentUserProvider.get();
         if (currentUser.isAgriculteur() && !recolte.getAgriculteurId().equals(currentUser.id())) {

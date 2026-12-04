@@ -3,11 +3,16 @@ package com.oliveconnect.pressoir;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oliveconnect.common.enums.QualiteOlive;
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.pressoir.dto.CreateReceptionRequest;
 import com.oliveconnect.pressoir.entity.Pressoir;
 import com.oliveconnect.pressoir.repository.PressoirRepository;
 import com.oliveconnect.security.CustomUserDetails;
 import com.oliveconnect.security.JwtService;
+import com.oliveconnect.tournee.entity.AffectationRessource;
+import com.oliveconnect.tournee.entity.Tournee;
+import com.oliveconnect.tournee.repository.TourneeRepository;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
@@ -22,6 +27,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +53,8 @@ class ReceptionPressoirOwnershipTest {
     @Autowired
     private PressoirRepository pressoirRepository;
     @Autowired
+    private TourneeRepository tourneeRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
     private JwtService jwtService;
@@ -57,8 +65,16 @@ class ReceptionPressoirOwnershipTest {
         Pressoir autrePressoir = creerPressoir("Autre pressoir");
         Utilisateur responsable = creerResponsablePressoir(pressoirAssigne.getId());
 
+        String benneId = "benne-" + UUID.randomUUID();
+        Tournee tournee = new Tournee();
+        tournee.setDateTournee(Instant.now());
+        tournee.setStatut(StatutTournee.EN_COURS);
+        tournee.setRessourcesAffectees(
+                List.of(new AffectationRessource(benneId, TypeRessource.BENNE, Instant.now(), Instant.now())));
+        tournee = tourneeRepository.save(tournee);
+
         CreateReceptionRequest request = new CreateReceptionRequest(
-                "tournee-1", "benne-1", 100.0, QualiteOlive.EXTRA);
+                tournee.getId(), benneId, 100.0, QualiteOlive.EXTRA);
 
         String reponse = mockMvc.perform(post("/api/pressoirs/{id}/receptions", autrePressoir.getId())
                         .header("Authorization", "Bearer " + token(responsable))

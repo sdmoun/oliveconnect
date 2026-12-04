@@ -22,10 +22,31 @@
 
         @if (alerte.statut === 'NOUVELLE' || alerte.statut === 'EN_COURS_TRAITEMENT') {
           <div class="actions">
+            @if (alerte.statut === 'NOUVELLE') {
+              <button type="button" class="secondaire" (click)="traiter(alerte, 'EN_COURS_TRAITEMENT')">
+                Prendre en charge
+              </button>
+            }
             <button type="button" (click)="traiter(alerte, 'TRAITEE')">Marquer traitée</button>
             <button type="button" class="secondaire" (click)="traiter(alerte, 'IGNOREE')">
               Ignorer
             </button>
+          </div>
+        }
+
+        @if (alerte.type === 'MATURITE_OPTIMALE' && (alerte.statut === 'NOUVELLE' || alerte.statut === 'EN_COURS_TRAITEMENT')) {
+          <div class="recoltes-en-attente">
+            @if (recoltesEnAttente(alerte.id).length > 0) {
+              <p class="sous-titre">Récoltes en attente sur ce verger :</p>
+              @for (recolte of recoltesEnAttente(alerte.id); track recolte.id) {
+                <div class="ligne-recolte">
+                  <span>{{ recolte.quantiteEstimee }} kg — souhaitée le {{ recolte.dateSouhaitee | date: 'shortDate' }}</span>
+                  <button type="button" (click)="validerRecolte(alerte.id, recolte.id)">Valider</button>
+                </div>
+              }
+            } @else {
+              <p class="sous-titre">Aucune récolte en attente sur ce verger.</p>
+            }
           </div>
         }
       </article>

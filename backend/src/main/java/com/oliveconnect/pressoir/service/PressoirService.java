@@ -49,7 +49,9 @@ public class PressoirService {
     public void decrementerCapacite(String pressoirId, double poids) {
         Pressoir pressoir = findById(pressoirId);
         if (pressoir.getCapaciteDisponible() < poids) {
-            throw new BusinessRuleException("Capacité de traitement insuffisante au pressoir " + pressoirId);
+            throw new BusinessRuleException(
+                    "Capacité restante dépassée au pressoir " + pressoir.getNom() + " : "
+                            + pressoir.getCapaciteDisponible() + " kg disponibles, " + poids + " kg demandés");
         }
         Query query = Query.query(Criteria.where("_id").is(pressoirId));
         Update update = new Update().inc("capaciteDisponible", -poids);

@@ -15,6 +15,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -44,14 +45,28 @@ public class StatistiqueAggregationService {
     @Scheduled(cron = "${oliveconnect.statistiques.cron}")
     public void recalculer() {
         String periode = PERIODE_FORMAT.format(Instant.now());
-        recalculerRendementEtDelaiParVerger(periode);
-        recalculerTauxRemplissageBennesGlobal(periode);
+        Instant[] bornes = bornesPeriode(periode);
+        recalculerRendementEtDelaiParVerger(periode, bornes[0], bornes[1]);
+        recalculerTauxRemplissageBennesGlobal(periode, bornes[0], bornes[1]);
         log.info("Tableau de bord recalculé pour la période {}", periode);
+    }
+
+    /** [début du mois, début du mois suivant[ dans le fuseau du serveur, pour borner chaque indicateur à sa période. */
+    private Instant[] bornesPeriode(String periode) {
+        YearMonth mois = YearMonth.parse(periode, DateTimeFormatter.ofPattern("yyyy-MM"));
+        Instant debut = mois.atDay(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
+        Instant fin = mois.plusMonths(1).atDay(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
+        return new Instant[]{debut, fin};
     }
 
     /**
      * Pipeline $lookup(vergers) + $lookup(tournees) + $group par verger :
-     * rendement (kg récoltés / superficie) et délai moyen de collecte.
+     * rendement (kg récoltés / superficie) et délai moyen de collecte, bornés à la
+     * période sur {@code dateModification} (date à laquelle la récolte est passée
+     * TERMINEE, cf. RecolteService.terminer) — comme les deux autres indicateurs,
+     * sinon le job recalcule un cumul depuis toujours à chaque exécution, sous
+     * l'étiquette de la période courante (incohérent avec un tableau de bord par
+     * période, cf. docs/A_FAIRE.md).
      *
      * <p>Les références ({@code vergerId}, {@code tourneeId}) sont des
      * {@code String} côté entité (choix documenté en 04-api-persistance.md :
@@ -61,9 +76,10 @@ public class StatistiqueAggregationService {
      * matche jamais. D'où la conversion explicite par {@code $toObjectId}
      * avant chaque {@code $lookup}.</p>
      */
-    private void recalculerRendementEtDelaiParVerger(String periode) {
+    private void recalculerRendementEtDelaiParVerger(String periode, Instant debut, Instant fin) {
         Aggregation pipeline = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("statut").is("TERMINEE")),
+                Aggregation.match(Criteria.where("statut").is("TERMINEE")
+                        .and("dateModification").gte(debut).lt(fin)),
                 Aggregation.stage("""
                         { $addFields: {
                             vergerObjectId: { $toObjectId: '$vergerId' },
@@ -121,12 +137,16 @@ public class StatistiqueAggregationService {
 
     /**
      * Pipeline $lookup(ressources) + $group global : taux de remplissage
-     * moyen des bennes au pressoir, tous vergers confondus pour la période.
-     * Même conversion {@code $toObjectId} que ci-dessus, pour la même raison
-     * (benneRessourceId est un String, ressources._id un ObjectId).
+     * moyen des bennes au pressoir, tous vergers confondus, borné à la période sur
+     * {@code dateReception} — sinon ce taux moyenne l'historique complet des
+     * réceptions à chaque exécution, quelle que soit la période visée par le
+     * tableau de bord (cf. docs/A_FAIRE.md). Même conversion {@code $toObjectId}
+     * que ci-dessus, pour la même raison (benneRessourceId est un String,
+     * ressources._id un ObjectId).
      */
-    private void recalculerTauxRemplissageBennesGlobal(String periode) {
+    private void recalculerTauxRemplissageBennesGlobal(String periode, Instant debut, Instant fin) {
         Aggregation pipeline = Aggregation.newAggregation(
+                Aggregation.match(Criteria.where("dateReception").gte(debut).lt(fin)),
                 Aggregation.stage("{ $addFields: { benneObjectId: { $toObjectId: '$benneRessourceId' } } }"),
                 Aggregation.lookup("ressources", "benneObjectId", "_id", "benneDoc"),
                 Aggregation.unwind("benneDoc"),

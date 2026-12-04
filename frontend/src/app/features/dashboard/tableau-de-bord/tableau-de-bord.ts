@@ -17,6 +17,9 @@ export class TableauDeBord implements OnInit {
   private readonly statistiques = signal<StatistiqueAgregee[]>([]);
   private readonly vergers = signal<Verger[]>([]);
 
+  /** Format "yyyy-MM", identique à celui attendu par l'API et par <input type="month">. */
+  readonly periode = signal<string>(new Date().toISOString().slice(0, 7));
+
   readonly statistiquesVergers = computed(() =>
     this.statistiques().filter((s) => s.vergerId !== GLOBAL_PRESSOIRS),
   );
@@ -31,8 +34,17 @@ export class TableauDeBord implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.statistiqueService.tableauDeBord().subscribe((s) => this.statistiques.set(s));
+    this.charger();
     this.vergerService.findAll().subscribe((v) => this.vergers.set(v));
+  }
+
+  changerPeriode(periode: string): void {
+    this.periode.set(periode);
+    this.charger();
+  }
+
+  private charger(): void {
+    this.statistiqueService.tableauDeBord(this.periode()).subscribe((s) => this.statistiques.set(s));
   }
 
   nomVerger(vergerId: string): string {

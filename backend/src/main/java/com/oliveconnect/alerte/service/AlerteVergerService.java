@@ -17,6 +17,7 @@ import com.oliveconnect.verger.service.VergerService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -75,6 +76,21 @@ public class AlerteVergerService {
         return alerteRepository.findAllByOrderByDateSignalementDesc();
     }
 
+    /**
+     * File de traitement (RESPONSABLE_COLLECTE) : les NOUVELLE d'abord (encore à
+     * traiter), puis le reste — dans chaque groupe, les plus récentes en premier.
+     * Deux requêtes triées puis concaténées plutôt qu'une agrégation : un tri par
+     * priorité de statut n'est pas exprimable par un simple index Mongo (pas
+     * d'ordre total sur l'enum), donc pas de requête triée unique possible ici.
+     */
+    public List<AlerteVerger> findAllPourFile() {
+        List<AlerteVerger> nouvelles = alerteRepository.findByStatutOrderByDateSignalementDesc(StatutAlerte.NOUVELLE);
+        List<AlerteVerger> autres = alerteRepository.findByStatutNotOrderByDateSignalementDesc(StatutAlerte.NOUVELLE);
+        List<AlerteVerger> file = new ArrayList<>(nouvelles);
+        file.addAll(autres);
+        return file;
+    }
+
     public List<AlerteVerger> findByStatut(StatutAlerte statut) {
         return alerteRepository.findByStatutOrderByDateSignalementDesc(statut);
     }
@@ -83,16 +99,23 @@ public class AlerteVergerService {
         return alerteRepository.findByAgriculteurId(agriculteurId);
     }
 
+    /**
+     * EN_COURS_TRAITEMENT est une prise en charge intermédiaire (l'agriculteur n'a
+     * pas besoin d'être notifié qu'on regarde son signalement) ; seule une décision
+     * finale (TRAITEE/IGNOREE) déclenche la notification.
+     */
     public AlerteVerger traiter(String id, String responsableId, StatutAlerte nouveauStatut) {
         AlerteVerger alerte = findById(id);
         alerte.setStatut(nouveauStatut);
         alerte.setTraitePar(responsableId);
         alerte.setDateTraitement(Instant.now());
         AlerteVerger saved = alerteRepository.save(alerte);
-        notificationService.envoyer(
-                alerte.getAgriculteurId(), "ALERTE_TRAITEE",
-                "Votre signalement sur le verger " + alerte.getVergerSnapshot().getNom() + " a été " + nouveauStatut
-        );
+        if (nouveauStatut == StatutAlerte.TRAITEE || nouveauStatut == StatutAlerte.IGNOREE) {
+            notificationService.envoyer(
+                    alerte.getAgriculteurId(), "ALERTE_TRAITEE",
+                    "Votre signalement sur le verger " + alerte.getVergerSnapshot().getNom() + " a été " + nouveauStatut
+            );
+        }
         return saved;
     }
 }

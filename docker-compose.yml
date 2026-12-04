@@ -1,0 +1,90 @@
+name: oliveconnect
+
+# Démo locale complète en une commande : `docker compose up --build`.
+# Secrets lus depuis .env (jamais committé, voir .env.example) — Docker Compose le charge
+# automatiquement s'il est à la racine du projet, sans configuration supplémentaire.
+
+services:
+  # MongoDB en replica set à un nœud (rs0) : requis pour les transactions MongoDB
+  # (@Transactional sur TourneeService.planifier, voir docs/A_FAIRE.md) — un mongod
+  # standalone les refuse. rs.initiate() est fait par le service mongo-init ci-dessous,
+  # jamais ici : ce service ne fait que démarrer mongod.
+  mongo:
+    image: mongo:7.0.5
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Initialise le replica set une seule fois (idempotent : si rs.status() réussit déjà, ne
+  # refait rien) — un `docker compose up` répété ne doit jamais échouer sur un rs0 déjà
+  # initié. Service "one-shot" : se termine (exit 0) une fois fait, ne tourne pas en continu.
+  mongo-init:
+    image: mongo:7.0.5
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        mongosh --host mongo --quiet --eval "
+          try { rs.status(); print('replica set déjà initié'); }
+          catch (e) { rs.initiate({ _id: 'rs0', members: [ { _id: 0, host: 'mongo:27017' } ] }); print('replica set initié'); }
+        "
+
+  # Génère le certificat auto-signé local (scripts/generer-certificat-local.sh, idempotent)
+  # dans un volume partagé avec "frontend" — un seul `docker compose up` suffit, le script
+  # reste exécutable directement si besoin (voir le script lui-même).
+  cert-init:
+    image: alpine:3.20
+    volumes:
+      - ./scripts:/scripts:ro
+      - nginx-certs:/certs
+    entrypoint:
+      - sh
+      - -c
+      - "apk add --no-cache openssl >/dev/null && sh /scripts/generer-certificat-local.sh /certs"
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/oliveconnect?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET}
+      OLIVECONNECT_ADMIN_EMAIL: ${OLIVECONNECT_ADMIN_EMAIL}
+      OLIVECONNECT_ADMIN_MOTDEPASSE: ${OLIVECONNECT_ADMIN_MOTDEPASSE}
+      # Origine unique (nginx) : pas d'appel cross-origin dans ce flux, mais une valeur
+      # cohérente reste définie pour un accès direct éventuel au backend en débogage.
+      CORS_ALLOWED_ORIGINS: https://localhost
+    # Pas de port publié : le backend n'est joignable que via nginx (service "frontal"),
+    # jamais exposé directement sur l'hôte — cohérent avec l'architecture demandée.
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_started
+      cert-init:
+        condition: service_completed_successfully
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - nginx-certs:/etc/nginx/certs:ro
+    # TLS_MODE=local, BACKEND_HOST=backend, BACKEND_PORT=8083, BACKEND_SCHEME=http : valeurs
+    # par défaut déjà correctes dans frontend/Dockerfile pour ce réseau Compose, aucune
+    # variable à redéfinir ici.
+
+volumes:
+  mongo-data:
+  nginx-certs:

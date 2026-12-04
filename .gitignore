@@ -15,6 +15,12 @@ dist/
 .env.*
 !.env.example
 
+# Certificat auto-signé local (clé privée) — généré par scripts/generer-certificat-local.sh,
+# jamais committé même si le script est lancé à la main hors de docker compose up.
+frontend/nginx/certs/
+*.pem
+*.key
+
 # Fichiers personnels
 
 docs/A_FAIRE.md

@@ -1,6 +1,7 @@
 package com.oliveconnect.utilisateur.entity;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutCompte;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -30,6 +31,14 @@ public class Utilisateur {
     private RoleUtilisateur role;
 
     private boolean actif = true;
+
+    /**
+     * Par défaut VALIDE : un document existant créé avant l'introduction de ce
+     * champ (donc sans cette clé en base) se désérialise avec cette valeur,
+     * sans migration explicite nécessaire — seule l'auto-inscription
+     * (UtilisateurService.create) positionne explicitement EN_ATTENTE.
+     */
+    private StatutCompte statutCompte = StatutCompte.VALIDE;
 
     private ProfilUtilisateur profil;
 
@@ -101,6 +110,14 @@ public class Utilisateur {
 
     public void setActif(boolean actif) {
         this.actif = actif;
+    }
+
+    public StatutCompte getStatutCompte() {
+        return statutCompte;
+    }
+
+    public void setStatutCompte(StatutCompte statutCompte) {
+        this.statutCompte = statutCompte;
     }
 
     public ProfilUtilisateur getProfil() {

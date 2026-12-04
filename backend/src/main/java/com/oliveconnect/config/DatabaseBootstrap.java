@@ -33,8 +33,9 @@ import java.util.List;
  * (SmartInitializingSingleton s'exécute avant ContextRefreshedEvent, donc avant
  * que le TaskScheduler des @Scheduled ne puisse tourner et avant les
  * ApplicationRunner/CommandLineRunner comme le seed admin) :
- * 0. migration idempotente des anciens statuts de ressource obsolètes, avant
- *    toute lecture qui échouerait sur une valeur d'enum inconnue ;
+ * 0. migrations idempotentes : anciens statuts de ressource obsolètes (avant
+ *    toute lecture qui échouerait sur une valeur d'enum inconnue) et
+ *    statutCompte manquant sur d'anciens utilisateurs ;
  * 1. collections time series (doit précéder tout import, sinon le premier
  *    insert recrée une collection normale) ;
  * 2. suppression idempotente des index obsolètes ;
@@ -59,6 +60,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
     @Override
     public void afterSingletonsInstantiated() {
         migrerStatutsRessourceObsoletes();
+        migrerStatutCompteManquant();
         creerCollectionsTimeSeries();
         nettoyerDoublonsMesures();
         supprimerIndexObsoletes();
@@ -87,6 +89,28 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         ).getModifiedCount();
         if (modifies > 0) {
             log.info("{} ressource(s) migrée(s) de l'ancien statut AFFECTE vers DISPONIBLE", modifies);
+        }
+    }
+
+    /**
+     * Les documents utilisateur créés avant l'introduction de statutCompte
+     * n'ont pas cette clé en base. Lue via l'entité Utilisateur, l'absence de
+     * la clé se résout déjà à VALIDE (valeur par défaut du champ Java) — mais
+     * une requête Mongo qui filtre directement sur statutCompte (ex.
+     * findByRoleAndStatutCompte) ne voit jamais un champ absent, même s'il
+     * "vaudrait" VALIDE côté Java. Cette migration aligne la base sur cette
+     * valeur par défaut pour que de telles requêtes restent correctes.
+     * Idempotente : sans document sans statutCompte restant, elle ne modifie
+     * plus rien aux exécutions suivantes.
+     */
+    void migrerStatutCompteManquant() {
+        long modifies = mongoTemplate.updateMulti(
+                new Query(Criteria.where("statutCompte").exists(false)),
+                new Update().set("statutCompte", "VALIDE"),
+                "utilisateurs"
+        ).getModifiedCount();
+        if (modifies > 0) {
+            log.info("{} utilisateur(s) migré(s) : statutCompte renseigné à VALIDE", modifies);
         }
     }
 

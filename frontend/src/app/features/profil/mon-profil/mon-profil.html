@@ -1,0 +1,61 @@
+<section class="page">
+  <h1>Mon profil</h1>
+
+  @if (utilisateur(); as moi) {
+    <p class="sous-titre">{{ moi.email }} — compte non modifiable ici</p>
+
+    <form class="formulaire" [formGroup]="formProfil" (ngSubmit)="enregistrerProfil()">
+      <h2>Informations personnelles</h2>
+
+      <label for="nom">Nom</label>
+      <input id="nom" type="text" formControlName="nom" />
+      @if (formProfil.get('nom')?.invalid && formProfil.get('nom')?.touched) {
+        <p class="erreur-champ">Le nom est obligatoire.</p>
+      }
+
+      <label for="prenom">Prénom</label>
+      <input id="prenom" type="text" formControlName="prenom" />
+      @if (formProfil.get('prenom')?.invalid && formProfil.get('prenom')?.touched) {
+        <p class="erreur-champ">Le prénom est obligatoire.</p>
+      }
+
+      <label for="telephone">Téléphone</label>
+      <input id="telephone" type="text" formControlName="telephone" />
+
+      @if (erreurProfil()) {
+        <p class="erreur" role="alert">{{ erreurProfil() }}</p>
+      }
+      @if (succesProfil()) {
+        <p class="info">Profil mis à jour.</p>
+      }
+
+      <button type="submit">Enregistrer</button>
+    </form>
+
+    <form class="formulaire" [formGroup]="formMotDePasse" (ngSubmit)="changerMotDePasse()">
+      <h2>Changer de mot de passe</h2>
+
+      <label for="ancienMotDePasse">Mot de passe actuel</label>
+      <input id="ancienMotDePasse" type="password" formControlName="ancienMotDePasse" autocomplete="current-password" />
+      @if (formMotDePasse.get('ancienMotDePasse')?.invalid && formMotDePasse.get('ancienMotDePasse')?.touched) {
+        <p class="erreur-champ">Le mot de passe actuel est obligatoire.</p>
+      }
+
+      <label for="nouveauMotDePasse">Nouveau mot de passe</label>
+      <input id="nouveauMotDePasse" type="password" formControlName="nouveauMotDePasse" autocomplete="new-password" />
+      <p class="aide-champ">Au moins 8 caractères.</p>
+      @if (formMotDePasse.get('nouveauMotDePasse')?.invalid && formMotDePasse.get('nouveauMotDePasse')?.touched) {
+        <p class="erreur-champ">Au moins 8 caractères.</p>
+      }
+
+      @if (erreurMotDePasse()) {
+        <p class="erreur" role="alert">{{ erreurMotDePasse() }}</p>
+      }
+      @if (succesMotDePasse()) {
+        <p class="info">Mot de passe changé.</p>
+      }
+
+      <button type="submit">Changer le mot de passe</button>
+    </form>
+  }
+</section>

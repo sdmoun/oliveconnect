@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { RoleUtilisateur } from '../models/enums';
-import { AuthResponse, LoginRequest, RegisterAgriculteurRequest } from '../models/utilisateur.model';
+import { AuthResponse, LoginRequest, RegisterAgriculteurRequest, Utilisateur } from '../models/utilisateur.model';
 
 const STORAGE_KEY = 'oliveconnect.auth';
 
@@ -37,10 +37,9 @@ export class AuthService {
       .pipe(tap((reponse) => this.enregistrerSession(reponse)));
   }
 
-  inscription(request: RegisterAgriculteurRequest): Observable<AuthResponse> {
-    return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/inscription`, request)
-      .pipe(tap((reponse) => this.enregistrerSession(reponse)));
+  /** Le compte créé est en attente de validation par la coopérative : pas de connexion automatique. */
+  inscription(request: RegisterAgriculteurRequest): Observable<Utilisateur> {
+    return this.http.post<Utilisateur>(`${environment.apiUrl}/auth/inscription`, request);
   }
 
   logout(): void {

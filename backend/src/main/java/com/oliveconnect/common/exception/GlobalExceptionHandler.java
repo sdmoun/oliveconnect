@@ -1,5 +1,6 @@
 package com.oliveconnect.common.exception;
 
+import com.oliveconnect.security.CompteEnAttenteException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,7 +36,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ErrorResponse.of(401, "UNAUTHORIZED", "Identifiants invalides"));
+                .body(ErrorResponse.of(401, "UNAUTHORIZED", "Email ou mot de passe incorrect"));
+    }
+
+    /**
+     * Plus spécifique que DisabledException ci-dessous : Spring choisit le
+     * handler le plus précis, celui-ci prend donc le dessus pour un compte
+     * EN_ATTENTE (voir StatutCompteUserDetailsChecker). Comme pour
+     * DisabledException, n'est atteint qu'après vérification du mot de passe
+     * (anti-énumération : un mot de passe faux ne doit jamais révéler le
+     * statut du compte avant d'avoir prouvé qu'on le connaît).
+     */
+    @ExceptionHandler(CompteEnAttenteException.class)
+    public ResponseEntity<ErrorResponse> handleCompteEnAttente(CompteEnAttenteException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ErrorResponse.of(401, "COMPTE_EN_ATTENTE", ex.getMessage()));
     }
 
     /**

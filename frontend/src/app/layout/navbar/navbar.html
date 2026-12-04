@@ -45,7 +45,9 @@
   <div class="compte">
     @if (authService.estConnecte()) {
       <app-notifications-menu />
-      <span class="utilisateur">{{ authService.utilisateur()?.prenom }}</span>
+      <a routerLink="/profil" routerLinkActive="actif" class="utilisateur">
+        {{ authService.utilisateur()?.prenom }}
+      </a>
       <button type="button" (click)="deconnexion()">Déconnexion</button>
     } @else {
       <a routerLink="/connexion">Connexion</a>

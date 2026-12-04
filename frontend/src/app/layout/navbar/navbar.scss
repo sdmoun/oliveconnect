@@ -57,6 +57,12 @@
     font-size: 0.9rem;
     font-weight: 600;
     color: #f3efe0;
+    text-decoration: none;
+
+    &.actif,
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   button {

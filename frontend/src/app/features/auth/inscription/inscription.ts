@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
@@ -15,6 +15,7 @@ export class Inscription {
 
   readonly erreur = signal<string | null>(null);
   readonly enCours = signal(false);
+  readonly demandeEnvoyee = signal(false);
 
   readonly form = this.fb.group({
     nom: ['', Validators.required],
@@ -26,10 +27,7 @@ export class Inscription {
     adresse: [''],
   });
 
-  constructor(
-    private readonly authService: AuthService,
-    private readonly router: Router,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
   soumettre(): void {
     if (this.form.invalid) {
@@ -53,7 +51,7 @@ export class Inscription {
       .subscribe({
         next: () => {
           this.enCours.set(false);
-          this.router.navigate(['/accueil']);
+          this.demandeEnvoyee.set(true);
         },
         error: (err) => {
           this.enCours.set(false);

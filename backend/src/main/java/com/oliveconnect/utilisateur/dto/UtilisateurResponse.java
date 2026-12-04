@@ -1,6 +1,7 @@
 package com.oliveconnect.utilisateur.dto;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutCompte;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 
@@ -14,13 +15,14 @@ public record UtilisateurResponse(
         String telephone,
         RoleUtilisateur role,
         boolean actif,
+        StatutCompte statutCompte,
         ProfilUtilisateur profil,
         Instant dateCreation
 ) {
     public static UtilisateurResponse from(Utilisateur u) {
         return new UtilisateurResponse(
                 u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getTelephone(),
-                u.getRole(), u.isActif(), u.getProfil(), u.getDateCreation()
+                u.getRole(), u.isActif(), u.getStatutCompte(), u.getProfil(), u.getDateCreation()
         );
     }
 }

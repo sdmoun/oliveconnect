@@ -4,6 +4,7 @@ import { roleGuard } from './core/guards/role.guard';
 import { Login } from './features/auth/login/login';
 import { Inscription } from './features/auth/inscription/inscription';
 import { Accueil } from './features/accueil/accueil';
+import { MonProfil } from './features/profil/mon-profil/mon-profil';
 import { CarteVergers } from './features/vergers/carte-vergers/carte-vergers';
 import { ListeVergers } from './features/vergers/liste-vergers/liste-vergers';
 import { NouveauVerger } from './features/vergers/nouveau-verger/nouveau-verger';
@@ -27,6 +28,7 @@ export const routes: Routes = [
   { path: 'inscription', component: Inscription },
   { path: 'carte', component: CarteVergers },
   { path: 'accueil', component: Accueil, canActivate: [authGuard] },
+  { path: 'profil', component: MonProfil, canActivate: [authGuard] },
 
   {
     path: 'vergers',

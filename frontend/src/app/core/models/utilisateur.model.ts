@@ -1,4 +1,4 @@
-import { RoleUtilisateur } from './enums';
+import { RoleUtilisateur, StatutCompte } from './enums';
 
 export interface ProfilUtilisateur {
   cin?: string;
@@ -14,6 +14,7 @@ export interface Utilisateur {
   telephone?: string;
   role: RoleUtilisateur;
   actif: boolean;
+  statutCompte: StatutCompte;
   profil?: ProfilUtilisateur;
   dateCreation?: string;
 }
@@ -56,6 +57,15 @@ export interface CreateUtilisateurRequest {
   pressoirId?: string;
 }
 
+/** Écran « Mon profil » (PUT /utilisateurs/moi) : ni email ni rôle, structurellement impossibles à envoyer. */
+export interface UpdateUtilisateurRequest {
+  nom: string;
+  prenom: string;
+  telephone?: string;
+  cin?: string;
+  adresse?: string;
+}
+
 /** Modification d'un compte par un administrateur : contrairement au self-service, inclut email et rôle. */
 export interface UpdateUtilisateurAdminRequest {
   nom: string;
@@ -67,5 +77,11 @@ export interface UpdateUtilisateurAdminRequest {
 }
 
 export interface ReinitialiserMotDePasseRequest {
+  nouveauMotDePasse: string;
+}
+
+/** Self-service (PATCH /utilisateurs/moi/mot-de-passe) : contrairement à la réinitialisation admin, exige l'ancien. */
+export interface ChangerMotDePasseRequest {
+  ancienMotDePasse: string;
   nouveauMotDePasse: string;
 }

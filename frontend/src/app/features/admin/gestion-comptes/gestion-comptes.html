@@ -6,6 +6,39 @@
     </button>
   </header>
 
+  <section class="demandes">
+    <h2>Demandes d'inscription en attente</h2>
+    @if (demandesEnAttente().length === 0) {
+      <p class="vide">Aucune demande en attente.</p>
+    } @else {
+      <table class="tableau">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Prénom</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (demande of demandesEnAttente(); track demande.id) {
+            <tr>
+              <td>{{ demande.nom }}</td>
+              <td>{{ demande.prenom }}</td>
+              <td>{{ demande.email }}</td>
+              <td>{{ demande.telephone || '—' }}</td>
+              <td class="actions">
+                <button type="button" (click)="valider(demande)">Valider</button>
+                <button type="button" (click)="refuser(demande)">Refuser</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
   @if (afficherFormulaireCreation()) {
     <form class="formulaire" [formGroup]="formCreation" (ngSubmit)="creer()">
       <label>

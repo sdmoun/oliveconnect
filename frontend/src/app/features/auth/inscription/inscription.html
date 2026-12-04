@@ -1,61 +1,78 @@
 <div class="auth-page">
-  <form class="auth-card" [formGroup]="form" (ngSubmit)="soumettre()">
-    <div class="marque">
-      <span class="logo">🫒</span>
-      <span class="nom">OliveConnect</span>
-    </div>
-    <h1>Inscription agriculteur</h1>
-    <p class="sous-titre">Créez votre compte pour déclarer vos récoltes et suivre vos vergers.</p>
-
-    <div class="grille-2">
-      <div>
-        <label for="nom">Nom</label>
-        <input id="nom" type="text" formControlName="nom" />
-        @if (form.get('nom')?.invalid && form.get('nom')?.touched) {
-          <p class="erreur-champ">Le nom est obligatoire.</p>
-        }
+  @if (demandeEnvoyee()) {
+    <div class="auth-card">
+      <div class="marque">
+        <span class="logo">🫒</span>
+        <span class="nom">OliveConnect</span>
       </div>
-      <div>
-        <label for="prenom">Prénom</label>
-        <input id="prenom" type="text" formControlName="prenom" />
-        @if (form.get('prenom')?.invalid && form.get('prenom')?.touched) {
-          <p class="erreur-champ">Le prénom est obligatoire.</p>
-        }
-      </div>
+      <h1>Demande envoyée</h1>
+      <p class="sous-titre">
+        Votre demande a été envoyée ; vous pourrez vous connecter après validation par la
+        coopérative.
+      </p>
+      <p class="lien-secondaire">
+        <a routerLink="/connexion">Retour à la connexion</a>
+      </p>
     </div>
+  } @else {
+    <form class="auth-card" [formGroup]="form" (ngSubmit)="soumettre()">
+      <div class="marque">
+        <span class="logo">🫒</span>
+        <span class="nom">OliveConnect</span>
+      </div>
+      <h1>Inscription agriculteur</h1>
+      <p class="sous-titre">Créez votre compte pour déclarer vos récoltes et suivre vos vergers.</p>
 
-    <label for="email">Email</label>
-    <input id="email" type="email" formControlName="email" autocomplete="email" />
-    @if (form.get('email')?.invalid && form.get('email')?.touched) {
-      <p class="erreur-champ">Email invalide.</p>
-    }
+      <div class="grille-2">
+        <div>
+          <label for="nom">Nom</label>
+          <input id="nom" type="text" formControlName="nom" />
+          @if (form.get('nom')?.invalid && form.get('nom')?.touched) {
+            <p class="erreur-champ">Le nom est obligatoire.</p>
+          }
+        </div>
+        <div>
+          <label for="prenom">Prénom</label>
+          <input id="prenom" type="text" formControlName="prenom" />
+          @if (form.get('prenom')?.invalid && form.get('prenom')?.touched) {
+            <p class="erreur-champ">Le prénom est obligatoire.</p>
+          }
+        </div>
+      </div>
 
-    <label for="motDePasse">Mot de passe</label>
-    <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="new-password" />
-    <p class="aide-champ">Au moins 8 caractères.</p>
-    @if (form.get('motDePasse')?.invalid && form.get('motDePasse')?.touched) {
-      <p class="erreur-champ">Au moins 8 caractères.</p>
-    }
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email" />
+      @if (form.get('email')?.invalid && form.get('email')?.touched) {
+        <p class="erreur-champ">Email invalide.</p>
+      }
 
-    <label for="telephone">Téléphone</label>
-    <input id="telephone" type="tel" formControlName="telephone" />
+      <label for="motDePasse">Mot de passe</label>
+      <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="new-password" />
+      <p class="aide-champ">Au moins 8 caractères.</p>
+      @if (form.get('motDePasse')?.invalid && form.get('motDePasse')?.touched) {
+        <p class="erreur-champ">Au moins 8 caractères.</p>
+      }
 
-    <label for="cin">CIN</label>
-    <input id="cin" type="text" formControlName="cin" />
+      <label for="telephone">Téléphone</label>
+      <input id="telephone" type="tel" formControlName="telephone" />
 
-    <label for="adresse">Adresse</label>
-    <input id="adresse" type="text" formControlName="adresse" />
+      <label for="cin">CIN</label>
+      <input id="cin" type="text" formControlName="cin" />
 
-    @if (erreur()) {
-      <p class="erreur" role="alert">{{ erreur() }}</p>
-    }
+      <label for="adresse">Adresse</label>
+      <input id="adresse" type="text" formControlName="adresse" />
 
-    <button type="submit" [disabled]="enCours()">
-      {{ enCours() ? 'Création...' : 'Créer mon compte' }}
-    </button>
+      @if (erreur()) {
+        <p class="erreur" role="alert">{{ erreur() }}</p>
+      }
 
-    <p class="lien-secondaire">
-      Déjà inscrit ? <a routerLink="/connexion">Se connecter</a>
-    </p>
-  </form>
+      <button type="submit" [disabled]="enCours()">
+        {{ enCours() ? 'Création...' : 'Créer mon compte' }}
+      </button>
+
+      <p class="lien-secondaire">
+        Déjà inscrit ? <a routerLink="/connexion">Se connecter</a>
+      </p>
+    </form>
+  }
 </div>

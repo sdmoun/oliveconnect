@@ -3,9 +3,12 @@ package com.oliveconnect.utilisateur;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutCompte;
 import com.oliveconnect.security.CustomUserDetails;
 import com.oliveconnect.security.JwtService;
 import com.oliveconnect.security.dto.LoginRequest;
+import com.oliveconnect.security.dto.RegisterAgriculteurRequest;
+import com.oliveconnect.utilisateur.dto.ChangerMotDePasseRequest;
 import com.oliveconnect.utilisateur.dto.CreateUtilisateurRequest;
 import com.oliveconnect.utilisateur.dto.ReinitialiserMotDePasseRequest;
 import com.oliveconnect.utilisateur.dto.UpdateUtilisateurAdminRequest;
@@ -26,6 +29,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -219,6 +223,146 @@ class GestionComptesTest {
                         .content(objectMapper.writeValueAsString(new LoginRequest(cible.getEmail(), nouveauMotDePasse))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    /**
+     * Écran « Comptes » parties 2/3 : une inscription agriculteur est en
+     * attente de validation — la connexion doit être refusée, avec un message
+     * spécifique, uniquement après vérification du mot de passe.
+     */
+    @Test
+    void inscription_compteEnAttente_connexionRefuseeAvecMessageDedie() throws Exception {
+        String email = "agri-" + UUID.randomUUID() + "@oliveconnect.tn";
+        mockMvc.perform(post("/api/auth/inscription")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterAgriculteurRequest("Nom", "Prenom", email, "Passw0rd!2026", null, null, null))))
+                .andExpect(status().isCreated());
+
+        String reponse = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, "Passw0rd!2026"))))
+                .andExpect(status().isUnauthorized())
+                .andReturn().getResponse().getContentAsString();
+
+        assertEquals("Compte en attente de validation par la coopérative",
+                objectMapper.readTree(reponse).get("message").asText());
+    }
+
+    @Test
+    void inscription_apresValidationParAdmin_connexionReussit() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        String email = "agri-" + UUID.randomUUID() + "@oliveconnect.tn";
+        String reponseInscription = mockMvc.perform(post("/api/auth/inscription")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterAgriculteurRequest("Nom", "Prenom", email, "Passw0rd!2026", null, null, null))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String idAgriculteur = objectMapper.readTree(reponseInscription).get("id").asText();
+
+        mockMvc.perform(patch("/api/utilisateurs/{id}/valider", idAgriculteur)
+                        .header("Authorization", "Bearer " + token(admin)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, "Passw0rd!2026"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    /** Anti-énumération : un mot de passe faux donne toujours le même message, compte en attente ou non. */
+    @Test
+    void connexion_mauvaisMotDePasseSurCompteEnAttente_messageGenerique() throws Exception {
+        String email = "agri-" + UUID.randomUUID() + "@oliveconnect.tn";
+        mockMvc.perform(post("/api/auth/inscription")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterAgriculteurRequest("Nom", "Prenom", email, "Passw0rd!2026", null, null, null))))
+                .andExpect(status().isCreated());
+
+        String reponse = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, "MauvaisMotDePasse!2026"))))
+                .andExpect(status().isUnauthorized())
+                .andReturn().getResponse().getContentAsString();
+
+        assertEquals("Email ou mot de passe incorrect", objectMapper.readTree(reponse).get("message").asText());
+    }
+
+    @Test
+    void changerMonMotDePasse_mauvaisAncien_400() throws Exception {
+        Utilisateur utilisateur = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+
+        mockMvc.perform(patch("/api/utilisateurs/moi/mot-de-passe")
+                        .header("Authorization", "Bearer " + token(utilisateur))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new ChangerMotDePasseRequest("MauvaisAncien!2026", "NouveauPass!2027"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void changerMonMotDePasse_bonAncien_nouveauFonctionne() throws Exception {
+        Utilisateur utilisateur = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        String nouveauMotDePasse = "NouveauPass!2027";
+
+        mockMvc.perform(patch("/api/utilisateurs/moi/mot-de-passe")
+                        .header("Authorization", "Bearer " + token(utilisateur))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new ChangerMotDePasseRequest("Passw0rd!2026", nouveauMotDePasse))))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new LoginRequest(utilisateur.getEmail(), nouveauMotDePasse))))
+                .andExpect(status().isOk());
+    }
+
+    /**
+     * Écran « Mon profil » : le DTO n'a pas de champ rôle, donc même une
+     * requête qui tente d'en injecter un (ignoré ou rejeté selon Jackson) ne
+     * doit jamais changer le rôle en base.
+     */
+    @Test
+    void modifierMonProfil_tentativeChangerRole_roleInchangeEnBase() throws Exception {
+        Utilisateur chef = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        String corps = "{\"nom\":\"NouveauNom\",\"prenom\":\"NouveauPrenom\",\"telephone\":\"12345678\","
+                + "\"role\":\"ADMINISTRATEUR\"}";
+
+        mockMvc.perform(put("/api/utilisateurs/moi")
+                        .header("Authorization", "Bearer " + token(chef))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corps));
+
+        Utilisateur apres = utilisateurRepository.findById(chef.getId()).orElseThrow();
+        assertEquals(RoleUtilisateur.CHEF_EQUIPE, apres.getRole(), "le rôle ne doit jamais changer via /utilisateurs/moi");
+    }
+
+    /**
+     * Invariant : un compte actif ne doit jamais rester EN_ATTENTE/REFUSE.
+     * L'activation générique (/activer), pas seulement /valider, doit donc
+     * aussi faire repasser statutCompte à VALIDE.
+     */
+    @Test
+    void activerGenerique_surDemandeEnAttente_remetStatutCompteValide() throws Exception {
+        Utilisateur admin = creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR);
+        Utilisateur demande = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+        demande.setActif(false);
+        demande.setStatutCompte(StatutCompte.EN_ATTENTE);
+        utilisateurRepository.save(demande);
+
+        mockMvc.perform(patch("/api/utilisateurs/{id}/activer", demande.getId())
+                        .header("Authorization", "Bearer " + token(admin)))
+                .andExpect(status().isNoContent());
+
+        Utilisateur apres = utilisateurRepository.findById(demande.getId()).orElseThrow();
+        assertTrue(apres.isActif());
+        assertEquals(StatutCompte.VALIDE, apres.getStatutCompte(),
+                "activer un compte, même par le bouton générique, doit le faire sortir de EN_ATTENTE/REFUSE");
     }
 
     private Utilisateur creerUtilisateur(RoleUtilisateur role) {

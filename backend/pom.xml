@@ -22,6 +22,12 @@
         <jjwt.version>0.12.6</jjwt.version>
         <springdoc.version>2.6.0</springdoc.version>
         <testcontainers.version>1.21.4</testcontainers.version>
+        <!-- Sans ceci, javac lit les .java avec l'encodage par défaut de l'OS
+             (CP1252 sur Windows) : tout accent dans un littéral de chaîne est
+             corrompu dès la compilation (ex. "coopérative" -> "coopÃ©rative"
+             dans le .class), indépendamment de l'encodage de la console. -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
 
     <dependencies>

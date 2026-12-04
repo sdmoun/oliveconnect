@@ -27,6 +27,7 @@ export class GestionComptes implements OnInit {
   private readonly authService = inject(AuthService);
 
   readonly comptes = signal<Utilisateur[]>([]);
+  readonly demandesEnAttente = signal<Utilisateur[]>([]);
   readonly pressoirs = signal<Pressoir[]>([]);
   readonly erreur = signal<string | null>(null);
 
@@ -55,6 +56,36 @@ export class GestionComptes implements OnInit {
   ngOnInit(): void {
     this.pressoirService.findAll().subscribe((pressoirs) => this.pressoirs.set(pressoirs));
     this.charger();
+    this.chargerDemandes();
+  }
+
+  private chargerDemandes(): void {
+    this.utilisateurService.demandesEnAttente().subscribe({
+      next: (demandes) => this.demandesEnAttente.set(demandes),
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de charger les demandes en attente.')),
+    });
+  }
+
+  valider(demande: Utilisateur): void {
+    this.erreur.set(null);
+    this.utilisateurService.validerDemande(demande.id).subscribe({
+      next: () => {
+        this.chargerDemandes();
+        this.charger();
+      },
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de valider cette demande.')),
+    });
+  }
+
+  refuser(demande: Utilisateur): void {
+    this.erreur.set(null);
+    this.utilisateurService.refuserDemande(demande.id).subscribe({
+      next: () => {
+        this.chargerDemandes();
+        this.charger();
+      },
+      error: (err) => this.erreur.set(messageErreurHttp(err, 'Impossible de refuser cette demande.')),
+    });
   }
 
   estMonPropreCompte(compte: Utilisateur): boolean {

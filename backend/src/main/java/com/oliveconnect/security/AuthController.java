@@ -7,6 +7,7 @@ import com.oliveconnect.security.dto.RegisterAgriculteurRequest;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
 import com.oliveconnect.utilisateur.dto.CreateUtilisateurRequest;
+import com.oliveconnect.utilisateur.dto.UtilisateurResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,14 +44,18 @@ public class AuthController {
         return AuthResponse.of(token, utilisateur);
     }
 
+    /**
+     * Le compte créé est en attente de validation par un administrateur (voir
+     * UtilisateurService.create) : pas de jeton émis, le frontend ne doit pas
+     * connecter l'utilisateur mais l'inviter à attendre la validation.
+     */
     @PostMapping("/inscription")
-    public ResponseEntity<AuthResponse> inscription(@Valid @RequestBody RegisterAgriculteurRequest request) {
+    public ResponseEntity<UtilisateurResponse> inscription(@Valid @RequestBody RegisterAgriculteurRequest request) {
         CreateUtilisateurRequest createRequest = new CreateUtilisateurRequest(
                 request.nom(), request.prenom(), request.email(), request.motDePasse(),
                 request.telephone(), RoleUtilisateur.AGRICULTEUR, request.cin(), request.adresse(), null
         );
         Utilisateur created = utilisateurService.create(createRequest);
-        String token = jwtService.generateToken(new CustomUserDetails(created));
-        return ResponseEntity.status(HttpStatus.CREATED).body(AuthResponse.of(token, created));
+        return ResponseEntity.status(HttpStatus.CREATED).body(UtilisateurResponse.from(created));
     }
 }

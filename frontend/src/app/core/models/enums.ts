@@ -35,6 +35,14 @@ export type StatutRessource = 'DISPONIBLE' | 'MAINTENANCE' | 'INDISPONIBLE';
 
 export type QualiteOlive = 'EXTRA' | 'COURANTE' | 'LAMPANTE';
 
+export type StatutCompte = 'EN_ATTENTE' | 'VALIDE' | 'REFUSE';
+
+export const LABELS_STATUT_COMPTE: Record<StatutCompte, string> = {
+  EN_ATTENTE: 'En attente de validation',
+  VALIDE: 'Validé',
+  REFUSE: 'Refusé',
+};
+
 export const LABELS_STATUT_VERGER: Record<StatutVerger, string> = {
   EN_ATTENTE: 'En attente',
   MATURITE_OPTIMALE: 'Maturité optimale',

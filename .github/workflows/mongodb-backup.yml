@@ -1,0 +1,33 @@
+name: Sauvegarde MongoDB Atlas
+
+# Atlas M0 (gratuit) n'offre pas de sauvegarde automatique (docs/deployment/sauvegarde-restauration.md) :
+# ce workflow fait un mongodump quotidien et conserve l'archive comme artefact du run,
+# pendant 7 jours. workflow_dispatch permet aussi de déclencher une sauvegarde à la demande.
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 02:00 UTC chaque jour
+  workflow_dispatch: {}
+
+jobs:
+  mongodump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Installer MongoDB Database Tools (mongodump)
+        run: |
+          curl -fsSL -o mongodb-database-tools.deb \
+            https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.9.4.deb
+          sudo apt-get update
+          sudo apt-get install -y ./mongodb-database-tools.deb
+
+      - name: Exporter la base (mongodump, archive compressée)
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: mongodump --uri="$MONGODB_URI" --archive=oliveconnect-backup.gz --gzip
+
+      - name: Publier l'archive comme artefact (conservée 7 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: oliveconnect-mongodb-backup-${{ github.run_id }}
+          path: oliveconnect-backup.gz
+          retention-days: 7

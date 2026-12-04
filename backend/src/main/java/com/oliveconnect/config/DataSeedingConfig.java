@@ -24,8 +24,8 @@ public class DataSeedingConfig {
     public CommandLineRunner seedAdministrateur(
             UtilisateurRepository utilisateurRepository,
             PasswordEncoder passwordEncoder,
-            @Value("${oliveconnect.admin.email:admin@oliveconnect.tn}") String adminEmail,
-            @Value("${oliveconnect.admin.mot-de-passe:AdminOlive2026!}") String adminPassword
+            @Value("${oliveconnect.admin.email}") String adminEmail,
+            @Value("${oliveconnect.admin.mot-de-passe}") String adminPassword
     ) {
         return args -> {
             if (utilisateurRepository.existsByEmail(adminEmail)) {

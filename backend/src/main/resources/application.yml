@@ -27,10 +27,14 @@ oliveconnect:
     cron: ${STATS_CRON:0 0,30 * * * *}
   maturite:
     seuil-optimal: ${MATURITE_SEUIL_OPTIMAL:0.8}
+  admin:
+    email: ${OLIVECONNECT_ADMIN_EMAIL:admin@oliveconnect.tn}
+    mot-de-passe: ${OLIVECONNECT_ADMIN_MOTDEPASSE:AdminOlive2026!}
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:true}
 
 management:
   endpoints:

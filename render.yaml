@@ -11,6 +11,12 @@
 #   du backend restera donc en échec de health check tant que cette valeur n'est pas fournie.
 # - autoDeployTrigger: off pour les deux services : pas de déploiement automatique tant que
 #   le pipeline CI (sous-sprint 6) ne peut pas conditionner le déploiement au succès des tests.
+# - SPRING_PROFILES_ACTIVE=prod active ProductionSafetyConfig (refuse de démarrer si
+#   JWT_SECRET est resté à sa valeur de dev ou fait moins de 32 caractères — JWT_SECRET
+#   étant generateValue: true ci-dessous, ce garde-fou protège surtout contre une valeur
+#   saisie à la main par erreur si sync/generateValue étaient un jour retirés par mégarde).
+# - OLIVECONNECT_ADMIN_EMAIL / OLIVECONNECT_ADMIN_MOTDEPASSE (sync: false) : identifiants
+#   du compte administrateur initial (DataSeedingConfig) — jamais la valeur de dev par défaut.
 
 services:
   - type: web
@@ -22,10 +28,18 @@ services:
     healthCheckPath: /actuator/health
     autoDeployTrigger: off
     envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: OLIVECONNECT_ADMIN_EMAIL
+        sync: false
+      - key: OLIVECONNECT_ADMIN_MOTDEPASSE
+        sync: false
+      - key: SPRINGDOC_SWAGGER_UI_ENABLED
+        value: "false"
       - key: CORS_ALLOWED_ORIGINS
         fromService:
           name: oliveconnect-frontend

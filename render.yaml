@@ -1,0 +1,48 @@
+# Render Blueprint — OliveConnect (sous-sprint 5 : docs/deployment/sprint.md).
+# Déploiement conteneurisé (Docker) des deux services, confirmé par l'utilisateur.
+#
+# - Chaque service référence l'URL publique de l'autre via RENDER_EXTERNAL_URL
+#   (fromService/envVarKey) : aucun nom de sous-domaine onrender.com deviné/codé en dur.
+# - plan: free pour les deux services (projet étudiant, coût nul) — le reverse proxy passe
+#   donc par l'URL publique HTTPS de chaque service, pas par le réseau privé Render (qui
+#   exige un plan payant côté service RECEVANT le trafic). Voir docs/deployment/render.md.
+# - MONGODB_URI (sync: false) : à renseigner manuellement sur le Dashboard Render une fois
+#   le cluster Atlas créé (sous-sprint 4, géré par l'utilisateur) — le premier déploiement
+#   du backend restera donc en échec de health check tant que cette valeur n'est pas fournie.
+# - autoDeployTrigger: off pour les deux services : pas de déploiement automatique tant que
+#   le pipeline CI (sous-sprint 6) ne peut pas conditionner le déploiement au succès des tests.
+
+services:
+  - type: web
+    name: oliveconnect-backend
+    runtime: docker
+    rootDir: backend
+    plan: free
+    region: frankfurt
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: off
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        fromService:
+          name: oliveconnect-frontend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: oliveconnect-frontend
+    runtime: docker
+    rootDir: frontend
+    plan: free
+    region: frankfurt
+    healthCheckPath: /
+    autoDeployTrigger: off
+    envVars:
+      - key: BACKEND_ORIGIN
+        fromService:
+          name: oliveconnect-backend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL

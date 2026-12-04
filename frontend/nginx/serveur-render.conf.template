@@ -1,0 +1,34 @@
+# serveur-render.conf.template — mode TLS_MODE=render : Render termine le TLS à son edge et
+# ne parle que HTTP en clair à ce conteneur, sur le port qu'il injecte (${PORT}) — pas de
+# certificat, pas de redirection 80->443 ici (elle serait redondante, et il n'y a qu'un seul
+# port exposé côté Render). Rendu par docker-entrypoint-nginx.sh (envsubst sur ${PORT}).
+
+server {
+    listen ${PORT};
+    server_name _;
+
+    # IP réelle du client derrière le proxy Render (voir docs/deployment/serveur-web.md pour
+    # la justification complète) : un service web Render n'est joignable QUE via le proxy
+    # Render (aucun accès direct au conteneur en contournant son edge, par construction de la
+    # plateforme) — faire confiance à X-Forwarded-For sans restreindre la plage source est
+    # donc sûr ICI précisément, alors que ce serait dangereux sur un serveur exposé
+    # directement à Internet (un client pourrait alors forger lui-même cet en-tête).
+    set_real_ip_from 0.0.0.0/0;
+    real_ip_header X-Forwarded-For;
+    # real_ip_recursive OFF (valeur par défaut, explicitée pour ne pas dépendre d'un défaut
+    # implicite) : avec 0.0.0.0/0 en confiance, real_ip_recursive ON prendrait la PREMIÈRE
+    # adresse de X-Forwarded-For — qu'un client peut lui-même falsifier en préfixant l'en-tête
+    # avec une IP de son choix avant qu'il n'atteigne Render, pour se faire passer pour une
+    # IP différente à chaque requête et contourner le rate limiting. Avec OFF, nginx prend la
+    # DERNIÈRE adresse de l'en-tête : celle ajoutée par le proxy Render lui-même, que le
+    # client ne peut pas falsifier.
+    real_ip_recursive off;
+
+    # HSTS en mode Render : Render termine le TLS en amont, le navigateur voit bien du HTTPS
+    # de bout en bout -> max-age long, comme pour un déploiement de production classique
+    # (contrairement au mode local, voir serveur-local.conf.template).
+    set $hsts_value "max-age=31536000; includeSubDomains";
+
+    include /etc/nginx/en-tetes-securite.conf;
+    include /etc/nginx/emplacements-partages.conf;
+}

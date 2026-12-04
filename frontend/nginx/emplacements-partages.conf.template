@@ -1,0 +1,195 @@
+# emplacements-partages.conf.template — règles communes aux deux modes (local HTTPS,
+# Render HTTP-en-aval-de-son-propre-TLS) : un seul endroit à lire/auditer pour la quasi-
+# totalité des directives de sécurité/performance, jamais dupliqué entre les deux server{}
+# (serveur-local.conf.template / serveur-render.conf.template, qui l'incluent tous les deux
+# et ne portent que ce qui DOIT différer : HSTS, redirection 80->443, IP réelle derrière
+# Render — voir ces fichiers et docs/deployment/serveur-web.md).
+#
+# Rendu par docker-entrypoint-nginx.sh (envsubst sur ${BACKEND_SCHEME}/${BACKEND_HOST}
+# uniquement — les variables nginx natives comme $host, $scheme, $remote_addr restent
+# intactes, envsubst ne touche que les noms explicitement listés par l'entrypoint).
+
+# --- Tailles et délais ---
+# client_max_body_size : l'application n'accepte aucun envoi de fichier, seulement du JSON
+# (cf. tous les CreateXxxRequest du backend) ; 1 Mo est largement suffisant et limite
+# l'impact d'un corps de requête volumineux envoyé pour épuiser des ressources (413 sinon).
+client_max_body_size 1m;
+# Délais vers le backend : évite qu'une connexion lente ou un backend qui ne répond plus ne
+# retienne un worker nginx indéfiniment.
+proxy_connect_timeout 5s;
+proxy_send_timeout 30s;
+proxy_read_timeout 30s;
+
+# --- Corps d'erreur JSON pour les refus générés par nginx lui-même (429, 413) ---
+# Sans ceci, nginx répond en HTML par défaut sur ces deux codes — le frontend (qui attend le
+# format ErrorResponse du backend : { timestamp, status, error, message, details }, voir
+# messageErreurHttp côté Angular) ne peut alors afficher aucun message clair, puisque 429/413
+# ne viennent jamais du backend (nginx les génère avant même de lui transmettre la requête).
+# error_page ... = @nom (avec "=" sans code de substitution) : conserve le code d'origine
+# (429/413) dans la réponse finale, seul le corps change.
+error_page 429 = @erreur_429;
+location @erreur_429 {
+    default_type application/json;
+    return 429 '{"timestamp":"$time_iso8601","status":429,"error":"TOO_MANY_REQUESTS","message":"Trop de tentatives. Réessayez dans une minute.","details":[]}';
+}
+
+error_page 413 = @erreur_413;
+location @erreur_413 {
+    default_type application/json;
+    return 413 '{"timestamp":"$time_iso8601","status":413,"error":"PAYLOAD_TOO_LARGE","message":"La requête dépasse la taille maximale autorisée.","details":[]}';
+}
+
+# --- En-têtes de sécurité ---
+# Déjà inclus (en-tetes-securite.conf) au niveau serveur par serveur-local/serveur-render,
+# donc hérités par toutes les locations ci-dessous PAR DÉFAUT. Piège nginx : add_header ne
+# s'hérite PAS dans une location qui déclare elle-même un add_header — repéré ici sur
+# /index.html, les assets versionnés et la carte publique (chacun ajoute son propre
+# Cache-Control/X-Cache-Status) : ces trois locations réincluent donc explicitement
+# en-tetes-securite.conf pour ne pas perdre silencieusement les en-têtes de sécurité. Les
+# autres locations (auth, api, actuator/health...) n'ont pas ce problème, aucun add_header
+# propre.
+#
+# Spring Security pose déjà X-Content-Type-Options/X-Frame-Options par défaut côté backend :
+# sans proxy_hide_header, les locations proxifiées renverraient CHAQUE en-tête en double
+# (celui du backend transmis tel quel + celui ajouté ici). nginx reste la seule source
+# faisant foi pour ces en-têtes (cohérent avec le reste du site, y compris les réponses
+# statiques) — d'où un proxy_hide_header sur chaque location qui fait un proxy_pass.
+
+# --- Surfaces explicitement refusées ---
+# Fichiers cachés (dotfiles) : le build Angular ne contient jamais .env/.git, mais défense
+# en profondeur si un tel fichier se retrouvait un jour dans l'image.
+location ~ /\. {
+    deny all;
+    return 404;
+}
+
+# /actuator/health en EGALITE EXACTE, déclarée avant le blocage général de /actuator plus
+# bas : chez nginx, une location "=" a toujours la priorité la plus haute (avant préfixes et
+# regex), donc cet ordre de déclaration ne change rien — la priorité est garantie par nginx
+# lui-même, pas par une coïncidence d'ordre de fichier.
+location = /actuator/health {
+    proxy_pass ${BACKEND_SCHEME}://backend;
+    proxy_ssl_server_name on;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header X-Frame-Options;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host ${BACKEND_HOST};
+}
+
+# Tout le reste d'/actuator (beans, env, mappings...) : jamais exposé publiquement — fuite
+# d'informations internes sinon. Deuxième couche indépendante de SPRINGDOC/Spring Security
+# (qui n'autorise déjà que /actuator/health, cf. docs/deployment/12-facteurs.md).
+location ^~ /actuator {
+    deny all;
+    return 404;
+}
+
+# Swagger UI / OpenAPI : déjà désactivable côté Spring (SPRINGDOC_SWAGGER_UI_ENABLED=false
+# en production), bloqué ici aussi en profondeur — ne doit jamais être exposé publiquement.
+location ^~ /swagger-ui {
+    deny all;
+    return 404;
+}
+location ^~ /v3/api-docs {
+    deny all;
+    return 404;
+}
+
+# --- API : limitation de débit + cache ciblé ---
+# ^~ sur toutes les locations /api*  et /actuator*/swagger* ci-dessus : empêche nginx de leur
+# préférer une location par expression régulière (ex. les assets statiques ~* \.(js|css)$
+# plus bas) même si une regex matchait un chemin improbable sous ces préfixes — la
+# correspondance par préfixe la plus longue gagne alors sans ambiguïté.
+#
+# burst=5 nodelay sur la zone auth : un utilisateur qui se trompe une fois de mot de passe
+# ne doit pas être bloqué dès sa 2e tentative (sans rafale, 5r/m = 1 requête toutes les 12s,
+# strictement). La rafale cible la force brute (des dizaines/centaines d'essais rapprochés),
+# pas une poignée de fautes de frappe humaines — nodelay traite les requêtes de la rafale
+# immédiatement (pas de mise en file d'attente/délai), jusqu'à épuisement du seau. Choix
+# détaillé (et comportement exact observé, 5 passent puis 429) dans
+# docs/deployment/serveur-web.md ; scripts/verifier-nginx.sh prouve les deux bornes.
+location ^~ /api/auth/ {
+    limit_req zone=zone_auth burst=5 nodelay;
+    proxy_pass ${BACKEND_SCHEME}://backend;
+    proxy_ssl_server_name on;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header X-Frame-Options;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host ${BACKEND_HOST};
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+# Carte publique (GET, sans authentification, cf. VergerController.cartePublique) : seule
+# route mise en cache — données peu volatiles, lues par un visiteur anonyme, cible idéale
+# pour réduire la charge backend. X-Cache-Status expose HIT/MISS pour la preuve.
+location = /api/vergers/public/carte {
+    proxy_cache cache_carte;
+    proxy_cache_valid 200 30s;
+    proxy_cache_key "$scheme$request_method$host$request_uri";
+    # Spring Security pose "Cache-Control: no-cache, no-store..." par défaut sur TOUTE
+    # réponse (politique générique, pas un choix délibéré pour CETTE route précise) ; par
+    # défaut nginx respecte cet en-tête et refuserait donc de mettre en cache malgré
+    # proxy_cache_valid ci-dessus. proxy_ignore_headers dit à nginx de décider lui-même
+    # (uniquement via proxy_cache_valid), sans changer l'en-tête réellement renvoyé au client.
+    proxy_ignore_headers Cache-Control Expires;
+    add_header X-Cache-Status $upstream_cache_status always;
+    include /etc/nginx/en-tetes-securite.conf;
+    limit_req zone=zone_api burst=20 nodelay;
+    proxy_pass ${BACKEND_SCHEME}://backend;
+    proxy_ssl_server_name on;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header X-Frame-Options;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host ${BACKEND_HOST};
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location ^~ /api/ {
+    limit_req zone=zone_api burst=20 nodelay;
+    proxy_pass ${BACKEND_SCHEME}://backend;
+    proxy_ssl_server_name on;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header X-Frame-Options;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host ${BACKEND_HOST};
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+# --- Frontend statique (bundle Angular) ---
+root /usr/share/nginx/html;
+index index.html;
+
+# index.html ne doit jamais être mis en cache : c'est lui qui référence les noms de fichiers
+# hashés du build courant (outputHashing: all, angular.json) — un cache obsolète pointerait
+# vers des assets qui n'existent plus après un nouveau déploiement.
+location = /index.html {
+    add_header Cache-Control "no-cache" always;
+    include /etc/nginx/en-tetes-securite.conf;
+    try_files $uri =404;
+}
+
+# Assets versionnés (nom de fichier haché par le build) : le contenu d'un nom de fichier
+# donné ne change jamais -> cache "immutable" un an, le navigateur ne revalide même pas.
+location ~* \.(js|css|woff2?|ttf|svg|png|jpg|jpeg|ico)$ {
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    include /etc/nginx/en-tetes-securite.conf;
+    try_files $uri =404;
+}
+
+# Repli SPA : toute route Angular (ex. /vergers/123, inexistante sur le disque) doit
+# resservir index.html (lui-même re-matché par la location "=" ci-dessus via l'redirection
+# interne de try_files, donc toujours avec Cache-Control: no-cache), pas un 404 nginx brut —
+# c'est le routeur Angular qui prend le relais côté client.
+location / {
+    try_files $uri $uri/ /index.html;
+}

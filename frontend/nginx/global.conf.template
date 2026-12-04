@@ -1,0 +1,52 @@
+# global.conf.template — directives de contexte http{} (conf.d est inclus directement
+# dans le bloc http{} du nginx.conf de l'image de base : ces directives y sont valides).
+# Rendu par docker-entrypoint-nginx.sh (envsubst sur ${BACKEND_HOST}/${BACKEND_PORT}
+# uniquement — toutes les variables nginx natives, ex. $host, restent intactes : envsubst
+# ne touche que les noms explicitement listés par l'entrypoint).
+
+# server_tokens off : ne révèle pas la version nginx dans l'en-tête Server — réduit la
+# surface de reconnaissance pour un attaquant qui chercherait un CVE connu pour une version.
+server_tokens off;
+
+# gzip : compresse les réponses texte (JS/CSS/JSON/HTML/SVG) avant envoi — réduit la bande
+# passante et le temps de chargement perçu, sans risque pour ce type de contenu (contrairement
+# à compresser du contenu déjà compressé comme des images).
+gzip on;
+gzip_comp_level 5;
+gzip_min_length 256;
+gzip_types text/plain text/css application/javascript application/json application/xml image/svg+xml;
+gzip_vary on;
+
+# Connexion persistante vers le backend : évite de rouvrir une connexion TCP (et son
+# three-way handshake, + TLS handshake si BACKEND_SCHEME=https) à chaque requête proxifiée.
+# keepalive fixe le nombre de connexions inactives conservées par worker ; nécessite
+# proxy_http_version 1.1 + Connection "" côté location (emplacements-partages.conf.template)
+# pour être effectivement réutilisée (sinon le client original imposerait Connection: close).
+# BACKEND_HOST/BACKEND_PORT diffèrent selon le mode : "backend"/"8083" en local
+# (docker-compose, nom de service résolu par le DNS interne Docker) ; en mode Render,
+# l'hôte/port publics du service backend (voir render.yaml et serveur-render.conf.template).
+upstream backend {
+    server ${BACKEND_HOST}:${BACKEND_PORT};
+    keepalive 32;
+}
+
+# --- Limitation de débit (une zone mémoire par type de route, par IP cliente) ---
+# $binary_remote_addr : forme compacte de l'IP (4 ou 16 octets), moins de mémoire que
+# $remote_addr (chaîne) pour un nombre égal d'IP suivies. 10m ~= 160 000 IP mémorisées.
+#
+# /api/auth/ (connexion, inscription) : 5 requêtes/minute/IP — cible la surface d'attaque la
+# plus sensible (force brute sur mot de passe, énumération de comptes). Volontairement strict.
+limit_req_zone $binary_remote_addr zone=zone_auth:10m rate=5r/m;
+# /api/ en général : plus permissif — un usage normal de l'application (tableau de bord,
+# carte, planification) peut légitimement émettre plusieurs requêtes rapprochées ; borne
+# surtout un usage abusif (scraping, bot), pas un visiteur humain normal.
+limit_req_zone $binary_remote_addr zone=zone_api:10m rate=120r/m;
+# Un dépassement renvoie 429 (Too Many Requests) — pas le 503 par défaut de nginx, plus
+# explicite pour un client ou un outil de supervision.
+limit_req_status 429;
+
+# Cache applicatif pour la carte publique (GET /api/vergers/public/carte) : 30 s de validité
+# (proxy_cache_valid, déclaré dans emplacements-partages.conf.template), 50 Mo max, entrées
+# inactives depuis 10 min purgées. use_temp_path=off : écrit directement dans la zone de clés,
+# évite une copie intermédiaire sur disque.
+proxy_cache_path /var/cache/nginx/carte levels=1:2 keys_zone=cache_carte:10m max_size=50m inactive=10m use_temp_path=off;

@@ -17,6 +17,12 @@
 #   saisie à la main par erreur si sync/generateValue étaient un jour retirés par mégarde).
 # - OLIVECONNECT_ADMIN_EMAIL / OLIVECONNECT_ADMIN_MOTDEPASSE (sync: false) : identifiants
 #   du compte administrateur initial (DataSeedingConfig) — jamais la valeur de dev par défaut.
+# - Nginx (frontend) : TLS_MODE=render désactive la redirection 80->443 et le certificat
+#   local (Render termine le TLS à son edge), BACKEND_HOST/PORT/SCHEME ciblent l'URL
+#   publique du backend (RENDER_EXTERNAL_HOSTNAME, pas le réseau privé Render — gratuit, cf.
+#   plan: free ci-dessus, le réseau privé exige un plan payant côté service RECEVANT le
+#   trafic). Voir docs/deployment/serveur-web.md pour le détail de la configuration nginx
+#   (commune aux deux modes) et docs/deployment/render.md pour le reste des variables.
 
 services:
   - type: web
@@ -55,8 +61,14 @@ services:
     healthCheckPath: /
     autoDeployTrigger: off
     envVars:
-      - key: BACKEND_ORIGIN
+      - key: TLS_MODE
+        value: render
+      - key: BACKEND_SCHEME
+        value: https
+      - key: BACKEND_PORT
+        value: "443"
+      - key: BACKEND_HOST
         fromService:
           name: oliveconnect-backend
           type: web
-          envVarKey: RENDER_EXTERNAL_URL
+          envVarKey: RENDER_EXTERNAL_HOSTNAME

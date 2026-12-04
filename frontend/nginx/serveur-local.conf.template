@@ -1,0 +1,37 @@
+# serveur-local.conf.template — mode TLS_MODE=local (par défaut, docker-compose) :
+# certificat auto-signé (scripts/generer-certificat-local.sh), redirection 80->443, HSTS
+# court. Rien ici n'a besoin d'envsubst (aucune ${VARIABLE}) — passé tel quel par
+# docker-entrypoint-nginx.sh, pour une raison de cohérence du mécanisme, pas de nécessité.
+
+# Tout trafic HTTP (port 80) est renvoyé vers HTTPS, jamais servi en clair — évite qu'un
+# visiteur reste sur une connexion non chiffrée par erreur (lien bookmarké en http://, faute
+# de frappe dans la barre d'adresse, etc.).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name _;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/cert.pem;
+    ssl_certificate_key /etc/nginx/certs/key.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    # HSTS en mode local : max-age COURT (5 min) et SANS includeSubDomains ni preload. Un
+    # HSTS long sur "localhost" forcerait le navigateur à exiger HTTPS pour TOUT localhost
+    # pendant des mois — y compris `ng serve` sur :4200 ou un accès direct au backend sur
+    # :8083 — cassant l'environnement de développement bien après ce test, et de façon peu
+    # évidente à diagnostiquer (le navigateur refuse silencieusement le HTTP). 5 minutes
+    # suffisent à démontrer la directive sans ce risque. Voir docs/deployment/serveur-web.md.
+    set $hsts_value "max-age=300";
+
+    include /etc/nginx/en-tetes-securite.conf;
+    include /etc/nginx/emplacements-partages.conf;
+}

@@ -1,42 +1,42 @@
 [
   {
     "vergerNom": "alibey",
-    "agriculteurEmail": "ali@gmail.com",
+    "agriculteurEmail": "agriculteur1@oliveconnect.tn",
     "date": "2026-12-03T06:00:00Z",
     "niveauMaturiteMesure": 0.74,
     "capteurId": "CAPT-ALIBEY-01"
   },
   {
     "vergerNom": "alibey",
-    "agriculteurEmail": "ali@gmail.com",
+    "agriculteurEmail": "agriculteur1@oliveconnect.tn",
     "date": "2026-12-03T18:00:00Z",
     "niveauMaturiteMesure": 0.83,
     "capteurId": "CAPT-ALIBEY-01"
   },
   {
     "vergerNom": "verger sioud",
-    "agriculteurEmail": "ali@gmail.com",
+    "agriculteurEmail": "agriculteur1@oliveconnect.tn",
     "date": "2026-12-03T06:00:00Z",
     "niveauMaturiteMesure": 0.62,
     "capteurId": "CAPT-SIOUD-01"
   },
   {
     "vergerNom": "verger sioud",
-    "agriculteurEmail": "ali@gmail.com",
+    "agriculteurEmail": "agriculteur1@oliveconnect.tn",
     "date": "2026-12-03T18:00:00Z",
     "niveauMaturiteMesure": 0.68,
     "capteurId": "CAPT-SIOUD-01"
   },
   {
     "vergerNom": "vergerammouna",
-    "agriculteurEmail": "sioudamna79@gmail.com",
+    "agriculteurEmail": "agriculteur2@oliveconnect.tn",
     "date": "2026-12-03T06:00:00Z",
     "niveauMaturiteMesure": 0.55,
     "capteurId": "CAPT-AMMOUNA-01"
   },
   {
     "vergerNom": "vergerammouna",
-    "agriculteurEmail": "sioudamna79@gmail.com",
+    "agriculteurEmail": "agriculteur2@oliveconnect.tn",
     "date": "2026-12-03T18:00:00Z",
     "niveauMaturiteMesure": 0.59,
     "capteurId": "CAPT-AMMOUNA-01"

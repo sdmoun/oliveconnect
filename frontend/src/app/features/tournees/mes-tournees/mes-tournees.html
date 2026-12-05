@@ -60,7 +60,13 @@
         </div>
 
         @if (tournee.statut === 'PLANIFIEE') {
-          <button type="button" (click)="demarrer(tournee)">Démarrer la tournée</button>
+          @if (estPrevuDansLeFutur(tournee)) {
+            <button type="button" disabled title="Cette tournée ne peut pas encore démarrer">
+              Prévue le {{ datePrevue(tournee) }}
+            </button>
+          } @else {
+            <button type="button" (click)="demarrer(tournee)">Démarrer la tournée</button>
+          }
         }
 
         @if (tournee.statut === 'EN_COURS') {

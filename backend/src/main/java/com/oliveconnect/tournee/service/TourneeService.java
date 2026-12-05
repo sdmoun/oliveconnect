@@ -154,6 +154,16 @@ public class TourneeService {
         }
     }
 
+    /** Règle métier : une tournée ne peut démarrer qu'à partir de son jour prévu (fuseau Africa/Tunis), pas en avance. */
+    private void verifierDateAtteinte(Tournee tournee) {
+        LocalDate jourTournee = tournee.getDateTournee().atZone(FuseauMetier.ZONE).toLocalDate();
+        if (jourTournee.isAfter(LocalDate.now(FuseauMetier.ZONE))) {
+            throw new BusinessRuleException("Cette tournée est prévue le "
+                    + DateTimeFormatter.ofPattern("dd/MM/yyyy").format(jourTournee)
+                    + ", elle ne peut pas démarrer avant cette date");
+        }
+    }
+
     /** Règle métier : le transport des olives jusqu'au pressoir nécessite au moins une benne. */
     private void verifierAuMoinsUneBenne(Collection<Ressource> ressources) {
         boolean auMoinsUneBenne = ressources.stream().anyMatch(r -> r.getType() == TypeRessource.BENNE);
@@ -314,6 +324,7 @@ public class TourneeService {
         if (tournee.getStatut() != StatutTournee.PLANIFIEE) {
             throw new BusinessRuleException("Seule une tournée PLANIFIEE peut démarrer");
         }
+        verifierDateAtteinte(tournee);
         tournee.setStatut(StatutTournee.EN_COURS);
         tournee.setDateDebut(Instant.now());
         Set<String> vergerIds = new HashSet<>();

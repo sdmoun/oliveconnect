@@ -56,6 +56,26 @@ export class MesTournees implements OnInit {
     return `https://www.google.com/maps?q=${point.latitude},${point.longitude}`;
   }
 
+  /**
+   * Même règle que TourneeService.verifierDateAtteinte côté backend (qui reste la seule
+   * protection réelle, celle-ci n'est qu'un confort d'affichage) : comparaison par jour
+   * calendaire dans le fuseau Africa/Tunis, pas l'heure locale du navigateur — un chef
+   * d'équipe connecté depuis un autre fuseau ne doit pas voir une date différente de celle
+   * qu'utilise le backend pour accepter ou refuser le démarrage.
+   */
+  private jourTunis(date: Date): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(date);
+  }
+
+  estPrevuDansLeFutur(tournee: TourneeDetail): boolean {
+    return this.jourTunis(new Date(tournee.dateTournee)) > this.jourTunis(new Date());
+  }
+
+  datePrevue(tournee: TourneeDetail): string {
+    const [annee, mois, jour] = this.jourTunis(new Date(tournee.dateTournee)).split('-');
+    return `${jour}/${mois}/${annee}`;
+  }
+
   demarrer(tournee: TourneeDetail): void {
     this.erreur.set(null);
     this.tourneeService.demarrer(tournee.id).subscribe({

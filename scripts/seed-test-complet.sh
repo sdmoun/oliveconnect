@@ -20,6 +20,15 @@ set -eu
 BASE_URL="${BASE_URL:-https://localhost}"
 CURL="curl -sk"
 
+# Fuseau métier (Africa/Tunis), pas UTC : TourneeService compare dateTournee au jour
+# calendaire Africa/Tunis (règle "une tournée ne peut pas démarrer avant son jour prévu",
+# session du 05/12). Entre 00h et 01h heure de Tunis, UTC est encore la veille — un script
+# qui calculerait "aujourd'hui" en UTC planifierait alors une tournée pour la veille et son
+# propre démarrage échouerait aussitôt en 409.
+jour_plus() { TZ=Africa/Tunis date -d "+$1 day" +%Y-%m-%d; }
+AUJOURDHUI=$(jour_plus 0)
+DEMAIN=$(jour_plus 1)
+
 if [ -f .env ]; then
     set -a
     . ./.env
@@ -164,11 +173,11 @@ creer_recolte() {
         -d "{\"vergerId\":\"$vergerId\",\"type\":\"$type\",\"dateSouhaitee\":\"$date\",\"quantiteEstimee\":$qte}" \
         | extraire_id
 }
-R_A=$(creer_recolte "$AGRI1_TOKEN" "$ALIBEY_ID" URGENTE 2026-12-08T08:00:00Z 300)
-R_B=$(creer_recolte "$AGRI1_TOKEN" "$SIOUD_ID" PLANIFIEE 2026-12-10T07:00:00Z 800)
-R_C=$(creer_recolte "$AGRI2_TOKEN" "$AMMOUNA_ID" PLANIFIEE 2026-12-09T07:00:00Z 600)
-R_D=$(creer_recolte "$AGRI1_TOKEN" "$ALIBEY_ID" PLANIFIEE 2026-12-11T07:00:00Z 400)
-R_E=$(creer_recolte "$AGRI2_TOKEN" "$AMMOUNA_ID" PLANIFIEE 2026-12-12T07:00:00Z 250)
+R_A=$(creer_recolte "$AGRI1_TOKEN" "$ALIBEY_ID" URGENTE "$(jour_plus 1)T08:00:00Z" 300)
+R_B=$(creer_recolte "$AGRI1_TOKEN" "$SIOUD_ID" PLANIFIEE "${AUJOURDHUI}T07:00:00Z" 800)
+R_C=$(creer_recolte "$AGRI2_TOKEN" "$AMMOUNA_ID" PLANIFIEE "$(jour_plus 2)T07:00:00Z" 600)
+R_D=$(creer_recolte "$AGRI1_TOKEN" "$ALIBEY_ID" PLANIFIEE "${DEMAIN}T07:00:00Z" 400)
+R_E=$(creer_recolte "$AGRI2_TOKEN" "$AMMOUNA_ID" PLANIFIEE "$(jour_plus 3)T07:00:00Z" 250)
 exiger "$R_A" "déclaration récolte A (alibey, restera VALIDEE via une alerte)"
 exiger "$R_B" "déclaration récolte B (verger sioud, ira jusqu'à TERMINEE)"
 exiger "$R_C" "déclaration récolte C (vergerammouna, sera ANNULEE)"
@@ -201,10 +210,10 @@ planifier_tournee() {
         -d "{\"dateTournee\":\"$date\",\"chefEquipeId\":\"$CHEF_ID\",\"recolteIds\":$recolteIds_json,\"ressources\":$ressources_json}" \
         | extraire_id
 }
-TOURNEE1_ID=$(planifier_tournee "$COLLECTE_TOKEN" 2026-12-10T06:00:00Z "[\"$R_B\"]" \
-    "[{\"ressourceId\":\"$BENNE1_ID\",\"creneauDebut\":\"2026-12-10T06:00:00Z\",\"creneauFin\":\"2026-12-10T12:00:00Z\"},{\"ressourceId\":\"$TRACTEUR1_ID\",\"creneauDebut\":\"2026-12-10T06:00:00Z\",\"creneauFin\":\"2026-12-10T12:00:00Z\"},{\"ressourceId\":\"$OUVRIER1_ID\",\"creneauDebut\":\"2026-12-10T06:00:00Z\",\"creneauFin\":\"2026-12-10T12:00:00Z\"}]")
-TOURNEE2_ID=$(planifier_tournee "$COLLECTE_TOKEN" 2026-12-11T06:00:00Z "[\"$R_D\"]" \
-    "[{\"ressourceId\":\"$BENNE1_ID\",\"creneauDebut\":\"2026-12-11T06:00:00Z\",\"creneauFin\":\"2026-12-11T12:00:00Z\"},{\"ressourceId\":\"$TRACTEUR1_ID\",\"creneauDebut\":\"2026-12-11T06:00:00Z\",\"creneauFin\":\"2026-12-11T12:00:00Z\"}]")
+TOURNEE1_ID=$(planifier_tournee "$COLLECTE_TOKEN" "${AUJOURDHUI}T06:00:00Z" "[\"$R_B\"]" \
+    "[{\"ressourceId\":\"$BENNE1_ID\",\"creneauDebut\":\"${AUJOURDHUI}T06:00:00Z\",\"creneauFin\":\"${AUJOURDHUI}T12:00:00Z\"},{\"ressourceId\":\"$TRACTEUR1_ID\",\"creneauDebut\":\"${AUJOURDHUI}T06:00:00Z\",\"creneauFin\":\"${AUJOURDHUI}T12:00:00Z\"},{\"ressourceId\":\"$OUVRIER1_ID\",\"creneauDebut\":\"${AUJOURDHUI}T06:00:00Z\",\"creneauFin\":\"${AUJOURDHUI}T12:00:00Z\"}]")
+TOURNEE2_ID=$(planifier_tournee "$COLLECTE_TOKEN" "${DEMAIN}T06:00:00Z" "[\"$R_D\"]" \
+    "[{\"ressourceId\":\"$BENNE1_ID\",\"creneauDebut\":\"${DEMAIN}T06:00:00Z\",\"creneauFin\":\"${DEMAIN}T12:00:00Z\"},{\"ressourceId\":\"$TRACTEUR1_ID\",\"creneauDebut\":\"${DEMAIN}T06:00:00Z\",\"creneauFin\":\"${DEMAIN}T12:00:00Z\"}]")
 exiger "$TOURNEE1_ID" "planification tournée 1"
 exiger "$TOURNEE2_ID" "planification tournée 2"
 echo "  tournée 1 (vers TERMINEE) = $TOURNEE1_ID ; tournée 2 (vers ANNULEE) = $TOURNEE2_ID"

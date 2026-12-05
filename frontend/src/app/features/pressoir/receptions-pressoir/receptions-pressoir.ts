@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { QualiteOlive } from '../../../core/models/enums';
 import { Pressoir, ReceptionPressoir } from '../../../core/models/pressoir.model';
-import { Ressource } from '../../../core/models/ressource.model';
+import { RessourceBenne } from '../../../core/models/ressource.model';
+import { TourneeRecevable } from '../../../core/models/tournee.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { PressoirService } from '../../../core/services/pressoir.service';
 import { RessourceService } from '../../../core/services/ressource.service';
+import { TourneeService } from '../../../core/services/tournee.service';
 import { UtilisateurService } from '../../../core/services/utilisateur.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
@@ -21,7 +23,8 @@ export class ReceptionsPressoir implements OnInit {
   private readonly authService = inject(AuthService);
 
   readonly pressoirs = signal<Pressoir[]>([]);
-  readonly bennes = signal<Ressource[]>([]);
+  readonly bennes = signal<RessourceBenne[]>([]);
+  readonly tournees = signal<TourneeRecevable[]>([]);
   readonly receptions = signal<ReceptionPressoir[]>([]);
   readonly pressoirSelectionne = signal<string | null>(null);
   readonly erreur = signal<string | null>(null);
@@ -40,11 +43,13 @@ export class ReceptionsPressoir implements OnInit {
   constructor(
     private readonly pressoirService: PressoirService,
     private readonly ressourceService: RessourceService,
+    private readonly tourneeService: TourneeService,
     private readonly utilisateurService: UtilisateurService,
   ) {}
 
   ngOnInit(): void {
-    this.ressourceService.findAll({ type: 'BENNE' }).subscribe((bennes) => this.bennes.set(bennes));
+    this.ressourceService.bennesDisponibles().subscribe((bennes) => this.bennes.set(bennes));
+    this.tourneeService.recevables().subscribe((tournees) => this.tournees.set(tournees));
 
     if (this.estResponsablePressoir()) {
       this.chargerMonProprePressoir();

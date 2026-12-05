@@ -9,6 +9,7 @@ import {
   TerminerTourneeRequest,
   Tournee,
   TourneeDetail,
+  TourneeRecevable,
 } from '../models/tournee.model';
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +34,11 @@ export class TourneeService {
   /** Vue enrichie, comme l'écran « Tournées » : vergers (nom + localisation), agriculteur, quantités. */
   mesTournees(): Observable<TourneeDetail[]> {
     return this.http.get<TourneeDetail[]>(`${this.baseUrl}/mes-tournees`);
+  }
+
+  /** Liste déroulante « Tournée » de l'écran Réceptions au pressoir — filtre EN_COURS/TERMINEE déjà appliqué côté serveur. */
+  recevables(): Observable<TourneeRecevable[]> {
+    return this.http.get<TourneeRecevable[]>(`${this.baseUrl}/recevables`);
   }
 
   demarrer(id: string): Observable<Tournee> {

@@ -3,7 +3,12 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TypeRessource } from '../models/enums';
-import { CalendrierRessourceEntry, CreateRessourceRequest, Ressource } from '../models/ressource.model';
+import {
+  CalendrierRessourceEntry,
+  CreateRessourceRequest,
+  Ressource,
+  RessourceBenne,
+} from '../models/ressource.model';
 
 @Injectable({ providedIn: 'root' })
 export class RessourceService {
@@ -22,6 +27,11 @@ export class RessourceService {
     const params: Record<string, string> = { date: filtres.date };
     if (filtres.type) params['type'] = filtres.type;
     return this.http.get<Ressource[]>(`${this.baseUrl}/disponibles`, { params });
+  }
+
+  /** Liste déroulante « Benne » de l'écran Réceptions au pressoir — statut DISPONIBLE filtré côté serveur. */
+  bennesDisponibles(): Observable<RessourceBenne[]> {
+    return this.http.get<RessourceBenne[]>(`${this.baseUrl}/bennes-disponibles`);
   }
 
   create(request: CreateRessourceRequest): Observable<Ressource> {

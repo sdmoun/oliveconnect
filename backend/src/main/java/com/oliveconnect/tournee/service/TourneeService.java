@@ -26,6 +26,7 @@ import com.oliveconnect.tournee.dto.RecolteDetailDto;
 import com.oliveconnect.tournee.dto.RessourceDetailDto;
 import com.oliveconnect.tournee.dto.TerminerTourneeRequest;
 import com.oliveconnect.tournee.dto.TourneeDetailResponse;
+import com.oliveconnect.tournee.dto.TourneeRecevableResponse;
 import com.oliveconnect.tournee.entity.AffectationRessource;
 import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.repository.TourneeRepository;
@@ -265,6 +266,25 @@ public class TourneeService {
     private String nomComplet(Map<String, Utilisateur> utilisateursParId, String id) {
         Utilisateur utilisateur = utilisateursParId.get(id);
         return utilisateur != null ? utilisateur.getPrenom() + " " + utilisateur.getNom() : id;
+    }
+
+    /**
+     * Dropdown "Tournée" de l'écran Réceptions au pressoir (RESPONSABLE_PRESSOIR) : même
+     * notion de statut recevable que ReceptionPressoirService.STATUTS_AUTORISES — tenue ici
+     * séparément (domaine tournée, pas pressoir) ; si cette liste de statuts change un jour
+     * côté pressoir, vérifier qu'elle doit aussi changer ici.
+     */
+    private static final Set<StatutTournee> STATUTS_RECEVABLES_PRESSOIR =
+            Set.of(StatutTournee.EN_COURS, StatutTournee.TERMINEE);
+
+    public List<TourneeRecevableResponse> findRecevables() {
+        List<Tournee> tournees = tourneeRepository.findByStatutIn(STATUTS_RECEVABLES_PRESSOIR);
+        Set<String> chefIds = tournees.stream().map(Tournee::getChefEquipeId).collect(Collectors.toSet());
+        Map<String, Utilisateur> utilisateursParId = utilisateurService.findAllById(chefIds).stream()
+                .collect(Collectors.toMap(Utilisateur::getId, Function.identity()));
+        return tournees.stream()
+                .map(t -> TourneeRecevableResponse.from(t, nomComplet(utilisateursParId, t.getChefEquipeId())))
+                .toList();
     }
 
     public List<Tournee> findByChefEquipe(String chefEquipeId) {

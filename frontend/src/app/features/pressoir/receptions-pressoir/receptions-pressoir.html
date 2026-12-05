@@ -30,8 +30,18 @@
 
   @if (pressoirSelectionne()) {
     <form class="formulaire" [formGroup]="form" (ngSubmit)="enregistrer()">
-      <label for="tourneeId">Identifiant de la tournée</label>
-      <input id="tourneeId" type="text" formControlName="tourneeId" />
+      <label for="tourneeId">Tournée</label>
+      <select id="tourneeId" formControlName="tourneeId">
+        <option value="" disabled selected>Choisir une tournée</option>
+        @for (tournee of tournees(); track tournee.id) {
+          <option [value]="tournee.id">
+            {{ tournee.dateTournee | date: 'short' }} — {{ tournee.chefEquipeNom }} ({{ tournee.statut }})
+          </option>
+        }
+      </select>
+      @if (tournees().length === 0) {
+        <p class="vide">Aucune tournée en cours ou terminée pour le moment.</p>
+      }
 
       <label for="benneRessourceId">Benne</label>
       <select id="benneRessourceId" formControlName="benneRessourceId">

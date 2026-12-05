@@ -79,3 +79,15 @@ export interface TourneeDetail {
   dateDebut?: string;
   dateFin?: string;
 }
+
+/**
+ * Vue minimale d'une tournée recevable au pressoir (EN_COURS ou TERMINEE) : alimente la
+ * liste déroulante « Tournée » de l'écran Réceptions au pressoir (RESPONSABLE_PRESSOIR n'a
+ * pas accès à TourneeDetail, voir GET /api/tournees/recevables côté backend).
+ */
+export interface TourneeRecevable {
+  id: string;
+  dateTournee: string;
+  chefEquipeNom: string;
+  statut: StatutTournee;
+}

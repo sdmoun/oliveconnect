@@ -55,6 +55,11 @@ public class RessourceService {
         return ressourceRepository.findByType(type);
     }
 
+    /** Dropdown "Benne" de l'écran Réceptions au pressoir : uniquement les bennes au statut DISPONIBLE. */
+    public List<Ressource> findBennesDisponibles() {
+        return ressourceRepository.findByTypeAndStatut(TypeRessource.BENNE, StatutRessource.DISPONIBLE);
+    }
+
     /** Requête groupée ($in) : utilisée pour enrichir une liste sans un appel par élément (pas de N+1). */
     public List<Ressource> findAllById(Collection<String> ids) {
         return StreamSupport.stream(ressourceRepository.findAllById(ids).spliterator(), false).toList();

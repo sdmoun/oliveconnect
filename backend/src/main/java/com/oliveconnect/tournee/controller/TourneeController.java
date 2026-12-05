@@ -5,6 +5,7 @@ import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
 import com.oliveconnect.tournee.dto.TerminerTourneeRequest;
 import com.oliveconnect.tournee.dto.TourneeDetailResponse;
+import com.oliveconnect.tournee.dto.TourneeRecevableResponse;
 import com.oliveconnect.tournee.dto.TourneeResponse;
 import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.service.TourneeService;
@@ -57,6 +58,20 @@ public class TourneeController {
     public List<TourneeDetailResponse> mesTournees(Authentication authentication) {
         String chefEquipeId = utilisateurService.findByEmail(authentication.getName()).getId();
         return tourneeService.findByChefEquipeDetaille(chefEquipeId);
+    }
+
+    /**
+     * Dropdown "Tournée" de l'écran Réceptions au pressoir : DTO minimal (id, date, chef,
+     * statut), accessible à RESPONSABLE_PRESSOIR sans lui ouvrir GET /api/tournees (réservé
+     * à RESPONSABLE_COLLECTE/RESPONSABLE_LOGISTIQUE/ADMINISTRATEUR — moindre privilège).
+     * Filtre EN_COURS/TERMINEE appliqué côté serveur (TourneeService.findRecevables), jamais
+     * côté Angular — cohérent avec la règle déjà appliquée par
+     * ReceptionPressoirService.enregistrer (refus 409 sinon).
+     */
+    @GetMapping("/recevables")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
+    public List<TourneeRecevableResponse> recevables() {
+        return tourneeService.findRecevables();
     }
 
     @GetMapping("/{id}")

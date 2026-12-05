@@ -152,6 +152,47 @@ class TourneeAccessControlTest {
     }
 
     @Test
+    void findAll_responsablePressoir_403() throws Exception {
+        // Moindre privilège : ce rôle n'a pas accès à la vue complète (récoltes, ressources
+        // affectées) réservée à RESPONSABLE_COLLECTE/RESPONSABLE_LOGISTIQUE/ADMINISTRATEUR —
+        // voir /api/tournees/recevables pour son propre endpoint minimal, ci-dessous.
+        Utilisateur responsablePressoir = creerUtilisateur(RoleUtilisateur.RESPONSABLE_PRESSOIR);
+
+        mockMvc.perform(get("/api/tournees")
+                        .header("Authorization", "Bearer " + token(responsablePressoir)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void findAll_agriculteur_403() throws Exception {
+        Utilisateur agriculteur = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+
+        mockMvc.perform(get("/api/tournees")
+                        .header("Authorization", "Bearer " + token(agriculteur)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void recevables_responsablePressoir_200() throws Exception {
+        // Endpoint minimal dédié : alimente la liste déroulante des tournées sur l'écran
+        // « Réceptions au pressoir » sans ouvrir la vue complète GET /api/tournees.
+        Utilisateur responsablePressoir = creerUtilisateur(RoleUtilisateur.RESPONSABLE_PRESSOIR);
+
+        mockMvc.perform(get("/api/tournees/recevables")
+                        .header("Authorization", "Bearer " + token(responsablePressoir)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void recevables_agriculteur_403() throws Exception {
+        Utilisateur agriculteur = creerUtilisateur(RoleUtilisateur.AGRICULTEUR);
+
+        mockMvc.perform(get("/api/tournees/recevables")
+                        .header("Authorization", "Bearer " + token(agriculteur)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void findAllRecoltes_chefEquipe_403() throws Exception {
         Utilisateur chef = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
 

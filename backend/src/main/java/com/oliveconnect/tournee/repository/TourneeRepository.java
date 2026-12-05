@@ -5,11 +5,19 @@ import com.oliveconnect.tournee.entity.Tournee;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface TourneeRepository extends MongoRepository<Tournee, String> {
 
     List<Tournee> findByStatut(StatutTournee statut);
+
+    /**
+     * $in sur statut : utilisé par /api/tournees/recevables (EN_COURS ou TERMINEE) — reste
+     * un préfixe exact de l'index {statut:1, dateTournee:1} (règle ESR : l'égalité, même
+     * exprimée en $in sur un ensemble de valeurs, reste la partie "Equality" de l'index).
+     */
+    List<Tournee> findByStatutIn(Collection<StatutTournee> statuts);
 
     /** Égalité sur statut puis plage sur dateTournee : préfixe exact de l'index {statut:1, dateTournee:1} (règle ESR). */
     List<Tournee> findByStatutAndDateTourneeBetween(StatutTournee statut, Instant debut, Instant fin);

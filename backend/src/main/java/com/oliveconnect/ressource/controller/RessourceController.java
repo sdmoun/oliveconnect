@@ -4,6 +4,7 @@ import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.ressource.dto.CalendrierRessourceResponse;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
+import com.oliveconnect.ressource.dto.RessourceBenneResponse;
 import com.oliveconnect.ressource.dto.RessourceResponse;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
@@ -51,6 +52,17 @@ public class RessourceController {
             @RequestParam(required = false) TypeRessource type,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ressourceService.findDisponibles(type, date).stream().map(RessourceResponse::from).toList();
+    }
+
+    /**
+     * Dropdown "Benne" de l'écran Réceptions au pressoir : DTO minimal (id, libelle),
+     * accessible à RESPONSABLE_PRESSOIR sans lui ouvrir GET /api/ressources (réservé à
+     * RESPONSABLE_LOGISTIQUE/RESPONSABLE_COLLECTE/ADMINISTRATEUR — moindre privilège).
+     */
+    @GetMapping("/bennes-disponibles")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
+    public List<RessourceBenneResponse> bennesDisponibles() {
+        return ressourceService.findBennesDisponibles().stream().map(RessourceBenneResponse::from).toList();
     }
 
     @GetMapping("/{id}")

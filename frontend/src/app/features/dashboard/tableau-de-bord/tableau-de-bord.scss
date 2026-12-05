@@ -36,17 +36,50 @@
   color: var(--text-muted);
 }
 
+// Badge d'icône rond, même esprit que les cartes de l'accueil (docs/design) : un repère
+// visuel coloré, pas un simple emoji flottant dans le texte.
+.icone-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--olive-creme, #eae3d0);
+  font-size: 1.25rem;
+}
+
 .carte-globale {
-  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
   border-radius: 0.75rem;
   border: 1px solid var(--border-color);
   background: var(--surface-color);
   margin-bottom: 1.25rem;
   max-width: 24rem;
 
-  h2 {
-    margin: 0 0 0.6rem;
-    font-size: 1rem;
+  .contenu {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .libelle {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.15rem;
+  }
+
+  .valeur {
+    margin: 0 0 0.4rem;
+    font-family: var(--font-titre);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text-color);
   }
 }
 
@@ -57,13 +90,16 @@
 }
 
 .carte {
-  padding: 1rem;
+  padding: 1.1rem 1.25rem;
   border-radius: 0.75rem;
   border: 1px solid var(--border-color);
   background: var(--surface-color);
 
   h2 {
-    margin: 0 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
     font-size: 1.05rem;
   }
 }
@@ -71,18 +107,23 @@
 .indicateur {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
+  gap: 0.2rem;
+  margin-bottom: 0.9rem;
 
   .libelle {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
   }
 
   .valeur {
-    font-size: 0.8rem;
+    font-family: var(--font-titre);
+    font-size: 1.25rem;
+    font-weight: 700;
     color: var(--text-color);
+    margin-bottom: 0.3rem;
   }
 }
 

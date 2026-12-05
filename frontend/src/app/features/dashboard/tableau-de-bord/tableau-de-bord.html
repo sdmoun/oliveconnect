@@ -15,16 +15,19 @@
 
   @if (statistiqueGlobale()) {
     <article class="carte-globale">
-      <h2>Taux de remplissage moyen des bennes</h2>
-      <div class="barre">
-        <div
-          class="remplissage"
-          [style.width.%]="pourcentage(statistiqueGlobale()!.tauxRemplissageBennes, 1)"
-        ></div>
+      <span class="icone-badge">🪣</span>
+      <div class="contenu">
+        <span class="libelle">Taux de remplissage moyen des bennes</span>
+        <p class="valeur">
+          {{ ((statistiqueGlobale()!.tauxRemplissageBennes ?? 0) * 100) | number: '1.0-0' }}%
+        </p>
+        <div class="barre">
+          <div
+            class="remplissage"
+            [style.width.%]="pourcentage(statistiqueGlobale()!.tauxRemplissageBennes, 1)"
+          ></div>
+        </div>
       </div>
-      <p class="valeur">
-        {{ ((statistiqueGlobale()!.tauxRemplissageBennes ?? 0) * 100) | number: '1.0-0' }}%
-      </p>
     </article>
   }
 
@@ -35,25 +38,25 @@
   <div class="grille">
     @for (stat of statistiquesVergers(); track stat.id) {
       <article class="carte">
-        <h2>{{ nomVerger(stat.vergerId) }}</h2>
+        <h2><span class="icone-badge">🌳</span>{{ nomVerger(stat.vergerId) }}</h2>
 
         <div class="indicateur">
           <span class="libelle">Rendement moyen</span>
+          <span class="valeur">{{ (stat.rendementMoyen ?? 0) | number: '1.1-1' }} kg/ha</span>
           <div class="barre">
             <div class="remplissage" [style.width.%]="pourcentage(stat.rendementMoyen, 10)"></div>
           </div>
-          <span class="valeur">{{ (stat.rendementMoyen ?? 0) | number: '1.1-1' }} kg/ha</span>
         </div>
 
         <div class="indicateur">
           <span class="libelle">Délai moyen de collecte</span>
+          <span class="valeur">{{ (stat.delaiMoyenCollecteHeures ?? 0) | number: '1.0-1' }} h</span>
           <div class="barre">
             <div
               class="remplissage"
               [style.width.%]="pourcentage(stat.delaiMoyenCollecteHeures, 48)"
             ></div>
           </div>
-          <span class="valeur">{{ (stat.delaiMoyenCollecteHeures ?? 0) | number: '1.0-1' }} h</span>
         </div>
       </article>
     }

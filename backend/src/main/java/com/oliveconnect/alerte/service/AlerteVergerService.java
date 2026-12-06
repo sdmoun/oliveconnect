@@ -12,6 +12,8 @@ import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.notification.service.NotificationService;
 import com.oliveconnect.security.CurrentUser;
 import com.oliveconnect.security.CurrentUserProvider;
+import com.oliveconnect.utilisateur.entity.Utilisateur;
+import com.oliveconnect.utilisateur.service.UtilisateurService;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
 import org.springframework.stereotype.Service;
@@ -27,13 +29,16 @@ public class AlerteVergerService {
     private final VergerService vergerService;
     private final NotificationService notificationService;
     private final CurrentUserProvider currentUserProvider;
+    private final UtilisateurService utilisateurService;
 
     public AlerteVergerService(AlerteVergerRepository alerteRepository, VergerService vergerService,
-                                NotificationService notificationService, CurrentUserProvider currentUserProvider) {
+                                NotificationService notificationService, CurrentUserProvider currentUserProvider,
+                                UtilisateurService utilisateurService) {
         this.alerteRepository = alerteRepository;
         this.vergerService = vergerService;
         this.notificationService = notificationService;
         this.currentUserProvider = currentUserProvider;
+        this.utilisateurService = utilisateurService;
     }
 
     public AlerteVerger signaler(String agriculteurId, CreateAlerteRequest request) {
@@ -55,7 +60,28 @@ public class AlerteVergerService {
         } else {
             vergerService.updateStatut(verger.getId(), StatutVerger.MATURITE_OPTIMALE);
         }
+
+        // L'agriculteur, lui, reçoit un message éphémère à l'écran (pas de notification stockée).
+        Utilisateur agriculteur = utilisateurService.findById(agriculteurId);
+        notificationService.notifierResponsablesCollecte("ALERTE_SIGNALEE",
+                "Nouvelle alerte « " + libelle(request.type()) + " » signalée par " + agriculteur.getPrenom() + " "
+                        + agriculteur.getNom() + " sur le verger « " + verger.getNom() + " » : " + resume(request.description()));
         return saved;
+    }
+
+    private static String libelle(TypeAlerte type) {
+        return switch (type) {
+            case MATURITE_OPTIMALE -> "Maturité optimale";
+            case PLUIE -> "Pluie";
+            case RAVAGEUR -> "Ravageur";
+            case AUTRE -> "Autre";
+        };
+    }
+
+    /** Description tronquée : la notification reste lisible dans le panneau, le détail est sur l'écran Alertes. */
+    private static String resume(String description) {
+        String texte = description == null ? "" : description.strip();
+        return texte.length() <= 120 ? texte : texte.substring(0, 117) + "…";
     }
 
     public AlerteVerger findById(String id) {
@@ -113,7 +139,8 @@ public class AlerteVergerService {
         if (nouveauStatut == StatutAlerte.TRAITEE || nouveauStatut == StatutAlerte.IGNOREE) {
             notificationService.envoyer(
                     alerte.getAgriculteurId(), "ALERTE_TRAITEE",
-                    "Votre signalement sur le verger " + alerte.getVergerSnapshot().getNom() + " a été " + nouveauStatut
+                    "Votre signalement sur le verger « " + alerte.getVergerSnapshot().getNom() + " » a été "
+                            + (nouveauStatut == StatutAlerte.TRAITEE ? "traité" : "ignoré")
             );
         }
         return saved;

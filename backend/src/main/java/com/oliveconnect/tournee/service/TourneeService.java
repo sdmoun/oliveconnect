@@ -43,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -111,13 +112,15 @@ public class TourneeService {
         String dateFormatee = DateTimeFormatter.ofPattern("dd/MM/yyyy")
                 .withZone(FuseauMetier.ZONE)
                 .format(request.dateTournee());
-        request.recolteIds().forEach(recolteId -> {
-            Recolte recolte = recolteService.affecterATournee(recolteId, saved.getId());
-            notificationService.envoyer(
-                    recolte.getAgriculteurId(), "RECOLTE_PLANIFIEE",
-                    "Votre récolte du verger " + recolte.getVergerId() + " est planifiée le " + dateFormatee
-            );
-        });
+        List<Recolte> recoltesAffectees = request.recolteIds().stream()
+                .map(recolteId -> recolteService.affecterATournee(recolteId, saved.getId()))
+                .toList();
+        Map<String, String> nomsVergers = nomsVergers(recoltesAffectees);
+        recoltesAffectees.forEach(recolte -> notificationService.envoyer(
+                recolte.getAgriculteurId(), "RECOLTE_PLANIFIEE",
+                "Votre récolte du verger « " + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
+                        + " » est planifiée le " + dateFormatee
+        ));
         saved.setRecolteIds(request.recolteIds());
 
         if (request.ressources() != null) {
@@ -327,13 +330,16 @@ public class TourneeService {
         verifierDateAtteinte(tournee);
         tournee.setStatut(StatutTournee.EN_COURS);
         tournee.setDateDebut(Instant.now());
-        Set<String> vergerIds = new HashSet<>();
-        tournee.getRecolteIds().forEach(recolteId -> {
-            Recolte recolte = recolteService.demarrer(recolteId);
-            vergerIds.add(recolte.getVergerId());
-        });
-        vergerIds.forEach(vergerId -> vergerService.updateStatut(vergerId, StatutVerger.EN_COURS_RECOLTE));
-        return tourneeRepository.save(tournee);
+        List<Recolte> recoltes = tournee.getRecolteIds().stream().map(recolteService::demarrer).toList();
+        recoltes.stream().map(Recolte::getVergerId).distinct()
+                .forEach(vergerId -> vergerService.updateStatut(vergerId, StatutVerger.EN_COURS_RECOLTE));
+        Tournee sauvegardee = tourneeRepository.save(tournee);
+
+        Map<String, String> nomsVergers = nomsVergers(recoltes);
+        recoltes.forEach(recolte -> notificationService.envoyer(recolte.getAgriculteurId(), "RECOLTE_EN_COURS",
+                "L'équipe de récolte est arrivée : la récolte de votre verger « "
+                        + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId()) + " » a commencé."));
+        return sauvegardee;
     }
 
     public Tournee mettreAJourAvancement(String id, AvancementRequest request) {
@@ -386,14 +392,21 @@ public class TourneeService {
         }
 
         Set<String> vergerIds = new HashSet<>();
+        List<Recolte> recoltesTerminees = new ArrayList<>();
         double total = 0;
         for (String recolteId : tournee.getRecolteIds()) {
             double quantite = quantitesParRecolteId.get(recolteId);
             Recolte recolte = recolteService.terminer(recolteId, quantite);
             vergerIds.add(recolte.getVergerId());
+            recoltesTerminees.add(recolte);
             total += quantite;
         }
         vergerIds.forEach(this::mettreAJourStatutVergerApresFinTournee);
+
+        Map<String, String> nomsVergers = nomsVergers(recoltesTerminees);
+        recoltesTerminees.forEach(recolte -> notificationService.envoyer(recolte.getAgriculteurId(), "RECOLTE_TERMINEE",
+                "La récolte de votre verger « " + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
+                        + " » est terminée : " + formaterKg(recolte.getQuantiteRecoltee()) + " récoltés."));
 
         tournee.setStatut(StatutTournee.TERMINEE);
         tournee.setDateFin(Instant.now());
@@ -455,8 +468,27 @@ public class TourneeService {
             throw new BusinessRuleException("Seule une tournée PLANIFIEE peut être annulée");
         }
         tournee.setStatut(StatutTournee.ANNULEE);
-        tournee.getRecolteIds().forEach(recolteService::retirerDeTournee);
-        return tourneeRepository.save(tournee);
+        List<Recolte> recoltes = tournee.getRecolteIds().stream().map(recolteService::retirerDeTournee).toList();
+        Tournee sauvegardee = tourneeRepository.save(tournee);
+
+        String jour = FuseauMetier.formaterJour(tournee.getDateTournee());
+        Map<String, String> nomsVergers = nomsVergers(recoltes);
+        recoltes.forEach(recolte -> notificationService.envoyer(recolte.getAgriculteurId(), "TOURNEE_ANNULEE",
+                "La tournée du " + jour + " prévue sur votre verger « "
+                        + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
+                        + " » a été annulée. Votre récolte reste validée et sera replanifiée."));
+        return sauvegardee;
+    }
+
+    /** Nom des vergers des récoltes, en une seule requête groupée ($in) — pas une par récolte. */
+    private Map<String, String> nomsVergers(Collection<Recolte> recoltes) {
+        Set<String> vergerIds = recoltes.stream().map(Recolte::getVergerId).collect(Collectors.toSet());
+        return vergerService.findAllById(vergerIds).stream().collect(Collectors.toMap(Verger::getId, Verger::getNom));
+    }
+
+    private static String formaterKg(Double quantite) {
+        double q = quantite != null ? quantite : 0;
+        return (q == Math.rint(q) ? String.valueOf((long) q) : String.valueOf(q)) + " kg";
     }
 
     /** Un CHEF_EQUIPE ne peut agir que sur une tournée dont il est le chef ; les autres rôles ne sont pas restreints. */

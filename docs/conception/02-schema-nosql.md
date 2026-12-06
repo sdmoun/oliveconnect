@@ -395,6 +395,33 @@ pour éviter les lectures-avant-écriture concurrentes.
   supprimé et remplacé par ce second composé qui le couvre en préfixe tout en
   servant en plus le tri) ; **index TTL** `{dateEnvoi: 1}, expireAfterSeconds:
   7776000` (purge auto après 90 jours).
+- **« Tout marquer comme lu »** (`PATCH /api/notifications/lues`, à
+  l'ouverture de la cloche) : un seul `updateMany({destinataireId, lue:
+  false}, {$set: {lue: true}})` (`@Update` sur `NotificationRepository`),
+  servi par le composé `{destinataireId: 1, lue: 1}` — pas de lecture
+  préalable des documents. Le destinataire vient du jeton, jamais d'un
+  paramètre.
+- **Événements et destinataires** (`typeEvenement`). Un message est stocké
+  pour chaque destinataire ; quand il y en a plusieurs (responsables de
+  collecte), ils sont écrits en un seul `insertMany`
+  (`NotificationService.envoyerATous`). Le nom du verger est résolu à
+  l'écriture (requête groupée), le message étant un texte figé.
+
+  | `typeEvenement` | Déclencheur | Destinataire |
+  |---|---|---|
+  | `RECOLTE_DECLAREE` | `RecolteService.declarer` | responsables de collecte actifs |
+  | `RECOLTE_ANNULEE` | `RecolteService.annuler` (par l'agriculteur) | responsables de collecte actifs |
+  | `ALERTE_SIGNALEE` | `AlerteVergerService.signaler` | responsables de collecte actifs |
+  | `RECOLTE_VALIDEE` | `RecolteService.valider` | agriculteur |
+  | `RECOLTE_PLANIFIEE` | `TourneeService.planifier` | agriculteur |
+  | `RECOLTE_EN_COURS` | `TourneeService.demarrer` | agriculteur |
+  | `RECOLTE_TERMINEE` | `TourneeService.terminer` | agriculteur |
+  | `TOURNEE_ANNULEE` | `TourneeService.annuler` | agriculteur |
+  | `ALERTE_TRAITEE` | `AlerteVergerService.traiter` (TRAITEE/IGNOREE) | agriculteur |
+
+  L'agriculteur n'est **pas** notifié de ses propres actions (déclaration,
+  signalement) : il reçoit seulement un message éphémère à l'écran, qui
+  n'est pas stocké dans cette collection.
 
 ### 2.11 `donneesMeteo` / `donneesCapteurMaturite`
 Déclarées comme **collections time series** MongoDB natives :

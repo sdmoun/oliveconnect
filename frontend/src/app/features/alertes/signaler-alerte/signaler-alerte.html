@@ -34,9 +34,6 @@
       }
     </fieldset>
 
-    @if (succes()) {
-      <p class="info">Signalement envoyé avec succès.</p>
-    }
     @if (erreur()) {
       <p class="erreur" role="alert">{{ erreur() }}</p>
     }

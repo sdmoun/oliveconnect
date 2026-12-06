@@ -1,9 +1,12 @@
 package com.oliveconnect.recolte.service;
 
 import com.oliveconnect.common.enums.StatutRecolte;
+import com.oliveconnect.common.enums.TypeRecolte;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.common.util.FuseauMetier;
+import com.oliveconnect.notification.service.NotificationService;
 import com.oliveconnect.donneeexterne.service.DonneeExterneQueryService;
 import com.oliveconnect.recolte.dto.CreateRecolteRequest;
 import com.oliveconnect.recolte.dto.RecolteDetailResponse;
@@ -44,15 +47,18 @@ public class RecolteService {
     private final VergerService vergerService;
     private final UtilisateurService utilisateurService;
     private final DonneeExterneQueryService donneeExterneQueryService;
+    private final NotificationService notificationService;
 
     public RecolteService(RecolteRepository recolteRepository, CurrentUserProvider currentUserProvider,
                            VergerService vergerService, UtilisateurService utilisateurService,
-                           DonneeExterneQueryService donneeExterneQueryService) {
+                           DonneeExterneQueryService donneeExterneQueryService,
+                           NotificationService notificationService) {
         this.recolteRepository = recolteRepository;
         this.currentUserProvider = currentUserProvider;
         this.vergerService = vergerService;
         this.utilisateurService = utilisateurService;
         this.donneeExterneQueryService = donneeExterneQueryService;
+        this.notificationService = notificationService;
     }
 
     public Recolte declarer(String agriculteurId, CreateRecolteRequest request) {
@@ -66,7 +72,28 @@ public class RecolteService {
         recolte.setCommentaire(request.commentaire());
         recolte.setDateCreation(Instant.now());
         recolte.setDateModification(Instant.now());
-        return recolteRepository.save(recolte);
+        Recolte saved = recolteRepository.save(recolte);
+
+        // L'agriculteur, lui, reçoit un message éphémère à l'écran (pas de notification stockée).
+        notificationService.notifierResponsablesCollecte("RECOLTE_DECLAREE",
+                "Nouvelle demande de récolte " + (saved.getType() == TypeRecolte.URGENTE ? "URGENTE" : "planifiée")
+                        + " de " + nomAgriculteur(saved) + " sur le verger « " + nomVerger(saved) + " », souhaitée le "
+                        + FuseauMetier.formaterJour(saved.getDateSouhaitee())
+                        + " (" + formaterKg(saved.getQuantiteEstimee()) + " estimés).");
+        return saved;
+    }
+
+    private String nomVerger(Recolte recolte) {
+        return vergerService.findById(recolte.getVergerId()).getNom();
+    }
+
+    private String nomAgriculteur(Recolte recolte) {
+        Utilisateur agriculteur = utilisateurService.findById(recolte.getAgriculteurId());
+        return agriculteur.getPrenom() + " " + agriculteur.getNom();
+    }
+
+    private static String formaterKg(double quantite) {
+        return (quantite == Math.rint(quantite) ? String.valueOf((long) quantite) : String.valueOf(quantite)) + " kg";
     }
 
     public Recolte findById(String id) {
@@ -148,9 +175,20 @@ public class RecolteService {
         Recolte recolte = findById(id);
         verifierProprietaireSiAgriculteur(recolte);
         verifierModifiable(recolte);
+        StatutRecolte statutPrecedent = recolte.getStatut();
         recolte.setStatut(StatutRecolte.ANNULEE);
         recolte.setDateModification(Instant.now());
-        return recolteRepository.save(recolte);
+        Recolte saved = recolteRepository.save(recolte);
+
+        String precision = switch (statutPrecedent) {
+            case PLANIFIEE -> " Elle était déjà planifiée dans une tournée.";
+            case VALIDEE -> " Elle avait déjà été validée.";
+            default -> "";
+        };
+        notificationService.notifierResponsablesCollecte("RECOLTE_ANNULEE",
+                nomAgriculteur(saved) + " a annulé sa récolte sur le verger « " + nomVerger(saved)
+                        + " » prévue le " + FuseauMetier.formaterJour(saved.getDateSouhaitee()) + "." + precision);
+        return saved;
     }
 
     public Recolte valider(String id) {
@@ -160,7 +198,13 @@ public class RecolteService {
         }
         recolte.setStatut(StatutRecolte.VALIDEE);
         recolte.setDateModification(Instant.now());
-        return recolteRepository.save(recolte);
+        Recolte saved = recolteRepository.save(recolte);
+
+        notificationService.envoyer(saved.getAgriculteurId(), "RECOLTE_VALIDEE",
+                "Votre demande de récolte sur le verger « " + nomVerger(saved) + " » (souhaitée le "
+                        + FuseauMetier.formaterJour(saved.getDateSouhaitee())
+                        + ") a été validée par la coopérative. Elle sera bientôt planifiée dans une tournée.");
+        return saved;
     }
 
     /** Appelé par TourneeService lors de la planification d'une tournée. */

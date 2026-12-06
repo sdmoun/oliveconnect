@@ -33,6 +33,12 @@ public class NotificationController {
         return Map.of("nonLues", notificationService.compterNonLues(userId));
     }
 
+    /** Ouverture du panneau : marque toutes les notifications de l'utilisateur connecté comme lues. */
+    @PatchMapping("/lues")
+    public Map<String, Long> marquerToutesLues() {
+        return Map.of("modifiees", notificationService.marquerToutesLues());
+    }
+
     @PatchMapping("/{id}/lue")
     public NotificationResponse marquerLue(@PathVariable String id) {
         return NotificationResponse.from(notificationService.marquerLue(id));

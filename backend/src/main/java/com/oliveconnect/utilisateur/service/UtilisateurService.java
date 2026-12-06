@@ -137,6 +137,13 @@ public class UtilisateurService {
         return utilisateurRepository.findAll();
     }
 
+    /** Destinataires des notifications adressées à la coopérative : les responsables de collecte actifs. */
+    public List<String> findIdsResponsablesCollecteActifs() {
+        return utilisateurRepository.findByRoleAndActif(RoleUtilisateur.RESPONSABLE_COLLECTE, true).stream()
+                .map(Utilisateur::getId)
+                .toList();
+    }
+
     public List<Utilisateur> findByRole(RoleUtilisateur role) {
         return utilisateurRepository.findByRole(role);
     }

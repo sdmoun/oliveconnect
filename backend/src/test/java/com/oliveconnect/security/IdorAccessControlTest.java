@@ -290,6 +290,27 @@ class IdorAccessControlTest {
                 .andExpect(status().isForbidden());
     }
 
+    // --- PATCH /api/notifications/lues : seulement les notifications de l'appelant ---
+
+    @Test
+    void notificationsMarquerToutesLues_seulementCellesDeLAppelant() throws Exception {
+        creerNotification(agriculteurA.getId());
+        creerNotification(agriculteurA.getId());
+        creerNotification(agriculteurB.getId());
+
+        mockMvc.perform(patch("/api/notifications/lues")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modifiees").value(2));
+
+        mockMvc.perform(get("/api/notifications/non-lues/count")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(jsonPath("$.nonLues").value(0));
+        mockMvc.perform(get("/api/notifications/non-lues/count")
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(jsonPath("$.nonLues").value(1));
+    }
+
     // --- PATCH /api/notifications/{id}/lue : vérifié pour tous les rôles ---
 
     @Test

@@ -18,6 +18,11 @@ export class NotificationService {
     return this.http.get<{ nonLues: number }>(`${this.baseUrl}/non-lues/count`);
   }
 
+  /** Ouverture du panneau : toutes les notifications de l'utilisateur connecté passent à « lue ». */
+  marquerToutesLues(): Observable<{ modifiees: number }> {
+    return this.http.patch<{ modifiees: number }>(`${this.baseUrl}/lues`, {});
+  }
+
   marquerLue(id: string): Observable<AppNotification> {
     return this.http.patch<AppNotification>(`${this.baseUrl}/${id}/lue`, {});
   }

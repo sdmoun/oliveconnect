@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { VergerService } from '../../../core/services/verger.service';
 import { CarteSelectionPosition } from '../../../shared/carte-selection-position/carte-selection-position';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule, CarteSelectionPosition],
@@ -18,12 +19,12 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 })
 export class SignalerAlerte implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly toastService = inject(ToastService);
   private readonly carteSelection = viewChild(CarteSelectionPosition);
 
   readonly vergers = signal<Verger[]>([]);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
-  readonly succes = signal(false);
   readonly positionAcquise = signal(false);
 
   readonly types: TypeAlerte[] = ['MATURITE_OPTIMALE', 'PLUIE', 'RAVAGEUR', 'AUTRE'];
@@ -88,9 +89,11 @@ export class SignalerAlerte implements OnInit {
       .subscribe({
         next: () => {
           this.enCours.set(false);
-          this.succes.set(true);
+          // Message éphémère pour l'agriculteur ; la coopérative, elle, reçoit une
+          // notification stockée (AlerteVergerService.signaler côté backend).
+          this.toastService.afficher('Votre signalement a bien été transmis à la coopérative.');
           this.form.reset({ type: 'MATURITE_OPTIMALE' });
-          setTimeout(() => this.router.navigate(['/accueil']), 1200);
+          this.router.navigate(['/accueil']);
         },
         error: (err) => {
           this.enCours.set(false);

@@ -1,0 +1,12 @@
+<!-- role="status" + aria-live : les lecteurs d'écran annoncent le message sans voler le focus. -->
+<div class="zone" role="status" aria-live="polite">
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div class="toast">
+      <span class="icone" aria-hidden="true">✓</span>
+      <p>{{ toast.message }}</p>
+      <button type="button" class="fermer" aria-label="Fermer le message" (click)="toastService.fermer(toast.id)">
+        ×
+      </button>
+    </div>
+  }
+</div>

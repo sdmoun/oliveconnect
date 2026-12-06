@@ -94,6 +94,9 @@ class AlerteVergerServiceTest {
 
         assertEquals(1, notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc(alerte.getAgriculteurId()).size(),
                 "une décision finale (TRAITEE) doit notifier l'agriculteur");
+        String message = notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc(alerte.getAgriculteurId())
+                .get(0).getMessage();
+        assertTrue(message.endsWith("a été traité"), "statut en français, pas la valeur brute de l'enum : " + message);
     }
 
     @Test
@@ -104,6 +107,9 @@ class AlerteVergerServiceTest {
 
         assertEquals(1, notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc(alerte.getAgriculteurId()).size(),
                 "une décision finale (IGNOREE) doit aussi notifier l'agriculteur");
+        String message = notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc(alerte.getAgriculteurId())
+                .get(0).getMessage();
+        assertTrue(message.endsWith("a été ignoré"), "statut en français, pas la valeur brute de l'enum : " + message);
     }
 
     private AlerteVerger creerAlerte(StatutAlerte statut) {

@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { RecolteService } from '../../../core/services/recolte.service';
 import { VergerService } from '../../../core/services/verger.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -16,11 +17,11 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 })
 export class DeclarerRecolte implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly toastService = inject(ToastService);
 
   readonly vergers = signal<Verger[]>([]);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
-  readonly succes = signal(false);
 
   readonly form = this.fb.group({
     vergerId: ['', Validators.required],
@@ -62,8 +63,10 @@ export class DeclarerRecolte implements OnInit {
       .subscribe({
         next: () => {
           this.enCours.set(false);
-          this.succes.set(true);
-          setTimeout(() => this.router.navigate(['/recoltes/mes-recoltes']), 1000);
+          // Message éphémère pour l'agriculteur ; la coopérative, elle, reçoit une
+          // notification stockée (RecolteService.declarer côté backend).
+          this.toastService.afficher('Votre demande de récolte a bien été envoyée à la coopérative.');
+          this.router.navigate(['/recoltes/mes-recoltes']);
         },
         error: (err) => {
           this.enCours.set(false);

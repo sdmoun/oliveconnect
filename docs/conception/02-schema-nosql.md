@@ -209,6 +209,17 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   sa récolte sans lire `tournees`. Elle est seulement **renvoyée** dans la
   réponse (`RecolteResponse.tourneeId`), jamais utilisée comme filtre de
   requête — d'où l'absence d'index ci-dessous.
+- **Garder les deux côtés cohérents** (coût d'une référence dans les deux
+  sens) : toute opération qui détache une récolte de sa tournée défait les
+  deux côtés. Annulation d'une récolte planifiée par l'agriculteur
+  (`RecolteService.annuler`) : `$pull` atomique de son id dans
+  `tournees.recolteIds` (`TourneeRepository.retirerRecolte`, déclenché par
+  l'événement `RecolteAnnuleeEvent` pour éviter une dépendance circulaire
+  récolte → tournée), puis `tourneeId` remis à `null`. Sans cela, le
+  démarrage de la tournée faisait repasser la récolte annulée `EN_COURS`.
+  Garde-fou : `RecolteService.demarrer` n'accepte qu'une récolte `PLANIFIEE`.
+  Les données antérieures sont nettoyées au démarrage par
+  `DatabaseBootstrap.retirerRecoltesAnnuleesDesTournees`.
 - **Index** : `{agriculteurId: 1}` (« mes récoltes ») ; `{statut: 1,
   dateSouhaitee: 1}` (égalité puis tri, règle ESR — file de planification du
   responsable de collecte). Aucun index sur `vergerId`/`tourneeId` : aucune

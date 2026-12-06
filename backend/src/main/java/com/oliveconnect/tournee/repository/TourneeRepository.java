@@ -3,6 +3,8 @@ package com.oliveconnect.tournee.repository;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.tournee.entity.Tournee;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.mongodb.repository.Update;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -11,6 +13,15 @@ import java.util.List;
 public interface TourneeRepository extends MongoRepository<Tournee, String> {
 
     List<Tournee> findByStatut(StatutTournee statut);
+
+    /**
+     * Retire une récolte annulée d'une tournée encore PLANIFIEE : un seul
+     * updateOne($pull) atomique, ciblé par _id, sans relire ni réécrire la tournée.
+     * Idempotent : rejoué, il ne modifie plus rien.
+     */
+    @Query("{ '_id': ?0, 'statut': 'PLANIFIEE' }")
+    @Update("{ '$pull': { 'recolteIds': ?1 } }")
+    long retirerRecolte(String tourneeId, String recolteId);
 
     /**
      * $in sur statut : utilisé par /api/tournees/recevables (EN_COURS ou TERMINEE) — reste

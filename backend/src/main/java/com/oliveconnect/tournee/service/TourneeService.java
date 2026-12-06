@@ -12,6 +12,7 @@ import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.notification.service.NotificationService;
 import com.oliveconnect.recolte.entity.Recolte;
+import com.oliveconnect.recolte.service.RecolteAnnuleeEvent;
 import com.oliveconnect.recolte.service.RecolteService;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
@@ -37,6 +38,7 @@ import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -489,6 +491,12 @@ public class TourneeService {
     private static String formaterKg(Double quantite) {
         double q = quantite != null ? quantite : 0;
         return (q == Math.rint(q) ? String.valueOf((long) q) : String.valueOf(q)) + " kg";
+    }
+
+    /** Une récolte planifiée a été annulée par l'agriculteur : elle quitte sa tournée (voir RecolteAnnuleeEvent). */
+    @EventListener
+    public void surRecolteAnnulee(RecolteAnnuleeEvent evenement) {
+        tourneeRepository.retirerRecolte(evenement.tourneeId(), evenement.recolteId());
     }
 
     /** Un CHEF_EQUIPE ne peut agir que sur une tournée dont il est le chef ; les autres rôles ne sont pas restreints. */

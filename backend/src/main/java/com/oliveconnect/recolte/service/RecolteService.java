@@ -19,6 +19,7 @@ import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.service.VergerService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -48,17 +49,19 @@ public class RecolteService {
     private final UtilisateurService utilisateurService;
     private final DonneeExterneQueryService donneeExterneQueryService;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher evenements;
 
     public RecolteService(RecolteRepository recolteRepository, CurrentUserProvider currentUserProvider,
                            VergerService vergerService, UtilisateurService utilisateurService,
                            DonneeExterneQueryService donneeExterneQueryService,
-                           NotificationService notificationService) {
+                           NotificationService notificationService, ApplicationEventPublisher evenements) {
         this.recolteRepository = recolteRepository;
         this.currentUserProvider = currentUserProvider;
         this.vergerService = vergerService;
         this.utilisateurService = utilisateurService;
         this.donneeExterneQueryService = donneeExterneQueryService;
         this.notificationService = notificationService;
+        this.evenements = evenements;
     }
 
     public Recolte declarer(String agriculteurId, CreateRecolteRequest request) {
@@ -176,12 +179,23 @@ public class RecolteService {
         verifierProprietaireSiAgriculteur(recolte);
         verifierModifiable(recolte);
         StatutRecolte statutPrecedent = recolte.getStatut();
+
+        // Référence dans les deux sens (tournees.recolteIds ↔ recoltes.tourneeId) : les
+        // deux côtés sont défaits, sinon le démarrage de la tournée ferait « revivre »
+        // la récolte annulée. Le retrait côté tournée passe AVANT l'écriture de la
+        // récolte : si celle-ci échouait ensuite, la récolte resterait simplement
+        // PLANIFIEE et l'annulation pourrait être rejouée ($pull est idempotent) ; dans
+        // l'ordre inverse, une récolte ANNULEE resterait listée dans la tournée.
+        if (recolte.getTourneeId() != null) {
+            evenements.publishEvent(new RecolteAnnuleeEvent(recolte.getId(), recolte.getTourneeId()));
+            recolte.setTourneeId(null);
+        }
         recolte.setStatut(StatutRecolte.ANNULEE);
         recolte.setDateModification(Instant.now());
         Recolte saved = recolteRepository.save(recolte);
 
         String precision = switch (statutPrecedent) {
-            case PLANIFIEE -> " Elle était déjà planifiée dans une tournée.";
+            case PLANIFIEE -> " Elle a été retirée de la tournée où elle était planifiée.";
             case VALIDEE -> " Elle avait déjà été validée.";
             default -> "";
         };
@@ -222,6 +236,11 @@ public class RecolteService {
     /** Appelé par TourneeService lors du démarrage d'une tournée (pas d'endpoint direct : démarrer une récolte seule hors tournée n'a pas de sens métier). */
     public Recolte demarrer(String id) {
         Recolte recolte = findById(id);
+        // Garde-fou : seule une récolte planifiée démarre (jamais une ANNULEE ou TERMINEE).
+        if (recolte.getStatut() != StatutRecolte.PLANIFIEE) {
+            throw new BusinessRuleException("La récolte " + id + " ne peut pas démarrer : son statut est "
+                    + recolte.getStatut() + " (PLANIFIEE attendu)");
+        }
         recolte.setStatut(StatutRecolte.EN_COURS);
         recolte.setDateModification(Instant.now());
         return recolteRepository.save(recolte);

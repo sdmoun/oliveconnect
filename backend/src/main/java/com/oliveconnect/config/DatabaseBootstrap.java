@@ -75,6 +75,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         creerIndexGeospatiaux();
         appliquerValidateursSchema();
         migrerParcellesEmbarquees();
+        retirerRecoltesAnnuleesDesTournees();
     }
 
     // ------------------------------------------------------------------
@@ -351,6 +352,35 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
      * interrompue puis rejouée (une parcelle sans _id reçoit un _id déterministe
      * vergerId-index), et un verger sans tableau parcelles n'est plus sélectionné.
      */
+    // ------------------------------------------------------------------
+    // Récoltes annulées restées dans une tournée planifiée
+    // ------------------------------------------------------------------
+
+    /**
+     * Avant la correction de RecolteService.annuler, annuler une récolte planifiée
+     * la laissait dans tournees.recolteIds (et gardait recoltes.tourneeId) : au
+     * démarrage de la tournée, elle repassait EN_COURS. Cette migration défait
+     * les deux côtés de la référence pour les données déjà en base : un
+     * updateMany($pull) sur les tournées PLANIFIEE, un updateMany($unset) sur les
+     * récoltes. Idempotente : rejouée, elle ne modifie plus rien.
+     */
+    void retirerRecoltesAnnuleesDesTournees() {
+        Query annuleesRattachees = new Query(Criteria.where("statut").is("ANNULEE").and("tourneeId").ne(null));
+        annuleesRattachees.fields().include("_id");
+        List<String> ids = mongoTemplate.find(annuleesRattachees, Document.class, "recoltes").stream()
+                .map(d -> d.get("_id") instanceof ObjectId oid ? oid.toHexString() : String.valueOf(d.get("_id")))
+                .toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        long tournees = mongoTemplate.updateMulti(
+                new Query(Criteria.where("statut").is("PLANIFIEE").and("recolteIds").in(ids)),
+                new Update().pullAll("recolteIds", ids.toArray()),
+                "tournees").getModifiedCount();
+        mongoTemplate.updateMulti(annuleesRattachees, new Update().unset("tourneeId"), "recoltes");
+        log.info("{} récolte(s) annulée(s) détachée(s) de leur tournée ({} tournée(s) modifiée(s))", ids.size(), tournees);
+    }
+
     void migrerParcellesEmbarquees() {
         List<Document> vergers = mongoTemplate.find(
                 new Query(Criteria.where("parcelles").exists(true)), Document.class, "vergers");

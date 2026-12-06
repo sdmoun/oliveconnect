@@ -3,7 +3,10 @@ package com.oliveconnect.notification.service;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.notification.entity.Notification;
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.notification.repository.NotificationRepository;
+import com.oliveconnect.pressoir.service.CapaciteAnnonceeEvent;
+import com.oliveconnect.pressoir.service.PressoirPresquePleinEvent;
 import com.oliveconnect.security.CurrentUserProvider;
 import com.oliveconnect.utilisateur.service.DemandeCompteCreeeEvent;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
@@ -65,6 +68,37 @@ public class NotificationService {
         envoyerATous(utilisateurService.findIdsAdministrateursActifs(), "DEMANDE_COMPTE",
                 "Nouvelle demande de compte agriculteur : " + evenement.prenom() + " " + evenement.nom()
                         + " (" + evenement.email() + "). À valider dans l'écran Comptes.");
+    }
+
+    /** Capacité de traitement communiquée par un pressoir : les responsables de collecte planifient en conséquence. */
+    @EventListener
+    public void surCapaciteAnnoncee(CapaciteAnnonceeEvent evenement) {
+        String jour = FuseauMetier.formaterJour(evenement.jour().atStartOfDay(FuseauMetier.ZONE).toInstant());
+        String message;
+        if (evenement.capaciteAnnoncee() == null) {
+            message = evenement.pressoirNom() + " : capacité habituelle rétablie le " + jour + " ("
+                    + kg(evenement.capaciteHabituelle()) + ").";
+        } else if (evenement.capaciteAnnoncee() == 0) {
+            message = evenement.pressoirNom() + " sera fermé le " + jour
+                    + (evenement.motif() != null ? " (" + evenement.motif() + ")" : "") + " : aucune benne ne pourra y être reçue.";
+        } else {
+            message = evenement.pressoirNom() + " : capacité de traitement le " + jour + " = " + kg(evenement.capaciteAnnoncee())
+                    + " (habituellement " + kg(evenement.capaciteHabituelle()) + ")"
+                    + (evenement.motif() != null ? ", " + evenement.motif() : "") + ".";
+        }
+        notifierResponsablesCollecte("CAPACITE_PRESSOIR", message);
+    }
+
+    /** Un pressoir approche de sa capacité du jour : orienter ou reporter les bennes suivantes. */
+    @EventListener
+    public void surPressoirPresquePlein(PressoirPresquePleinEvent evenement) {
+        notifierResponsablesCollecte("PRESSOIR_PRESQUE_PLEIN", evenement.pressoirNom() + " est presque plein aujourd'hui : "
+                + kg(evenement.poidsRecu()) + " reçus sur " + kg(evenement.capacite()) + ", il reste "
+                + kg(Math.max(0, evenement.capacite() - evenement.poidsRecu())) + ".");
+    }
+
+    private static String kg(double quantite) {
+        return (quantite == Math.rint(quantite) ? String.valueOf((long) quantite) : String.valueOf(quantite)) + " kg";
     }
 
     public List<Notification> findByDestinataire(String destinataireId) {

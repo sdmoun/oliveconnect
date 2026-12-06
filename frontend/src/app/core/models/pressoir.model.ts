@@ -11,6 +11,9 @@ export interface Pressoir {
   /** Jour de la charge ci-dessous (aaaa-mm-jj, aujourd'hui par défaut). */
   jour: string;
   poidsRecuDuJour: number;
+  /** Capacité qui s'applique ce jour-là : annoncée par le pressoir, sinon la capacité habituelle. */
+  capaciteDuJour: number;
+  motifCapaciteDuJour: string | null;
   capaciteRestanteDuJour: number;
 }
 
@@ -30,4 +33,15 @@ export interface CreateReceptionRequest {
   benneRessourceId: string;
   poids: number;
   qualite: QualiteOlive;
+}
+
+/** Une journée du planning de capacité d'un pressoir. */
+export interface CapaciteJour {
+  jour: string;
+  capacite: number;
+  /** true : capacité annoncée par le responsable du pressoir pour ce jour. */
+  annoncee: boolean;
+  motif: string | null;
+  poidsRecu: number;
+  capaciteRestante: number;
 }

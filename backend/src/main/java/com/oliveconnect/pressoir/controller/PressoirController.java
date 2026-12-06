@@ -1,6 +1,8 @@
 package com.oliveconnect.pressoir.controller;
 
 import com.oliveconnect.common.util.FuseauMetier;
+import com.oliveconnect.pressoir.dto.AnnonceCapaciteRequest;
+import com.oliveconnect.pressoir.dto.CapaciteJourResponse;
 import com.oliveconnect.pressoir.dto.CreatePressoirRequest;
 import com.oliveconnect.pressoir.dto.CreateReceptionRequest;
 import com.oliveconnect.pressoir.dto.PressoirResponse;
@@ -44,7 +46,7 @@ public class PressoirController {
     public ResponseEntity<PressoirResponse> create(@Valid @RequestBody CreatePressoirRequest request) {
         Pressoir created = pressoirService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(PressoirResponse.from(created, FuseauMetier.jour(Instant.now()), 0));
+                .body(PressoirResponse.from(created, FuseauMetier.jour(Instant.now()), null));
     }
 
     /** Pressoirs et leur charge pour le jour demandé (aujourd'hui, fuseau métier, par défaut). */
@@ -62,6 +64,35 @@ public class PressoirController {
 
     private static LocalDate jourOuAujourdhui(LocalDate jour) {
         return jour != null ? jour : FuseauMetier.jour(Instant.now());
+    }
+
+    /** Capacité de traitement sur les prochains jours (planning du pressoir et planification des tournées). */
+    @GetMapping("/{id}/capacites")
+    public List<CapaciteJourResponse> capacites(@PathVariable String id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam(defaultValue = "7") int jours) {
+        return pressoirService.planning(id, jourOuAujourdhui(du), Math.max(1, Math.min(jours, 31)));
+    }
+
+    /** Le responsable du pressoir communique sa capacité pour un jour (son propre pressoir uniquement). */
+    @PutMapping("/{id}/capacites/{jour}")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
+    public CapaciteJourResponse annoncerCapacite(Authentication authentication, @PathVariable String id,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate jour,
+            @Valid @RequestBody AnnonceCapaciteRequest request) {
+        String pressoirId = receptionService.pressoirPourResponsable(
+                utilisateurService.findByEmail(authentication.getName()), id);
+        return pressoirService.annoncerCapacite(pressoirId, jour, request.capacite(), request.motif());
+    }
+
+    /** Retour à la capacité habituelle pour ce jour. */
+    @DeleteMapping("/{id}/capacites/{jour}")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
+    public CapaciteJourResponse retablirCapacite(Authentication authentication, @PathVariable String id,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate jour) {
+        String pressoirId = receptionService.pressoirPourResponsable(
+                utilisateurService.findByEmail(authentication.getName()), id);
+        return pressoirService.annoncerCapacite(pressoirId, jour, null, null);
     }
 
     @PostMapping("/{id}/receptions")

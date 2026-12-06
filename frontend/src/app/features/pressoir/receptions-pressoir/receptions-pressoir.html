@@ -58,7 +58,12 @@
                     <strong>Complet</strong> aujourd’hui
                   }
                 </span>
-                <span class="capacite-jour">Capacité : {{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour</span>
+                <span class="capacite-jour">
+                  Capacité aujourd’hui : {{ p.capaciteDuJour | number: '1.0-0' : 'fr-FR' }} kg
+                  @if (p.motifCapaciteDuJour) {
+                    ({{ p.motifCapaciteDuJour }})
+                  }
+                </span>
               </button>
             }
           </div>
@@ -88,7 +93,10 @@
           <span class="remplissage" [style.width.%]="occupation() * 100"></span>
         </div>
         <span class="detail">
-          {{ p.poidsRecuDuJour | number: '1.0-0' : 'fr-FR' }} kg reçus sur {{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour
+          {{ p.poidsRecuDuJour | number: '1.0-0' : 'fr-FR' }} kg reçus sur {{ p.capaciteDuJour | number: '1.0-0' : 'fr-FR' }} kg
+          @if (p.capaciteDuJour !== p.capaciteJournaliere) {
+            (annoncée{{ p.motifCapaciteDuJour ? ' : ' + p.motifCapaciteDuJour : '' }})
+          }
           @if (p.capaciteRestanteDuJour <= 0) {
             — complet pour aujourd’hui
           } @else if (sature()) {
@@ -162,7 +170,7 @@
       <input id="poids" type="number" min="1" step="1" inputmode="decimal" formControlName="poids" placeholder="ex. 850" />
       <p class="aide">
         Capacité restante aujourd’hui : {{ p.capaciteRestanteDuJour | number: '1.0-0' : 'fr-FR' }} kg
-        sur {{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour.
+        sur {{ p.capaciteDuJour | number: '1.0-0' : 'fr-FR' }} kg ce jour.
       </p>
 
       <fieldset class="choix-qualite">
@@ -186,6 +194,47 @@
         {{ envoiEnCours() ? 'Enregistrement…' : 'Enregistrer la réception' }}
       </button>
     </form>
+
+    <!-- Capacité de traitement communiquée aux responsables de collecte -->
+    <section class="planning-capacite" aria-labelledby="titre-capacite">
+      <div class="entete-planning">
+        <h2 id="titre-capacite">Capacité de traitement — 7 prochains jours</h2>
+        <p>
+          Capacité habituelle : <strong>{{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour</strong>.
+          Annoncez une capacité différente pour un jour (maintenance, panne, fermeture) : les responsables de collecte
+          sont prévenus et planifient les tournées en conséquence.
+        </p>
+      </div>
+      <div class="jours-capacite">
+        @for (j of planningCapacite(); track j.jour) {
+          <button
+            type="button"
+            class="jour-capacite"
+            [class.annoncee]="j.annoncee"
+            [class.ferme]="j.capacite === 0"
+            (click)="ouvrirAnnonce(j)"
+            [attr.aria-label]="'Modifier la capacité du ' + (j.jour + 'T12:00:00Z' | date: 'EEEE d MMMM' : 'UTC' : 'fr-FR')"
+          >
+            <span class="nom-jour">{{ j.jour + 'T12:00:00Z' | date: 'EEE d' : 'UTC' : 'fr-FR' }}</span>
+            @if (j.capacite === 0) {
+              <span class="valeur-jour">Fermé</span>
+            } @else {
+              <span class="valeur-jour">{{ j.capacite | number: '1.0-0' : 'fr-FR' }} <small>kg</small></span>
+            }
+            <span class="mini-jauge" aria-hidden="true">
+              <span [style.width.%]="j.capacite > 0 ? (j.poidsRecu / j.capacite) * 100 : 0"></span>
+            </span>
+            <span class="detail-jour">
+              @if (j.annoncee) {
+                {{ j.motif || 'Capacité annoncée' }}
+              } @else {
+                Habituelle
+              }
+            </span>
+          </button>
+        }
+      </div>
+    </section>
 
     <h2>Historique des réceptions</h2>
     @if (receptions().length === 0) {
@@ -221,4 +270,38 @@
       </table>
     }
   }
+
+  <!-- Annonce de capacité pour un jour -->
+  <dialog #dialogueCapacite class="dialogue" aria-labelledby="titre-annonce" (close)="jourEdite.set(null)">
+    @if (jourEdite(); as j) {
+      <h2 id="titre-annonce">Capacité du {{ j.jour + 'T12:00:00Z' | date: 'EEEE d MMMM' : 'UTC' : 'fr-FR' }}</h2>
+      <p>
+        Déjà reçu ce jour-là : {{ j.poidsRecu | number: '1.0-0' : 'fr-FR' }} kg. Les responsables de collecte seront notifiés.
+      </p>
+      <form [formGroup]="formCapacite" (ngSubmit)="enregistrerAnnonce()" class="form-annonce">
+        <label>
+          Capacité de traitement (kg)
+          <input type="number" min="0" step="100" formControlName="capacite" />
+        </label>
+        <div class="motifs-rapides">
+          @for (m of motifsCapacite; track m) {
+            <button type="button" class="pastille-motif" [class.actif]="formCapacite.controls.motif.value === m" (click)="choisirMotifCapacite(m)">
+              {{ m }}
+            </button>
+          }
+        </div>
+        <label>
+          Motif <small>(facultatif)</small>
+          <input type="text" maxlength="120" formControlName="motif" placeholder="ex. Maintenance d’une presse" />
+        </label>
+        <div class="actions-dialogue">
+          @if (j.annoncee) {
+            <button type="button" class="bouton-secondaire" (click)="retablirCapacite()">Revenir à l’habituelle</button>
+          }
+          <button type="button" class="bouton-secondaire" (click)="fermerAnnonce()">Annuler</button>
+          <button type="submit" [disabled]="envoiCapacite()">{{ envoiCapacite() ? 'Envoi…' : 'Annoncer' }}</button>
+        </div>
+      </form>
+    }
+  </dialog>
 </section>

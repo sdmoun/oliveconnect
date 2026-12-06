@@ -1,9 +1,9 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LABELS_QUALITE_OLIVE, LABELS_STATUT_TOURNEE, QualiteOlive } from '../../../core/models/enums';
-import { Pressoir, ReceptionPressoir } from '../../../core/models/pressoir.model';
+import { CapaciteJour, Pressoir, ReceptionPressoir } from '../../../core/models/pressoir.model';
 import { TourneeRecevable } from '../../../core/models/tournee.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { PressoirService } from '../../../core/services/pressoir.service';
@@ -17,7 +17,7 @@ import { Icone } from '../../../shared/icone/icone';
 const SEUIL_SATURATION = 0.85;
 
 function tauxOccupation(p: Pressoir): number {
-  return p.capaciteJournaliere > 0 ? Math.min(1, Math.max(0, p.poidsRecuDuJour / p.capaciteJournaliere)) : 1;
+  return p.capaciteDuJour > 0 ? Math.min(1, Math.max(0, p.poidsRecuDuJour / p.capaciteDuJour)) : 1;
 }
 
 /** Minuscules sans accents : « Pressoir Sfax Médina » est trouvé en tapant « medina ». */
@@ -91,6 +91,17 @@ export class ReceptionsPressoir implements OnInit {
   });
 
   readonly tauxOccupation = tauxOccupation;
+
+  // --- Capacité de traitement communiquée --------------------------------------------
+  readonly planningCapacite = signal<CapaciteJour[]>([]);
+  readonly jourEdite = signal<CapaciteJour | null>(null);
+  readonly envoiCapacite = signal(false);
+  readonly motifsCapacite = ['Maintenance', 'Panne', 'Jour férié', 'Effectif réduit'];
+  private readonly dialogueCapacite = viewChild.required<ElementRef<HTMLDialogElement>>('dialogueCapacite');
+  readonly formCapacite = this.fb.nonNullable.group({
+    capacite: [0, [Validators.required, Validators.min(0)]],
+    motif: ['', Validators.maxLength(120)],
+  });
 
   readonly tourneesParId = computed(() => new Map(this.tournees().map((t) => [t.id, t])));
   readonly tourneeChoisie = computed(() => this.tourneesParId().get(this.tourneeIdChoisie() ?? '') ?? null);
@@ -189,6 +200,65 @@ export class ReceptionsPressoir implements OnInit {
     this.pressoirSelectionne.set(pressoirId);
     this.erreur.set(null);
     this.pressoirService.receptionsDuPressoir(pressoirId).subscribe((r) => this.receptions.set(r));
+    this.chargerPlanningCapacite(pressoirId);
+  }
+
+  private chargerPlanningCapacite(pressoirId: string): void {
+    this.pressoirService.capacites(pressoirId).subscribe((jours) => this.planningCapacite.set(jours));
+  }
+
+  ouvrirAnnonce(jour: CapaciteJour): void {
+    this.jourEdite.set(jour);
+    this.formCapacite.reset({ capacite: jour.capacite, motif: jour.annoncee ? (jour.motif ?? '') : '' });
+    this.dialogueCapacite().nativeElement.showModal();
+  }
+
+  fermerAnnonce(): void {
+    this.dialogueCapacite().nativeElement.close();
+  }
+
+  choisirMotifCapacite(motif: string): void {
+    this.formCapacite.controls.motif.setValue(motif);
+  }
+
+  enregistrerAnnonce(): void {
+    const jour = this.jourEdite();
+    const pressoirId = this.pressoirSelectionne();
+    if (!jour || !pressoirId || this.formCapacite.invalid) {
+      this.formCapacite.markAllAsTouched();
+      return;
+    }
+    const { capacite, motif } = this.formCapacite.getRawValue();
+    this.envoiCapacite.set(true);
+    this.pressoirService.annoncerCapacite(pressoirId, jour.jour, capacite, motif.trim() || undefined).subscribe({
+      next: () => this.apresAnnonce(pressoirId, capacite === 0 ? 'Fermeture annoncée' : `Capacité de ${capacite} kg annoncée`),
+      error: (err) => {
+        this.envoiCapacite.set(false);
+        this.fermerAnnonce();
+        this.erreur.set(messageErreurHttp(err, 'Impossible d’annoncer la capacité.'));
+      },
+    });
+  }
+
+  retablirCapacite(): void {
+    const jour = this.jourEdite();
+    const pressoirId = this.pressoirSelectionne();
+    if (!jour || !pressoirId) return;
+    this.envoiCapacite.set(true);
+    this.pressoirService.retablirCapacite(pressoirId, jour.jour).subscribe({
+      next: () => this.apresAnnonce(pressoirId, 'Capacité habituelle rétablie'),
+      error: (err) => {
+        this.envoiCapacite.set(false);
+        this.erreur.set(messageErreurHttp(err, 'Impossible de rétablir la capacité.'));
+      },
+    });
+  }
+
+  private apresAnnonce(pressoirId: string, message: string): void {
+    this.envoiCapacite.set(false);
+    this.fermerAnnonce();
+    this.toastService.afficher(`${message} : les responsables de collecte sont prévenus.`);
+    this.rafraichirPressoir(pressoirId);
   }
 
   choisirQualite(qualite: QualiteOlive): void {
@@ -221,7 +291,7 @@ export class ReceptionsPressoir implements OnInit {
     if (valeurs.poids! > pressoir.capaciteRestanteDuJour) {
       this.erreur.set(
         `Capacité du jour insuffisante : il reste ${pressoir.capaciteRestanteDuJour} kg aujourd’hui ` +
-          `(${pressoir.capaciteJournaliere} kg/jour), ${valeurs.poids} kg pesés.`,
+          `(${pressoir.capaciteDuJour} kg ce jour), ${valeurs.poids} kg pesés.`,
       );
       return;
     }

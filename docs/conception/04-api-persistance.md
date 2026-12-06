@@ -108,6 +108,27 @@ Le responsable de collecte consulte l'écran Ressources sans pouvoir le
 modifier : les boutons d'état et de modification n'apparaissent que pour les
 rôles autorisés par les `@PreAuthorize` ci-dessus.
 
+## Responsable du pressoir : réceptions et capacité de traitement
+
+| Route | Rôles | Rôle métier |
+|---|---|---|
+| `GET /api/pressoirs?jour=` | authentifié | pressoirs avec la charge et la capacité qui s'applique ce jour-là |
+| `POST /api/pressoirs/{id}/receptions` | RESPONSABLE_PRESSOIR, ADMIN | pesée d'une benne : poids, qualité ; réserve la capacité du jour de façon atomique |
+| `GET /api/pressoirs/{id}/capacites?du=&jours=` | authentifié | planning de capacité (7 jours par défaut, 31 au plus) |
+| `PUT /api/pressoirs/{id}/capacites/{jour}` | RESPONSABLE_PRESSOIR, ADMIN | communique la capacité d'un jour (`{capacite, motif}`, 0 = fermé) ; notifie les responsables de collecte |
+| `DELETE /api/pressoirs/{id}/capacites/{jour}` | RESPONSABLE_PRESSOIR, ADMIN | retour à la capacité habituelle |
+
+- **Un pressoir = un compte** : `POST`/`PUT /api/utilisateurs` refusent (409)
+  un compte RESPONSABLE_PRESSOIR sur un pressoir qui a déjà le sien ; l'écran
+  Comptes grise ces pressoirs (index unique partiel, schéma §2.1).
+- Un responsable de pressoir n'agit que sur **son** pressoir
+  (`profil.pressoirId`) : l'id de l'URL est ignoré pour lui (même garde
+  anti-IDOR que pour les réceptions).
+- Une annonce porte sur aujourd'hui ou les 14 jours suivants (400 sinon).
+- L'écran « Planifier une tournée » affiche, pour la date choisie, la place
+  restante de chaque pressoir et la compare aux quantités estimées des
+  récoltes cochées.
+
 ## Chef d'équipe sur le terrain et clôture d'une tournée
 
 | Route | Rôles | Règle |
@@ -179,7 +200,10 @@ référentiel externe, ne sont jamais écrasés par une réimportation :
 `statut`/`responsableLogistiqueId` d'une ressource existante — seule
 `capacite-pressoirs.json` (donnée dynamique, par construction) fait
 évoluer `capaciteJournaliere`, et seulement sur un pressoir déjà connu
-(un nom inconnu dans ce fichier est rejeté, pas créé).
+(un nom inconnu dans ce fichier est rejeté, pas créé). Elle ne touche pas
+aux capacités **annoncées jour par jour** par le responsable du pressoir
+(`chargesPressoir.capaciteAnnoncee`), qui priment sur la capacité habituelle
+le jour concerné.
 
 **Journal** : chaque import loggue le nombre d'éléments créés, mis à jour
 et rejetés (`ResultatImport`), avec la raison de chaque rejet — observable

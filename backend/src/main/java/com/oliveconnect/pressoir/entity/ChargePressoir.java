@@ -17,6 +17,12 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * aussi l'upsert et la lecture groupée de l'écran (égalité sur les deux champs).
  * Le compteur repart naturellement de zéro chaque jour (nouveau document).
  * jour est stocké au format ISO "aaaa-mm-jj" : comparable, lisible, sans ambiguïté de fuseau.
+ *
+ * capaciteAnnoncee / motifCapacite : capacité de traitement communiquée par le
+ * responsable du pressoir pour CE jour (maintenance, panne, fermeture = 0). Absente,
+ * c'est la capacité habituelle du pressoir (Pressoir.capaciteJournaliere) qui s'applique.
+ * La ranger ici, dans le document du jour, la place à côté du compteur qu'elle borne :
+ * le contrôle atomique de la réservation lit les deux dans le même document.
  */
 @Document(collection = "chargesPressoir")
 @CompoundIndex(name = "pressoir_jour_unique", def = "{'pressoirId': 1, 'jour': 1}", unique = true)
@@ -28,6 +34,8 @@ public class ChargePressoir {
     private String pressoirId;
     private String jour;
     private double poidsRecu;
+    private Double capaciteAnnoncee;
+    private String motifCapacite;
 
     public ChargePressoir() {
     }
@@ -62,5 +70,21 @@ public class ChargePressoir {
 
     public void setPoidsRecu(double poidsRecu) {
         this.poidsRecu = poidsRecu;
+    }
+
+    public Double getCapaciteAnnoncee() {
+        return capaciteAnnoncee;
+    }
+
+    public void setCapaciteAnnoncee(Double capaciteAnnoncee) {
+        this.capaciteAnnoncee = capaciteAnnoncee;
+    }
+
+    public String getMotifCapacite() {
+        return motifCapacite;
+    }
+
+    public void setMotifCapacite(String motifCapacite) {
+        this.motifCapacite = motifCapacite;
     }
 }

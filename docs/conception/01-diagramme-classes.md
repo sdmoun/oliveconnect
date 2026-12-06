@@ -233,6 +233,8 @@ classDiagram
       +String id
       +Date jour
       +double poidsRecu
+      +Double capaciteAnnoncee
+      +String motifCapacite
     }
     class ReceptionPressoir {
       +String id

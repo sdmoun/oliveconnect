@@ -79,6 +79,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         migrerParcellesEmbarquees();
         retirerRecoltesAnnuleesDesTournees();
         reconstruireChargesPressoir();
+        garantirUnCompteParPressoir();
     }
 
     // ------------------------------------------------------------------
@@ -389,11 +390,55 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
     }
 
     /**
+     * Un pressoir = un compte.
+     * 1. Index unique PARTIEL {profil.pressoirId: 1} limité aux documents
+     *    role = RESPONSABLE_PRESSOIR ayant un pressoirId de type chaîne : les autres comptes n'ont pas de pressoir, un index
+     *    unique classique les verrait tous en doublon sur la valeur absente. C'est la
+     *    garantie en base, qui tient même face à deux créations simultanées.
+     * 2. Référence inverse pressoirs.responsablePressoirId rattrapée depuis les comptes
+     *    existants (créés avant que le service ne la tienne à jour). Idempotent.
+     * Si des doublons existent déjà, l'index ne peut pas être créé : on le journalise
+     * (à corriger dans l'écran Comptes) sans bloquer le démarrage.
+     */
+    void garantirUnCompteParPressoir() {
+        // $type "string" : un compte sans pressoir (champ absent ou null) est hors de l'index ;
+        // sinon l'index unique verrait deux comptes sans pressoir en doublon sur null.
+        com.mongodb.client.model.IndexOptions options = new com.mongodb.client.model.IndexOptions()
+                .name("un_compte_par_pressoir").unique(true)
+                .partialFilterExpression(new Document("role", "RESPONSABLE_PRESSOIR")
+                        .append("profil.pressoirId", new Document("$type", "string")));
+        try {
+            try {
+                mongoTemplate.getCollection("utilisateurs").createIndex(new Document("profil.pressoirId", 1), options);
+            } catch (com.mongodb.MongoCommandException definitionChangee) {
+                if (definitionChangee.getErrorCode() != 85 && definitionChangee.getErrorCode() != 86) {
+                    throw definitionChangee;
+                }
+                // IndexOptionsConflict / IndexKeySpecsConflict : ancienne définition, on la remplace.
+                mongoTemplate.getCollection("utilisateurs").dropIndex("un_compte_par_pressoir");
+                mongoTemplate.getCollection("utilisateurs").createIndex(new Document("profil.pressoirId", 1), options);
+            }
+        } catch (com.mongodb.MongoException doublons) {
+            log.warn("Index un_compte_par_pressoir non créé : plusieurs comptes responsables sur un même pressoir ({})",
+                    doublons.getMessage());
+        }
+        for (Document compte : mongoTemplate.getCollection("utilisateurs")
+                .find(new Document("role", "RESPONSABLE_PRESSOIR").append("profil.pressoirId", new Document("$exists", true)))) {
+            String pressoirId = compte.get("profil", Document.class).getString("pressoirId");
+            if (pressoirId != null && org.bson.types.ObjectId.isValid(pressoirId)) {
+                mongoTemplate.getCollection("pressoirs").updateOne(
+                        new Document("_id", new org.bson.types.ObjectId(pressoirId)),
+                        new Document("$set", new Document("responsablePressoirId", compte.getObjectId("_id").toHexString())));
+            }
+        }
+    }
+
+    /**
      * Réconciliation des compteurs journaliers (motif Computed) à partir de la source de
      * vérité, receptionsPressoir : un seul pipeline d'agrégation côté serveur —
      * $group par (pressoirId, jour au fuseau Africa/Tunis) avec $sum des poids, puis
      * $merge dans chargesPressoir sur la clé {pressoirId, jour} (servie par l'index
-     * unique). whenMatched: "replace" rend l'opération idempotente : rejouée, elle
+     * unique). whenMatched ($set de poidsRecu) rend l'opération idempotente : rejouée, elle
      * réécrit les mêmes valeurs. Elle répare aussi un compteur qui aurait divergé
      * (ex. réception refusée après l'incrément). Doit suivre creerIndexDeclares :
      * $merge exige un index unique sur les champs de « on ».
@@ -408,7 +453,11 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
                         .append("pressoirId", "$_id.pressoirId").append("jour", "$_id.jour").append("poidsRecu", 1)),
                 new Document("$merge", new Document("into", "chargesPressoir")
                         .append("on", List.of("pressoirId", "jour"))
-                        .append("whenMatched", "replace").append("whenNotMatched", "insert")));
+                        // Pipeline plutôt que "replace" : seul poidsRecu est recalculé, la capacité
+                        // annoncée par le pressoir pour ce jour (capaciteAnnoncee) est conservée.
+                        .append("whenMatched", List.of(new Document("$set",
+                                new Document("poidsRecu", "$$new.poidsRecu"))))
+                        .append("whenNotMatched", "insert")));
         mongoTemplate.getCollection("receptionsPressoir").aggregate(pipeline).toCollection();
     }
 

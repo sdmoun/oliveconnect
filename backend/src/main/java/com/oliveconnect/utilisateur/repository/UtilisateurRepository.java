@@ -22,4 +22,7 @@ public interface UtilisateurRepository extends MongoRepository<Utilisateur, Stri
 
     /** Écran admin « Comptes » — section demandes en attente. */
     List<Utilisateur> findByRoleAndStatutCompte(RoleUtilisateur role, StatutCompte statutCompte);
+
+    /** Un pressoir = un compte : le compte responsable déjà rattaché à ce pressoir, s'il existe. */
+    Optional<Utilisateur> findFirstByRoleAndProfilPressoirId(RoleUtilisateur role, String pressoirId);
 }

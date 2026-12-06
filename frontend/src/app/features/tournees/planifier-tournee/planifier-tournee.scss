@@ -83,3 +83,48 @@
   outline-offset: 2px;
   opacity: 1;
 }
+
+/* Capacité des pressoirs le jour choisi */
+.capacite-pressoirs {
+  margin: 0 0 1.2rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--bordure);
+  border-left: 4px solid var(--sauge);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  font-size: var(--taille-sm);
+
+  .titre-capacite {
+    margin: 0 0 0.4rem;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--texte-secondaire);
+  }
+
+  li.ferme {
+    color: var(--danger);
+  }
+
+  .annonce {
+    margin-left: 0.3rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: rgba(195, 174, 131, 0.3);
+    font-size: var(--taille-xs);
+    color: #8a6a2a;
+  }
+
+  .conseil {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+    color: var(--danger);
+  }
+
+  &.insuffisante {
+    border-left-color: var(--danger);
+    background: var(--danger-doux);
+  }
+}

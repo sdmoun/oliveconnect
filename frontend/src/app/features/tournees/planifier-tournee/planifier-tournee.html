@@ -52,6 +52,35 @@
       }
     </fieldset>
 
+    <!-- Capacité de traitement communiquée par les pressoirs pour ce jour -->
+    @if (dateChoisie() && pressoirsDuJour().length > 0) {
+      <div class="capacite-pressoirs" [class.insuffisante]="quantiteEstimeeChoisie() > placeTotalePressoirs()">
+        <p class="titre-capacite">
+          Pressoirs le {{ dateChoisie() + 'T12:00:00' | date: 'EEEE d MMMM' : '' : 'fr-FR' }} :
+          <strong>{{ placeTotalePressoirs() | number: '1.0-0' : 'fr-FR' }} kg</strong> de place,
+          récoltes choisies : <strong>{{ quantiteEstimeeChoisie() | number: '1.0-0' : 'fr-FR' }} kg</strong> estimés
+        </p>
+        <ul>
+          @for (p of pressoirsDuJour(); track p.id) {
+            <li [class.ferme]="p.capaciteDuJour === 0">
+              {{ p.nom }} :
+              @if (p.capaciteDuJour === 0) {
+                fermé{{ p.motifCapaciteDuJour ? ' (' + p.motifCapaciteDuJour + ')' : '' }}
+              } @else {
+                {{ p.capaciteRestanteDuJour | number: '1.0-0' : 'fr-FR' }} kg libres sur {{ p.capaciteDuJour | number: '1.0-0' : 'fr-FR' }}
+                @if (p.capaciteDuJour !== p.capaciteJournaliere) {
+                  <span class="annonce">capacité annoncée{{ p.motifCapaciteDuJour ? ' : ' + p.motifCapaciteDuJour : '' }}</span>
+                }
+              }
+            </li>
+          }
+        </ul>
+        @if (quantiteEstimeeChoisie() > placeTotalePressoirs()) {
+          <p class="conseil">Les pressoirs ne pourront pas tout recevoir ce jour-là : retirez des récoltes ou choisissez une autre date.</p>
+        }
+      </div>
+    }
+
     <fieldset>
       <legend>
         Ressources

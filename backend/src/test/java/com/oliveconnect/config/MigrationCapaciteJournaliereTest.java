@@ -56,6 +56,16 @@ class MigrationCapaciteJournaliereTest {
         assertEquals(450.0, charge(pressoirId, "2026-12-06"));
         assertEquals(2, mongoTemplate.getCollection("chargesPressoir")
                 .countDocuments(new Document("pressoirId", pressoirId)), "rejouée, elle ne crée pas de doublon");
+
+        // Une capacité annoncée par le pressoir pour ce jour survit à la reconstruction.
+        mongoTemplate.getCollection("chargesPressoir").updateOne(
+                new Document("pressoirId", pressoirId).append("jour", "2026-12-06"),
+                new Document("$set", new Document("capaciteAnnoncee", 900.0)));
+        databaseBootstrap.reconstruireChargesPressoir();
+        Document jour6 = mongoTemplate.getCollection("chargesPressoir")
+                .find(new Document("pressoirId", pressoirId).append("jour", "2026-12-06")).first();
+        assertEquals(900.0, jour6.getDouble("capaciteAnnoncee"));
+        assertEquals(450.0, jour6.getDouble("poidsRecu"));
     }
 
     private double charge(String pressoirId, String jour) {

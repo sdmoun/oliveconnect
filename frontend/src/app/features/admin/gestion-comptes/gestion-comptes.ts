@@ -55,9 +55,22 @@ export class GestionComptes implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.pressoirService.findAll().subscribe((pressoirs) => this.pressoirs.set(pressoirs));
     this.charger();
     this.chargerDemandes();
+  }
+
+  /**
+   * Un pressoir = un compte : un pressoir déjà tenu par un AUTRE compte n'est pas
+   * proposé (le compte en cours de modification garde le sien). Le backend refuse
+   * de toute façon (409) ; ici on évite à l'administrateur une erreur prévisible.
+   */
+  pressoirPris(pressoir: Pressoir): boolean {
+    return !!pressoir.responsablePressoirId && pressoir.responsablePressoirId !== this.compteEnEditionId();
+  }
+
+  responsableDe(pressoir: Pressoir): string {
+    const compte = this.comptes().find((c) => c.id === pressoir.responsablePressoirId);
+    return compte ? `${compte.prenom} ${compte.nom}` : 'un autre compte';
   }
 
   private chargerDemandes(): void {
@@ -94,6 +107,8 @@ export class GestionComptes implements OnInit {
   }
 
   charger(): void {
+    // Rechargés avec les comptes : la référence pressoir → compte change à chaque création/modification.
+    this.pressoirService.findAll().subscribe((pressoirs) => this.pressoirs.set(pressoirs));
     this.erreur.set(null);
     this.utilisateurService
       .findAll({

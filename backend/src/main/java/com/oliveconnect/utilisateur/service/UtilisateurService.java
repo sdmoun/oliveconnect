@@ -1,5 +1,7 @@
 package com.oliveconnect.utilisateur.service;
 
+import com.oliveconnect.pressoir.entity.Pressoir;
+import org.springframework.dao.DuplicateKeyException;
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutCompte;
 import com.oliveconnect.common.exception.BusinessRuleException;
@@ -79,8 +81,29 @@ public class UtilisateurService {
             throw new RequeteInvalideException(
                     "Rôle non autorisé pour la création d'un compte par un administrateur : " + request.role());
         }
-        verifierPressoirCoherentAvecRole(request.role(), request.pressoirId());
-        return utilisateurRepository.save(construireUtilisateur(request));
+        verifierPressoirCoherentAvecRole(request.role(), request.pressoirId(), null);
+        Utilisateur cree = enregistrerUnicitePressoir(construireUtilisateur(request));
+        if (cree.getRole() == RoleUtilisateur.RESPONSABLE_PRESSOIR) {
+            pressoirService.definirResponsable(cree.getProfil().getPressoirId(), cree.getId());
+        }
+        return cree;
+    }
+
+    /**
+     * save() qui traduit la violation de l'index unique partiel
+     * {profil.pressoirId} (rôle RESPONSABLE_PRESSOIR) en erreur métier : deux créations
+     * simultanées pour le même pressoir passent toutes deux la vérification applicative,
+     * l'index n'en laisse passer qu'une.
+     */
+    private Utilisateur enregistrerUnicitePressoir(Utilisateur utilisateur) {
+        try {
+            return utilisateurRepository.save(utilisateur);
+        } catch (DuplicateKeyException doublon) {
+            if (utilisateurRepository.existsByEmail(utilisateur.getEmail()) && utilisateur.getId() == null) {
+                throw new BusinessRuleException("Un compte existe déjà avec cet email");
+            }
+            throw new BusinessRuleException("Ce pressoir a déjà son compte responsable");
+        }
     }
 
     /** Construit l'entité sans la sauvegarder : actif=true/statutCompte=VALIDE par défaut (voir create()). */
@@ -213,7 +236,7 @@ public class UtilisateurService {
             throw new BusinessRuleException(
                     "Vous ne pouvez pas retirer votre propre rôle ADMINISTRATEUR");
         }
-        verifierPressoirCoherentAvecRole(request.role(), request.pressoirId());
+        verifierPressoirCoherentAvecRole(request.role(), request.pressoirId(), id);
         if (!request.email().equals(utilisateur.getEmail()) && utilisateurRepository.existsByEmail(request.email())) {
             throw new BusinessRuleException("Un compte existe déjà avec cet email");
         }
@@ -222,12 +245,24 @@ public class UtilisateurService {
         utilisateur.setPrenom(request.prenom());
         utilisateur.setTelephone(request.telephone());
         utilisateur.setEmail(request.email());
+        String ancienPressoir = utilisateur.getRole() == RoleUtilisateur.RESPONSABLE_PRESSOIR
+                && utilisateur.getProfil() != null ? utilisateur.getProfil().getPressoirId() : null;
         utilisateur.setRole(request.role());
         if (utilisateur.getProfil() == null) {
             utilisateur.setProfil(new ProfilUtilisateur());
         }
         utilisateur.getProfil().setPressoirId(request.pressoirId());
-        return utilisateurRepository.save(utilisateur);
+        Utilisateur enregistre = enregistrerUnicitePressoir(utilisateur);
+
+        // Référence tenue des deux côtés : le pressoir quitté est libéré, le nouveau pointe vers ce compte.
+        String nouveauPressoir = enregistre.getRole() == RoleUtilisateur.RESPONSABLE_PRESSOIR ? request.pressoirId() : null;
+        if (ancienPressoir != null && !ancienPressoir.equals(nouveauPressoir)) {
+            pressoirService.retirerResponsable(ancienPressoir, id);
+        }
+        if (nouveauPressoir != null) {
+            pressoirService.definirResponsable(nouveauPressoir, id);
+        }
+        return enregistre;
     }
 
     /**
@@ -274,14 +309,21 @@ public class UtilisateurService {
 
     /**
      * Diagramme de classes : ResponsablePressoir "1" --> "1" Pressoir — un pressoir
-     * est obligatoire pour ce rôle, et n'a de sens pour aucun autre.
+     * est obligatoire pour ce rôle, et n'a de sens pour aucun autre ; chaque pressoir
+     * a son propre compte, et un seul (refus 409 si un autre compte le tient déjà).
      */
-    private void verifierPressoirCoherentAvecRole(RoleUtilisateur role, String pressoirId) {
+    private void verifierPressoirCoherentAvecRole(RoleUtilisateur role, String pressoirId, String idCompte) {
         if (role == RoleUtilisateur.RESPONSABLE_PRESSOIR) {
             if (pressoirId == null || pressoirId.isBlank()) {
                 throw new RequeteInvalideException("pressoirId est obligatoire pour le rôle RESPONSABLE_PRESSOIR");
             }
-            pressoirService.findById(pressoirId);
+            Pressoir pressoir = pressoirService.findById(pressoirId);
+            utilisateurRepository.findFirstByRoleAndProfilPressoirId(RoleUtilisateur.RESPONSABLE_PRESSOIR, pressoirId)
+                    .filter(existant -> !existant.getId().equals(idCompte))
+                    .ifPresent(existant -> {
+                        throw new BusinessRuleException(pressoir.getNom() + " a déjà son compte responsable ("
+                                + existant.getEmail() + ") : un pressoir = un compte");
+                    });
         } else if (pressoirId != null && !pressoirId.isBlank()) {
             throw new RequeteInvalideException("pressoirId n'est autorisé que pour le rôle RESPONSABLE_PRESSOIR");
         }

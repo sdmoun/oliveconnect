@@ -346,3 +346,147 @@ h2 {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--qualite) 55%, transparent);
   }
 }
+
+/* Capacité de traitement : planning des 7 prochains jours */
+.planning-capacite {
+  margin: 2rem 0;
+
+  .entete-planning {
+    h2 {
+      margin: 0 0 0.25rem;
+    }
+
+    p {
+      margin: 0 0 0.9rem;
+      font-size: var(--taille-sm);
+      color: var(--texte-secondaire);
+    }
+  }
+}
+
+.jours-capacite {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(6.5rem, 1fr));
+  gap: 0.55rem;
+  overflow-x: auto;
+}
+
+.jour-capacite {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  padding: 0.7rem 0.75rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  color: var(--texte);
+  font-weight: 400;
+  text-align: left;
+  box-shadow: var(--ombre);
+
+  &:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: var(--sauge);
+    transform: translateY(-2px);
+  }
+
+  .nom-jour {
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    text-transform: capitalize;
+    color: var(--texte-secondaire);
+  }
+
+  .valeur-jour {
+    font-size: var(--taille-lg);
+    font-weight: 700;
+    color: var(--titre);
+
+    small {
+      font-size: var(--taille-xs);
+      font-weight: 400;
+    }
+  }
+
+  .detail-jour {
+    overflow: hidden;
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mini-jauge {
+    display: block;
+    height: 0.3rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(195, 174, 131, 0.3);
+
+    span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--sauge), var(--olive));
+    }
+  }
+
+  &.annoncee {
+    border-color: #b08a3e;
+    background: linear-gradient(160deg, rgba(195, 174, 131, 0.28), var(--surface) 70%);
+
+    .detail-jour {
+      color: #8a6a2a;
+      font-weight: 600;
+    }
+  }
+
+  &.ferme {
+    border-color: var(--danger);
+    background: repeating-linear-gradient(-45deg, var(--surface) 0 6px, var(--danger-doux) 6px 12px);
+
+    .valeur-jour {
+      color: var(--danger);
+    }
+  }
+}
+
+.form-annonce {
+  display: grid;
+  gap: 0.8rem;
+
+  label {
+    display: grid;
+    gap: 0.3rem;
+    font-size: var(--taille-sm);
+    font-weight: 600;
+  }
+
+  small {
+    font-weight: 400;
+    color: var(--texte-secondaire);
+  }
+}
+
+.motifs-rapides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pastille-motif {
+  padding: 0.25rem 0.7rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte-secondaire);
+  font-size: var(--taille-xs);
+  font-weight: 500;
+  box-shadow: none;
+
+  &.actif {
+    border-color: var(--olive);
+    background: var(--olive);
+    color: var(--sur-accent);
+  }
+}

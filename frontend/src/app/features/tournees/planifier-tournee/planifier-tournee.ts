@@ -1,14 +1,16 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Icone } from '../../../shared/icone/icone';
-import { DatePipe, formatDate } from '@angular/common';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { LABELS_TYPE_RESSOURCE, TypeRessource } from '../../../core/models/enums';
+import { Pressoir } from '../../../core/models/pressoir.model';
 import { DisponibiliteRessource } from '../../../core/models/ressource.model';
 import { Utilisateur } from '../../../core/models/utilisateur.model';
 import { RecolteService } from '../../../core/services/recolte.service';
+import { PressoirService } from '../../../core/services/pressoir.service';
 import { RessourceService } from '../../../core/services/ressource.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { TourneeService } from '../../../core/services/tournee.service';
@@ -41,7 +43,7 @@ interface RecolteChoix {
  * exacte ce jour-là (les indisponibles sont grisées, avec le motif).
  */
 @Component({
-  imports: [Icone, DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [Icone, DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink],
   selector: 'app-planifier-tournee',
   styleUrl: './planifier-tournee.scss',
   templateUrl: './planifier-tournee.html',
@@ -56,6 +58,16 @@ export class PlanifierTournee implements OnInit {
   private readonly utilisateurService = inject(UtilisateurService);
   private readonly tourneeService = inject(TourneeService);
   private readonly toastService = inject(ToastService);
+  private readonly pressoirService = inject(PressoirService);
+
+  /** Capacité des pressoirs le jour choisi, telle que communiquée par leurs responsables. */
+  readonly pressoirsDuJour = signal<Pressoir[]>([]);
+  readonly placeTotalePressoirs = computed(() => this.pressoirsDuJour().reduce((t, p) => t + p.capaciteRestanteDuJour, 0));
+  readonly quantiteEstimeeChoisie = computed(() =>
+    this.recoltes()
+      .filter((r) => this.recolteIdsChoisies().has(r.id))
+      .reduce((t, r) => t + r.quantiteEstimee, 0),
+  );
 
   readonly labelsType = LABELS_TYPE_RESSOURCE;
   readonly fuseau = FUSEAU_METIER;
@@ -154,8 +166,13 @@ export class PlanifierTournee implements OnInit {
     this.dateChoisie.set(date);
     if (!date) {
       this.ressources.set([]);
+      this.pressoirsDuJour.set([]);
       return;
     }
+    this.pressoirService.findAll(date).subscribe({
+      next: (pressoirs) => this.pressoirsDuJour.set(pressoirs),
+      error: () => this.pressoirsDuJour.set([]),
+    });
     this.chargementRessources.set(true);
     this.ressourceService.disponibilite(date, this.tourneeId() ?? undefined).subscribe({
       next: (ressources) => {

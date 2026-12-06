@@ -46,7 +46,14 @@ collection** avec un champ discriminant `role`, et un sous-document
 }
 ```
 - **Index** : `{email: 1}` unique (authentification) ; `{role: 1}` (liste des
-  utilisateurs par rôle, `GET /utilisateurs?role=...`).
+  utilisateurs par rôle, `GET /utilisateurs?role=...`) ;
+  `{"profil.pressoirId": 1}` **unique partiel** (`un_compte_par_pressoir`,
+  `partialFilterExpression: {role: "RESPONSABLE_PRESSOIR", "profil.pressoirId": {$type: "string"}}`) :
+  **chaque pressoir a son compte, et un seul** (association 1–1 du
+  diagramme). Partiel, parce qu'un index unique ordinaire verrait tous les
+  comptes sans pressoir (agriculteurs, chefs…) en doublon sur la valeur
+  absente (`null`). Le service vérifie la règle avant d'écrire (message
+  clair, 409) ; l'index la garantit même face à deux créations simultanées.
 - Raison d'une collection unique : l'authentification/connexion interroge
   « un utilisateur par email » indépendamment du rôle ; séparer en
   collections par rôle obligerait soit un scatter-gather au login, soit une
@@ -448,12 +455,25 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
   l'ancien modèle (`capaciteTotale` + `capaciteDisponible` décrémentée) est
   converti par un `updateMany` avec `$rename` (capaciteTotale →
   capaciteJournaliere) et `$unset` (capaciteDisponible). Idempotente.
+- **`responsablePressoirId`** : référence inverse du compte responsable
+  (`utilisateurs.profil.pressoirId` → pressoir, `pressoirs.responsablePressoirId`
+  → compte). Référence **dans les deux sens** parce que les deux lectures
+  existent : le compte connecté retrouve son pressoir, l'écran Comptes voit
+  quels pressoirs ont déjà un compte. `UtilisateurService` la tient à jour
+  (création, changement de pressoir ou de rôle : l'ancien pressoir est libéré
+  par un `updateOne` conditionnel sur `responsablePressoirId`) ;
+  `DatabaseBootstrap.garantirUnCompteParPressoir` la rattrape au démarrage.
 - **Index** : aucun nécessaire au-delà de `_id`.
 
 ### 2.8 bis `chargesPressoir`
 ```json
-{ "_id": ObjectId, "pressoirId": "…", "jour": "2026-12-06", "poidsRecu": 350.0 }
+{ "_id": ObjectId, "pressoirId": "…", "jour": "2026-12-07", "poidsRecu": 350.0,
+  "capaciteAnnoncee": 2000.0, "motifCapacite": "Maintenance d'une presse" }
 ```
+`capaciteAnnoncee` / `motifCapacite` sont **facultatifs** : présents seulement
+quand le responsable du pressoir a communiqué une capacité différente pour ce
+jour (0 = fermé). Absents, c'est `pressoirs.capaciteJournaliere` (capacité
+habituelle) qui s'applique.
 - **Motif Computed** (pré-calcul) : la somme des poids reçus par un pressoir
   dans la journée est tenue à jour à chaque réception (`$inc`) au lieu d'être
   recalculée en sommant `receptionsPressoir` à chaque lecture. Lecture d'un
@@ -471,12 +491,27 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
      crée le compteur au premier passage de la journée. Si deux réceptions le
      créent en même temps, l'index unique fait échouer la seconde insertion
      (`DuplicateKeyException`, ignorée : le document existe).
-  2. `updateOne({pressoirId, jour, poidsRecu: {$lte: capacite − poids}}, {$inc: {poidsRecu: poids}})` :
-     condition et incrément en une seule opération. Si la capacité du jour
-     serait dépassée, aucun document ne correspond (`matchedCount = 0`), rien
-     n'est modifié et la réception est refusée (409). Test de concurrence :
-     20 réservations de 100 kg en parallèle sur 1 000 kg/jour → exactement 10
-     acceptées.
+  2. `findAndModify({pressoirId, jour, $expr: {$lte: [{$add: ["$poidsRecu", poids]}, {$ifNull: ["$capaciteAnnoncee", capaciteHabituelle]}]}}, {$inc: {poidsRecu: poids}}, {new: true})` :
+     condition et incrément en une seule opération. La capacité du jour est
+     lue **dans le même document** que le compteur (annoncée, sinon
+     habituelle) : une annonce et une réception simultanées ne peuvent pas
+     se croiser. Si la capacité serait dépassée, aucun document ne
+     correspond, rien n'est modifié et la réception est refusée (409). Test
+     de concurrence : 20 réservations de 100 kg en parallèle sur
+     1 000 kg/jour → exactement 10 acceptées.
+  3. Le document renvoyé (après incrément) indique si **cette** réception a
+     franchi le seuil de 85 % : une seule réception le franchit, donc une
+     seule alerte `PRESSOIR_PRESQUE_PLEIN` part vers les responsables de collecte.
+- **Capacité communiquée** (`PressoirService.annoncerCapacite`) : upsert
+  `{$set: {capaciteAnnoncee, motifCapacite}, $setOnInsert: {poidsRecu: 0}}`
+  (ou `$unset` pour revenir à l'habituelle) sur le document du jour, pour
+  aujourd'hui et les 14 jours suivants. **Pourquoi ici plutôt que dans
+  `pressoirs`** : la capacité annoncée est propre à un jour, comme le
+  compteur qu'elle borne ; la ranger à côté rend le contrôle atomique
+  possible (règle d'or : ce qui est lu et écrit ensemble va ensemble), et
+  l'import horaire de `capacite-pressoirs.json`, qui ne touche que
+  `pressoirs.capaciteJournaliere`, ne l'écrase jamais. Une capacité inférieure
+  au poids déjà reçu est acceptée (fermeture anticipée) : il ne reste plus de place.
 - `jour` : date au fuseau métier Africa/Tunis, au format ISO `aaaa-mm-jj`
   (comparable et lisible ; une pesée à 00 h 30 compte pour le jour qui
   commence, pas pour la veille en UTC).
@@ -485,11 +520,17 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
   compteur par pressoir et par jour. La lecture de l'écran
   (`findByJourAndPressoirIdIn`) filtre `jour` par égalité et `pressoirId` par
   `$in` sur quelques pressoirs ; la collection reste minuscule (pressoirs ×
-  jours de saison).
+  jours de saison). Le planning d'un pressoir
+  (`findPlanning` : `{pressoirId: égalité, jour: {$gte, $lte}}`, tri sur
+  `jour`) suit la règle **ESR** sur le même index : égalité sur
+  `pressoirId`, puis le tri et l'intervalle sur `jour` (deuxième champ de
+  l'index), sans tri en mémoire.
 - **Réconciliation** (`DatabaseBootstrap.reconstruireChargesPressoir`, au
   démarrage) : pipeline `$group` sur `receptionsPressoir` par (pressoirId,
   `$dateToString` au fuseau Africa/Tunis) avec `$sum` des poids, puis `$merge`
-  dans `chargesPressoir` sur `{pressoirId, jour}` (`whenMatched: "replace"`).
+  dans `chargesPressoir` sur `{pressoirId, jour}` (`whenMatched` : pipeline
+  `[{$set: {poidsRecu: "$$new.poidsRecu"}}]`, qui recalcule le compteur
+  **sans effacer** la capacité annoncée — un `"replace"` la perdrait).
   Idempotente ; elle reconstruit les compteurs depuis la source de vérité
   (les réceptions) et répare un compteur qui aurait divergé. `$merge` exige
   l'index unique sur les champs de `on`, d'où son exécution après la création
@@ -570,6 +611,8 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
   | `TOURNEE_ASSIGNEE` | `TourneeService.planifier`, `modifier` (nouveau chef) | chef d'équipe |
   | `TOURNEE_MODIFIEE` | `TourneeService.modifier` (vergers ajoutés/retirés) | chef d'équipe |
   | `RESSOURCE_INDISPONIBLE` | `RessourceService.changerStatut` (maintenance / hors service, ressource encore affectée à des tournées à venir) | responsables de collecte actifs (tournées à corriger) ; chef d'équipe de chaque tournée concernée |
+  | `CAPACITE_PRESSOIR` | `PressoirService.annoncerCapacite` (capacité d'un jour annoncée, fermeture ou retour à l'habituelle) | responsables de collecte actifs |
+  | `PRESSOIR_PRESQUE_PLEIN` | `PressoirService.reserverCapacite` (la réception qui fait franchir 85 % de la capacité du jour) | responsables de collecte actifs |
   | `PROBLEME_TERRAIN` | `TourneeService.mettreAJourStatutVerger` (PROBLEME_SIGNALE, avec motif) | responsables de collecte actifs ; agriculteur du verger |
   | `REPRISE_RECOLTE` | `TourneeService.mettreAJourStatutVerger` (retour en EN_COURS_RECOLTE après un problème) | responsables de collecte actifs |
   | `INVITATION_RECOLTE` | `AlerteVergerService.inviterDeclaration` (alerte sans demande de récolte) | agriculteur |

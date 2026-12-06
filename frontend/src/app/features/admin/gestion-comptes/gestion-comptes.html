@@ -90,7 +90,9 @@
           <select formControlName="pressoirId">
             <option value="" disabled selected>Choisir un pressoir</option>
             @for (pressoir of pressoirs(); track pressoir.id) {
-              <option [value]="pressoir.id">{{ pressoir.nom }}</option>
+              <option [value]="pressoir.id" [disabled]="pressoirPris(pressoir)">
+                {{ pressoir.nom }}{{ pressoirPris(pressoir) ? ' — déjà le compte de ' + responsableDe(pressoir) : '' }}
+              </option>
             }
           </select>
         </label>
@@ -191,7 +193,9 @@
                     <select formControlName="pressoirId">
                       <option value="" disabled selected>Choisir un pressoir</option>
                       @for (pressoir of pressoirs(); track pressoir.id) {
-                        <option [value]="pressoir.id">{{ pressoir.nom }}</option>
+                        <option [value]="pressoir.id" [disabled]="pressoirPris(pressoir)">
+                {{ pressoir.nom }}{{ pressoirPris(pressoir) ? ' — déjà le compte de ' + responsableDe(pressoir) : '' }}
+              </option>
                       }
                     </select>
                   </label>

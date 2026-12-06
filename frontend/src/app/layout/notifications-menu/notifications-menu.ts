@@ -28,6 +28,8 @@ const ICONES_EVENEMENT: Record<string, string> = {
   TOURNEE_ASSIGNEE: '🗓️',
   TOURNEE_MODIFIEE: '✏️',
   RESSOURCE_INDISPONIBLE: '🛠️',
+  CAPACITE_PRESSOIR: '🏭',
+  PRESSOIR_PRESQUE_PLEIN: '⚠️',
   // Reçues par les administrateurs
   DEMANDE_COMPTE: '🙋',
 };

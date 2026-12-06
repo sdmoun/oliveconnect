@@ -143,6 +143,17 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
   filtre contient la condition de capacité : contrôle et incrément atomiques,
   erreur métier (409) si la benne dépasse la capacité restante du jour. Une
   benne n'est pesée qu'une fois par tournée.
+- **Responsable du pressoir** (« Réceptions pressoir ») : pèse les bennes
+  (poids, qualité) et **communique sa capacité de traitement** sur un planning
+  de 7 jours : capacité réduite ou fermeture pour un jour, avec motif
+  (`PUT /api/pressoirs/{id}/capacites/{jour}`). L'annonce est rangée dans le
+  document du jour de `chargesPressoir`, lue par le contrôle atomique des
+  réceptions, et notifiée aux responsables de collecte (`CAPACITE_PRESSOIR`) ;
+  une alerte `PRESSOIR_PRESQUE_PLEIN` part quand la charge du jour franchit
+  85 %. L'écran de planification des tournées affiche la place des pressoirs
+  le jour choisi. **Chaque pressoir a son propre compte, et un seul** (409
+  sinon, index unique partiel `un_compte_par_pressoir`) ; la référence
+  pressoir ↔ compte est tenue des deux côtés.
 - **Tableau de bord** (`StatistiqueAggregationService`) : tourne toutes les
   30 min par défaut (`oliveconnect.statistiques.cron`), exécute deux
   pipelines d'agrégation MongoDB réels (`$lookup` + `$group`) sur

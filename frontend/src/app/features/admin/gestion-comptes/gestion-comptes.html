@@ -64,7 +64,9 @@
       }
       <label>
         Mot de passe initial
-        <input type="password" formControlName="motDePasse" />
+        <app-champ-mot-de-passe>
+          <input type="password" formControlName="motDePasse" />
+        </app-champ-mot-de-passe>
       </label>
       <p class="aide-champ">Au moins 8 caractères.</p>
       @if (formCreation.get('motDePasse')?.invalid && formCreation.get('motDePasse')?.touched) {
@@ -209,7 +211,9 @@
               <form class="formulaire-inline" [formGroup]="formReinit" (ngSubmit)="reinitialiserMotDePasse(compte)">
                 <label>
                   Nouveau mot de passe
-                  <input type="password" formControlName="nouveauMotDePasse" />
+                  <app-champ-mot-de-passe>
+                    <input type="password" formControlName="nouveauMotDePasse" />
+                  </app-champ-mot-de-passe>
                 </label>
                 <p class="aide-champ">Au moins 8 caractères.</p>
                 @if (formReinit.get('nouveauMotDePasse')?.invalid && formReinit.get('nouveauMotDePasse')?.touched) {

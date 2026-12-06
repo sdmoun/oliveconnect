@@ -36,13 +36,17 @@
       <h2>Changer de mot de passe</h2>
 
       <label for="ancienMotDePasse">Mot de passe actuel</label>
-      <input id="ancienMotDePasse" type="password" formControlName="ancienMotDePasse" autocomplete="current-password" />
+      <app-champ-mot-de-passe>
+        <input id="ancienMotDePasse" type="password" formControlName="ancienMotDePasse" autocomplete="current-password" />
+      </app-champ-mot-de-passe>
       @if (formMotDePasse.get('ancienMotDePasse')?.invalid && formMotDePasse.get('ancienMotDePasse')?.touched) {
         <p class="erreur-champ">Le mot de passe actuel est obligatoire.</p>
       }
 
       <label for="nouveauMotDePasse">Nouveau mot de passe</label>
-      <input id="nouveauMotDePasse" type="password" formControlName="nouveauMotDePasse" autocomplete="new-password" />
+      <app-champ-mot-de-passe>
+        <input id="nouveauMotDePasse" type="password" formControlName="nouveauMotDePasse" autocomplete="new-password" />
+      </app-champ-mot-de-passe>
       <p class="aide-champ">Au moins 8 caractères.</p>
       @if (formMotDePasse.get('nouveauMotDePasse')?.invalid && formMotDePasse.get('nouveauMotDePasse')?.touched) {
         <p class="erreur-champ">Au moins 8 caractères.</p>

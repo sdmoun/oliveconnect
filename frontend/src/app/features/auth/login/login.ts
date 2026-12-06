@@ -3,9 +3,10 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
+import { ChampMotDePasse } from '../../../shared/champ-mot-de-passe/champ-mot-de-passe';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ChampMotDePasse],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',

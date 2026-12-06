@@ -1,0 +1,50 @@
+// L'input projeté et le bouton partagent la même cellule de grille : l'input
+// garde toute la largeur (comme avant l'enveloppe), le bouton se place à droite.
+// La cellule de l'input (projeté, donc hors de portée de ces styles encapsulés)
+// est fixée en ligne par champ-mot-de-passe.ts.
+:host {
+  display: grid;
+  align-items: center;
+}
+
+.bouton-oeil {
+  grid-area: 1 / 1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 0.25rem 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  // Couleur du texte environnant : lisible sur la carte claire de connexion
+  // comme sur les surfaces sombres (mode sombre de l'administration).
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+    background: rgba(96, 119, 67, 0.12);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--accent-color);
+    outline-offset: 1px;
+  }
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

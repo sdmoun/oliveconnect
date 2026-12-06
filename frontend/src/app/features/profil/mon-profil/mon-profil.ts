@@ -4,9 +4,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Utilisateur } from '../../../core/models/utilisateur.model';
 import { UtilisateurService } from '../../../core/services/utilisateur.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
+import { ChampMotDePasse } from '../../../shared/champ-mot-de-passe/champ-mot-de-passe';
 
 @Component({
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ChampMotDePasse],
   selector: 'app-mon-profil',
   styleUrl: './mon-profil.scss',
   templateUrl: './mon-profil.html',

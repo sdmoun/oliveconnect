@@ -79,3 +79,10 @@ button {
   background: var(--border-color);
   color: var(--text-color);
 }
+
+// Œil natif « afficher le mot de passe » de Microsoft Edge : masqué, car remplacé
+// par le bouton du composant app-champ-mot-de-passe (identique dans tous les navigateurs).
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}

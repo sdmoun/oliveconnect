@@ -11,7 +11,9 @@
     <input id="email" type="email" formControlName="email" autocomplete="email" />
 
     <label for="motDePasse">Mot de passe</label>
-    <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="current-password" />
+    <app-champ-mot-de-passe>
+      <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="current-password" />
+    </app-champ-mot-de-passe>
 
     @if (erreur()) {
       <p class="erreur" role="alert">{{ erreur() }}</p>

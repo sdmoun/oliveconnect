@@ -47,7 +47,9 @@
       }
 
       <label for="motDePasse">Mot de passe</label>
-      <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="new-password" />
+      <app-champ-mot-de-passe>
+        <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="new-password" />
+      </app-champ-mot-de-passe>
       <p class="aide-champ">Au moins 8 caractères.</p>
       @if (form.get('motDePasse')?.invalid && form.get('motDePasse')?.touched) {
         <p class="erreur-champ">Au moins 8 caractères.</p>

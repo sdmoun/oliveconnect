@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { PressoirService } from '../../../core/services/pressoir.service';
 import { UtilisateurService } from '../../../core/services/utilisateur.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
+import { ChampMotDePasse } from '../../../shared/champ-mot-de-passe/champ-mot-de-passe';
 
 const ROLES_CREABLES: RoleUtilisateur[] = [
   'RESPONSABLE_COLLECTE',
@@ -17,7 +18,7 @@ const ROLES_CREABLES: RoleUtilisateur[] = [
 ];
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ChampMotDePasse],
   selector: 'app-gestion-comptes',
   styleUrl: './gestion-comptes.scss',
   templateUrl: './gestion-comptes.html',

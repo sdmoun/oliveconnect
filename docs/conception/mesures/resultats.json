@@ -1,0 +1,694 @@
+{
+  "requetes": [
+    {
+      "cas": "Connexion",
+      "methode": "UtilisateurRepository.findByEmail",
+      "coll": "utilisateurs",
+      "index": "{email: 1} unique",
+      "filtre": "{\"email\":\"agri123@coop.tn\"}",
+      "sort": null,
+      "total": 840,
+      "avec": {
+        "etapes": "EXPRESS_IXSCAN",
+        "nReturned": 1,
+        "keys": 1,
+        "docs": 1,
+        "ms": 2.443283333333329
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 1,
+        "keys": 0,
+        "docs": 840,
+        "ms": 3.0505499999999985
+      },
+      "selectivite": 0.0011904761904761906
+    },
+    {
+      "cas": "Demandes de compte en attente",
+      "methode": "findByRoleAndStatutCompte",
+      "coll": "utilisateurs",
+      "index": "{role: 1}",
+      "filtre": "{\"role\":\"AGRICULTEUR\",\"statutCompte\":\"EN_ATTENTE\"}",
+      "sort": null,
+      "total": 840,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 32,
+        "keys": 800,
+        "docs": 800,
+        "ms": 4.764066666666667
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 32,
+        "keys": 0,
+        "docs": 840,
+        "ms": 3.429593333333332
+      },
+      "selectivite": 0.0380952380952381
+    },
+    {
+      "cas": "Comptes d'un rôle rare",
+      "methode": "findByRole(RESPONSABLE_PRESSOIR)",
+      "coll": "utilisateurs",
+      "index": "{role: 1}",
+      "filtre": "{\"role\":\"RESPONSABLE_PRESSOIR\"}",
+      "sort": null,
+      "total": 840,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 5,
+        "keys": 5,
+        "docs": 5,
+        "ms": 2.079430000000002
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 5,
+        "keys": 0,
+        "docs": 840,
+        "ms": 2.6698866666666694
+      },
+      "selectivite": 0.005952380952380952
+    },
+    {
+      "cas": "Mes vergers",
+      "methode": "VergerRepository.findByAgriculteurId",
+      "coll": "vergers",
+      "index": "{agriculteurId: 1, statut: 1} (préfixe)",
+      "filtre": "{\"agriculteurId\":\"6b15ba49203f8cf439385274\"}",
+      "sort": null,
+      "total": 1600,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 2,
+        "keys": 2,
+        "docs": 2,
+        "ms": 1.9641033333333326
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 2,
+        "keys": 0,
+        "docs": 1600,
+        "ms": 3.4993433333333313
+      },
+      "selectivite": 0.00125
+    },
+    {
+      "cas": "Carte : vergers à moins de 5 km",
+      "methode": "findByLocalisationNear",
+      "coll": "vergers",
+      "index": "{localisation: \"2dsphere\"}",
+      "filtre": "{\"localisation\":{\"$nearSphere\":{\"$geometry\":{\"type\":\"Point\",\"coordinates\":[10.409249806404114,34.880241049453616]},\"$maxDistance\":5000}}}",
+      "sort": null,
+      "total": 1600,
+      "avec": {
+        "etapes": "GEO_NEAR_2DSPHERE > FETCH > IXSCAN",
+        "nReturned": 24,
+        "keys": 148,
+        "docs": 40,
+        "ms": 6.7570999999999914
+      },
+      "sans": {
+        "erreur": "geoNear expression not allowed with $natural hint"
+      },
+      "selectivite": 0.015
+    },
+    {
+      "cas": "Carte : vergers dans un rayon (sans tri)",
+      "methode": "$geoWithin (comparaison)",
+      "coll": "vergers",
+      "index": "{localisation: \"2dsphere\"}",
+      "filtre": "{\"localisation\":{\"$geoWithin\":{\"$centerSphere\":[[10.409249806404114,34.880241049453616],0.0007839325190887568]}}}",
+      "sort": null,
+      "total": 1600,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 24,
+        "keys": 53,
+        "docs": 43,
+        "ms": 2.7242100000000087
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 24,
+        "keys": 0,
+        "docs": 1600,
+        "ms": 6.150603333333341
+      },
+      "selectivite": 0.015
+    },
+    {
+      "cas": "Parcelles d'un verger",
+      "methode": "ParcelleRepository.findByVergerIdOrderByNomAsc",
+      "coll": "parcelles",
+      "index": "{vergerId: 1}",
+      "filtre": "{\"vergerId\":\"6b15ba49203f8cf4393858df\"}",
+      "sort": "{\"nom\":1}",
+      "total": 6684,
+      "avec": {
+        "etapes": "SORT > FETCH > IXSCAN",
+        "nReturned": 4,
+        "keys": 4,
+        "docs": 4,
+        "ms": 2.463176666666656
+      },
+      "sans": {
+        "etapes": "SORT > COLLSCAN",
+        "nReturned": 4,
+        "keys": 0,
+        "docs": 6684,
+        "ms": 8.441293333333336
+      },
+      "selectivite": 0.0005984440454817474
+    },
+    {
+      "cas": "File de planification",
+      "methode": "RecolteRepository.findByStatutOrderByDateSouhaiteeAsc",
+      "coll": "recoltes",
+      "index": "{statut: 1, dateSouhaitee: 1} (ESR)",
+      "filtre": "{\"statut\":\"DEMANDEE\"}",
+      "sort": "{\"dateSouhaitee\":1}",
+      "total": 16000,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 302,
+        "keys": 302,
+        "docs": 302,
+        "ms": 7.159976666666671
+      },
+      "sans": {
+        "etapes": "SORT > COLLSCAN",
+        "nReturned": 302,
+        "keys": 0,
+        "docs": 16000,
+        "ms": 21.824323333333343
+      },
+      "selectivite": 0.018875
+    },
+    {
+      "cas": "Mes récoltes",
+      "methode": "RecolteRepository.findByAgriculteurId",
+      "coll": "recoltes",
+      "index": "{agriculteurId: 1}",
+      "filtre": "{\"agriculteurId\":\"6b15ba49203f8cf439385274\"}",
+      "sort": null,
+      "total": 16000,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 15,
+        "keys": 15,
+        "docs": 15,
+        "ms": 2.2856433333333372
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 15,
+        "keys": 0,
+        "docs": 16000,
+        "ms": 15.674143333333344
+      },
+      "selectivite": 0.0009375
+    },
+    {
+      "cas": "File des alertes ouvertes",
+      "methode": "findByStatutInOrderByDateSignalementDesc",
+      "coll": "alertes",
+      "index": "{statut: 1, dateSignalement: -1} (ESR)",
+      "filtre": "{\"statut\":{\"$in\":[\"NOUVELLE\",\"EN_COURS_TRAITEMENT\"]}}",
+      "sort": "{\"dateSignalement\":-1}",
+      "total": 24000,
+      "avec": {
+        "etapes": "FETCH > SORT_MERGE > IXSCAN",
+        "nReturned": 711,
+        "keys": 711,
+        "docs": 711,
+        "ms": 15.912830000000001
+      },
+      "sans": {
+        "etapes": "SORT > COLLSCAN",
+        "nReturned": 711,
+        "keys": 0,
+        "docs": 24000,
+        "ms": 38.215913333333326
+      },
+      "selectivite": 0.029625
+    },
+    {
+      "cas": "Mes signalements",
+      "methode": "AlerteVergerRepository.findByAgriculteurId",
+      "coll": "alertes",
+      "index": "{agriculteurId: 1}",
+      "filtre": "{\"agriculteurId\":\"6b15ba49203f8cf439385274\"}",
+      "sort": null,
+      "total": 24000,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 42,
+        "keys": 42,
+        "docs": 42,
+        "ms": 2.308096666666673
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 42,
+        "keys": 0,
+        "docs": 24000,
+        "ms": 24.347713333333317
+      },
+      "selectivite": 0.00175
+    },
+    {
+      "cas": "Tournées d'une semaine",
+      "methode": "TourneeRepository.findByDateTourneeBetween",
+      "coll": "tournees",
+      "index": "{dateTournee: 1}",
+      "filtre": "{\"dateTournee\":{\"$gte\":\"2026-12-01T00:00:00.000Z\",\"$lt\":\"2026-12-08T00:00:00.000Z\"}}",
+      "sort": null,
+      "total": 3463,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 29,
+        "keys": 29,
+        "docs": 29,
+        "ms": 3.1020300000000134
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 29,
+        "keys": 0,
+        "docs": 3463,
+        "ms": 6.562343333333319
+      },
+      "selectivite": 0.00837424198671672
+    },
+    {
+      "cas": "Tournées occupantes du jour",
+      "methode": "TourneeRepository.findOccupantesDuJour",
+      "coll": "tournees",
+      "index": "{statut: 1, dateTournee: 1} (ESR)",
+      "filtre": "{\"statut\":{\"$in\":[\"PLANIFIEE\",\"EN_COURS\"]},\"dateTournee\":{\"$gte\":\"2026-12-06T00:00:00.000Z\",\"$lt\":\"2026-12-07T00:00:00.000Z\"}}",
+      "sort": null,
+      "total": 3463,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 2,
+        "keys": 5,
+        "docs": 2,
+        "ms": 2.206993333333321
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 2,
+        "keys": 0,
+        "docs": 3463,
+        "ms": 5.970626666666643
+      },
+      "selectivite": 0.0005775339301183945
+    },
+    {
+      "cas": "Calendrier d'une ressource",
+      "methode": "findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc",
+      "coll": "tournees",
+      "index": "{\"ressourcesAffectees.ressourceId\": 1, dateTournee: 1} (multikey)",
+      "filtre": "{\"ressourcesAffectees.ressourceId\":\"6b15ba4a203f8cf43938771e\"}",
+      "sort": "{\"dateTournee\":1}",
+      "total": 3463,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 101,
+        "keys": 101,
+        "docs": 101,
+        "ms": 6.326196666666662
+      },
+      "sans": {
+        "etapes": "SORT > COLLSCAN",
+        "nReturned": 101,
+        "keys": 0,
+        "docs": 3463,
+        "ms": 19.01286999999999
+      },
+      "selectivite": 0.02916546347097892
+    },
+    {
+      "cas": "Réceptions d'un pressoir",
+      "methode": "findByPressoirIdOrderByDateReceptionDesc",
+      "coll": "receptionsPressoir",
+      "index": "{pressoirId: 1, dateReception: -1}",
+      "filtre": "{\"pressoirId\":\"6b15ba49203f8cf43938526f\"}",
+      "sort": "{\"dateReception\":-1}",
+      "total": 6596,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 1277,
+        "keys": 1277,
+        "docs": 1277,
+        "ms": 17.979420000000026
+      },
+      "sans": {
+        "etapes": "SORT > COLLSCAN",
+        "nReturned": 1277,
+        "keys": 0,
+        "docs": 6596,
+        "ms": 22.672993333333338
+      },
+      "selectivite": 0.19360218314129776
+    },
+    {
+      "cas": "Une pesée par benne et par tournée",
+      "methode": "existsByTourneeIdAndBenneRessourceId",
+      "coll": "receptionsPressoir",
+      "index": "{tourneeId: 1}",
+      "filtre": "{\"tourneeId\":\"6b15ba4a203f8cf4393885e1\",\"benneRessourceId\":\"6b15ba4a203f8cf43938771e\"}",
+      "limit": 1,
+      "sort": null,
+      "total": 6596,
+      "avec": {
+        "etapes": "LIMIT > FETCH > IXSCAN",
+        "nReturned": 1,
+        "keys": 1,
+        "docs": 1,
+        "ms": 1.7977299999999863
+      },
+      "sans": {
+        "etapes": "LIMIT > COLLSCAN",
+        "nReturned": 1,
+        "keys": 0,
+        "docs": 1057,
+        "ms": 2.6694166666666814
+      },
+      "selectivite": 0.00015160703456640388
+    },
+    {
+      "cas": "Compteur de charge du jour",
+      "methode": "ChargePressoirRepository.findByPressoirIdAndJour",
+      "coll": "chargesPressoir",
+      "index": "{pressoirId: 1, jour: 1} unique",
+      "filtre": "{\"pressoirId\":\"6b15ba49203f8cf43938526f\",\"jour\":\"2026-12-06\"}",
+      "sort": null,
+      "total": 3000,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 1,
+        "keys": 1,
+        "docs": 1,
+        "ms": 1.7546933333333072
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 1,
+        "keys": 0,
+        "docs": 3000,
+        "ms": 4.0940433333333806
+      },
+      "selectivite": 0.0003333333333333333
+    },
+    {
+      "cas": "Tableau de bord d'un mois",
+      "methode": "StatistiqueAgregeeRepository.findByPeriode",
+      "coll": "statistiquesAgregees",
+      "index": "{periode: 1}",
+      "filtre": "{\"periode\":\"2026-11\"}",
+      "sort": null,
+      "total": 29016,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 806,
+        "keys": 806,
+        "docs": 806,
+        "ms": 9.216673333333347
+      },
+      "sans": {
+        "etapes": "COLLSCAN",
+        "nReturned": 806,
+        "keys": 0,
+        "docs": 29016,
+        "ms": 32.56075333333332
+      },
+      "selectivite": 0.027777777777777776
+    },
+    {
+      "cas": "Tendance sur 6 mois",
+      "methode": "StatistiqueAgregeeRepository.findTendance",
+      "coll": "statistiquesAgregees",
+      "index": "{type: 1, cibleId: 1, periode: 1} unique (ESR)",
+      "filtre": "{\"type\":\"GLOBAL\",\"cibleId\":\"GLOBAL\",\"periode\":{\"$gte\":\"2026-07\",\"$lte\":\"2026-12\"}}",
+      "sort": "{\"periode\":1}",
+      "total": 29016,
+      "avec": {
+        "etapes": "FETCH > IXSCAN",
+        "nReturned": 6,
+        "keys": 6,
+        "docs": 6,
+        "ms": 2.078329999999975
+      },
+      "sans": {
+        "etapes": "SORT > COLLSCAN",
+        "nReturned": 6,
+        "keys": 0,
+        "docs": 29016,
+        "ms": 27.27569666666665
+      },
+      "selectivite": 0.00020678246484698098
+    },
+    {
+      "cas": "Dernière mesure météo d'un verger",
+      "methode": "DonneeMeteoRepository.findTopByVergerIdOrderByDateDesc",
+      "coll": "donneesMeteo",
+      "index": "{vergerId, date} (automatique, time series)",
+      "filtre": "{\"vergerId\":\"6b15ba49203f8cf4393858df\"}",
+      "sort": "{\"date\":-1}",
+      "limit": 1,
+      "n": 10,
+      "total": 1152000,
+      "avec": {
+        "erreur": "Cannot read properties of undefined (reading 'winningPlan')"
+      },
+      "sans": {
+        "erreur": "Cannot read properties of undefined (reading 'winningPlan')"
+      },
+      "selectivite": null
+    }
+  ],
+  "ecriture": [
+    {
+      "cas": "aucun index (sauf _id)",
+      "docs": 20000,
+      "ms": 329.1706000000013,
+      "tailleIndexKo": 4
+    },
+    {
+      "cas": "3 index du code",
+      "docs": 20000,
+      "ms": 538.8906000000006,
+      "tailleIndexKo": 16
+    }
+  ],
+  "tailles": {
+    "alertes": {
+      "docs": 24000,
+      "donneesKo": 9286,
+      "stockageKo": 1660,
+      "indexKo": 1124,
+      "index": {
+        "_id_": 260,
+        "statut_1_dateSignalement_-1": 288,
+        "geolocalisation_2dsphere": 328,
+        "agriculteurId_1": 248
+      }
+    },
+    "chargesPressoir": {
+      "docs": 3000,
+      "donneesKo": 290,
+      "stockageKo": 92,
+      "indexKo": 116,
+      "index": {
+        "_id_": 56,
+        "pressoirId_1_jour_1": 60
+      }
+    },
+    "donneesMeteo": {
+      "donneesKo": 13530,
+      "stockageKo": 3684,
+      "indexKo": 160,
+      "index": {
+        "vergerId_1_date_1": 160
+      }
+    },
+    "notifications": {
+      "docs": 1000000,
+      "donneesKo": 167969,
+      "stockageKo": 24360,
+      "indexKo": 30924,
+      "index": {
+        "_id_": 10512,
+        "destinataireId_1_lue_1": 8836,
+        "destinataireId_1_dateEnvoi_-1": 11576
+      }
+    },
+    "parcelles": {
+      "docs": 6684,
+      "donneesKo": 1192,
+      "stockageKo": 200,
+      "indexKo": 176,
+      "index": {
+        "_id_": 92,
+        "vergerId_1": 84
+      }
+    },
+    "receptionsPressoir": {
+      "docs": 6596,
+      "donneesKo": 1656,
+      "stockageKo": 264,
+      "indexKo": 276,
+      "index": {
+        "_id_": 92,
+        "pressoirId_1_dateReception_-1": 96,
+        "tourneeId_1": 88
+      }
+    },
+    "recoltes": {
+      "docs": 16000,
+      "donneesKo": 4129,
+      "stockageKo": 912,
+      "indexKo": 560,
+      "index": {
+        "_id_": 184,
+        "agriculteurId_1": 172,
+        "statut_1_dateSouhaitee_1": 204
+      }
+    },
+    "ressources": {
+      "docs": 310,
+      "donneesKo": 52,
+      "stockageKo": 24,
+      "indexKo": 40,
+      "index": {
+        "_id_": 20,
+        "type_1_statut_1": 20
+      }
+    },
+    "statistiquesAgregees": {
+      "docs": 29016,
+      "donneesKo": 3849,
+      "stockageKo": 724,
+      "indexKo": 1088,
+      "index": {
+        "_id_": 304,
+        "type_1_cibleId_1_periode_1": 536,
+        "periode_1": 248
+      }
+    },
+    "tournees": {
+      "docs": 3463,
+      "donneesKo": 3571,
+      "stockageKo": 532,
+      "indexKo": 596,
+      "index": {
+        "_id_": 60,
+        "statut_1_dateTournee_1": 56,
+        "chefEquipeId_1": 48,
+        "ressourcesAffectees.ressourceId_1_dateTournee_1": 376,
+        "dateTournee_1": 56
+      }
+    },
+    "utilisateurs": {
+      "docs": 840,
+      "donneesKo": 171,
+      "stockageKo": 60,
+      "indexKo": 96,
+      "index": {
+        "_id_": 24,
+        "email_1": 32,
+        "role_1": 20,
+        "un_compte_par_pressoir": 20
+      }
+    },
+    "varietesOlive": {
+      "docs": 3,
+      "donneesKo": 0,
+      "stockageKo": 20,
+      "indexKo": 20,
+      "index": {
+        "_id_": 20
+      }
+    },
+    "vergers": {
+      "docs": 1600,
+      "donneesKo": 392,
+      "stockageKo": 124,
+      "indexKo": 144,
+      "index": {
+        "_id_": 32,
+        "localisation_2dsphere": 40,
+        "agriculteurId_1_statut_1": 48,
+        "statut_1": 24
+      }
+    }
+  },
+  "croissance": [
+    {
+      "taille": 35000,
+      "avec": {
+        "etapes": "COUNT > COUNT_SCAN",
+        "docs": 0,
+        "keys": 45,
+        "ms": 2.6595100000002274
+      },
+      "sans": {
+        "etapes": "COUNT > COLLSCAN",
+        "docs": 35000,
+        "keys": 0,
+        "ms": 28.386859999999796
+      }
+    },
+    {
+      "taille": 225000,
+      "avec": {
+        "etapes": "COUNT > COUNT_SCAN",
+        "docs": 0,
+        "keys": 283,
+        "ms": 2.979200000000128
+      },
+      "sans": {
+        "etapes": "COUNT > COLLSCAN",
+        "docs": 225000,
+        "keys": 0,
+        "ms": 163.09107999999978
+      }
+    },
+    {
+      "taille": 1000000,
+      "avec": {
+        "etapes": "COUNT > COUNT_SCAN",
+        "docs": 0,
+        "keys": 1251,
+        "ms": 3.906239999999525
+      },
+      "sans": {
+        "etapes": "COUNT > COLLSCAN",
+        "docs": 1000000,
+        "keys": 0,
+        "ms": 784.2236100000002
+      }
+    }
+  ],
+  "precalcul": {
+    "aLaVoleeMs": 139.98372,
+    "precalculeMs": 9.329103333333357,
+    "docsSources": 680,
+    "docsLus": 806
+  },
+  "ttl": {
+    "avant": 225000,
+    "attendusApres": 11160,
+    "apres": 11160,
+    "secondes": 46
+  },
+  "buckets": {
+    "mesures": 1152000,
+    "buckets": 3200
+  }
+}

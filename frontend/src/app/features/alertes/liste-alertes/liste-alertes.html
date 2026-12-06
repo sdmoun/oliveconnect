@@ -11,16 +11,70 @@
 
   <div class="liste">
     @for (alerte of alertes(); track alerte.id) {
-      <article class="carte">
+      <article class="carte" [class.ouverte]="estOuverte(alerte)">
         <div class="entete-carte">
           <h2>{{ alerte.vergerNom }}</h2>
           <span class="badge">{{ labelsStatut[alerte.statut] }}</span>
         </div>
-        <p class="type">{{ alerte.type }}</p>
+        <p class="type">{{ icones[alerte.type] }} {{ labelsType[alerte.type] }}</p>
         <p>{{ alerte.description }}</p>
-        <p class="date">{{ alerte.dateSignalement | date: 'short' }}</p>
+        <p class="date">Signalée le {{ alerte.dateSignalement | date: "d MMM y 'à' HH:mm" : '+0100' : 'fr-FR' }}</p>
 
-        @if (alerte.statut === 'NOUVELLE' || alerte.statut === 'EN_COURS_TRAITEMENT') {
+        @if (estOuverte(alerte) && solutions()[alerte.id]; as solution) {
+          <div class="solution" [class]="'solution solution-' + alerte.type">
+            <p class="titre-solution">Solution proposée : {{ solution.titre }}</p>
+            <p class="recommandation">{{ solution.recommandation }}</p>
+
+            @if (solution.agriculteurNom) {
+              <p class="contact">
+                Agriculteur : {{ solution.agriculteurNom }}
+                @if (solution.agriculteurTelephone) {
+                  — <a [href]="'tel:' + solution.agriculteurTelephone">{{ solution.agriculteurTelephone }}</a>
+                }
+              </p>
+            }
+
+            @for (recolte of solution.recoltes; track recolte.id) {
+              <div class="ligne-recolte">
+                <span>
+                  {{ labelsTypeRecolte[recolte.type] }} · {{ recolte.quantiteEstimee }} kg · souhaitée le
+                  {{ recolte.dateSouhaitee | date: 'd MMM' : '+0100' : 'fr-FR' }} ·
+                  <strong>{{ labelsStatutRecolte[recolte.statut] }}</strong>
+                  @if (recolte.dateTournee) {
+                    (tournée du {{ recolte.dateTournee | date: 'd MMM' : '+0100' : 'fr-FR' }})
+                  }
+                </span>
+                @switch (recolte.statut) {
+                  @case ('DEMANDEE') {
+                    <button type="button" (click)="validerRecolte(recolte.id)" [disabled]="actionEnCours() === recolte.id">
+                      {{ actionEnCours() === recolte.id ? 'Validation…' : 'Valider' }}
+                    </button>
+                  }
+                  @case ('VALIDEE') {
+                    <a class="bouton-lien" routerLink="/tournees/planifier" [queryParams]="{ recolte: recolte.id }">
+                      {{ alerte.type === 'PLUIE' ? 'Planifier (après séchage)' : 'Planifier une tournée' }}
+                    </a>
+                  }
+                  @case ('PLANIFIEE') {
+                    @if (recolte.tourneeId) {
+                      <a class="bouton-lien" [class.secondaire]="alerte.type !== 'PLUIE'" [routerLink]="['/tournees', recolte.tourneeId, 'modifier']">
+                        {{ alerte.type === 'PLUIE' ? 'Reporter : modifier la tournée' : 'Voir la tournée' }}
+                      </a>
+                    }
+                  }
+                }
+              </div>
+            }
+
+            @if (solution.inviterDeclaration) {
+              <button type="button" class="bouton-plein" (click)="inviterDeclaration(alerte)" [disabled]="actionEnCours() === alerte.id">
+                {{ actionEnCours() === alerte.id ? 'Envoi…' : 'Inviter l’agriculteur à déclarer une récolte' }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (peutAgir() && estOuverte(alerte)) {
           <div class="actions">
             @if (alerte.statut === 'NOUVELLE') {
               <button type="button" class="secondaire" (click)="traiter(alerte, 'EN_COURS_TRAITEMENT')">
@@ -28,25 +82,7 @@
               </button>
             }
             <button type="button" (click)="traiter(alerte, 'TRAITEE')">Marquer traitée</button>
-            <button type="button" class="secondaire" (click)="traiter(alerte, 'IGNOREE')">
-              Ignorer
-            </button>
-          </div>
-        }
-
-        @if (alerte.type === 'MATURITE_OPTIMALE' && (alerte.statut === 'NOUVELLE' || alerte.statut === 'EN_COURS_TRAITEMENT')) {
-          <div class="recoltes-en-attente">
-            @if (recoltesEnAttente(alerte.id).length > 0) {
-              <p class="sous-titre">Récoltes en attente sur ce verger :</p>
-              @for (recolte of recoltesEnAttente(alerte.id); track recolte.id) {
-                <div class="ligne-recolte">
-                  <span>{{ recolte.quantiteEstimee }} kg — souhaitée le {{ recolte.dateSouhaitee | date: 'shortDate' }}</span>
-                  <button type="button" (click)="validerRecolte(alerte.id, recolte.id)">Valider</button>
-                </div>
-              }
-            } @else {
-              <p class="sous-titre">Aucune récolte en attente sur ce verger.</p>
-            }
+            <button type="button" class="secondaire" (click)="traiter(alerte, 'IGNOREE')">Ignorer</button>
           </div>
         }
       </article>

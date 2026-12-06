@@ -287,6 +287,12 @@ public class RecolteService {
      * responsable de collecte de valider directement les récoltes encore en attente
      * de ce verger (DEMANDEE — pas VALIDEE/PLANIFIEE, déjà traitées).
      */
+    /** Récoltes ni terminées, ni annulées, ni en cours (DEMANDEE, VALIDEE, PLANIFIEE) de ces vergers. */
+    public List<Recolte> findActivesParVergers(Collection<String> vergerIds) {
+        return recolteRepository.findByStatutInAndVergerIdIn(
+                Set.of(StatutRecolte.DEMANDEE, StatutRecolte.VALIDEE, StatutRecolte.PLANIFIEE), vergerIds);
+    }
+
     public List<Recolte> findEnAttenteParVerger(String vergerId) {
         return recolteRepository.findByVergerIdAndStatutIn(vergerId, Set.of(StatutRecolte.DEMANDEE));
     }

@@ -8,6 +8,7 @@ import com.oliveconnect.common.enums.StatutAlerte;
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.enums.TypeAlerte;
 import com.oliveconnect.common.exception.AccessDeniedBusinessException;
+import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.notification.service.NotificationService;
 import com.oliveconnect.security.CurrentUser;
@@ -115,6 +116,36 @@ public class AlerteVergerService {
         List<AlerteVerger> file = new ArrayList<>(nouvelles);
         file.addAll(autres);
         return file;
+    }
+
+    public List<AlerteVerger> findOuvertes() {
+        return alerteRepository.findByStatutInOrderByDateSignalementDesc(
+                List.of(StatutAlerte.NOUVELLE, StatutAlerte.EN_COURS_TRAITEMENT));
+    }
+
+    /**
+     * Solution « aucune demande de récolte » d'une alerte MATURITE_OPTIMALE / RAVAGEUR :
+     * l'agriculteur est invité à déclarer sa récolte (notification) et l'alerte passe
+     * « prise en charge ». Seul l'agriculteur peut déclarer une récolte sur son verger.
+     */
+    public AlerteVerger inviterDeclaration(String id, String responsableId) {
+        AlerteVerger alerte = findById(id);
+        if (alerte.getStatut() != StatutAlerte.NOUVELLE && alerte.getStatut() != StatutAlerte.EN_COURS_TRAITEMENT) {
+            throw new BusinessRuleException("Cette alerte est déjà clôturée");
+        }
+        String raison = alerte.getType() == TypeAlerte.RAVAGEUR
+                ? "suite à votre signalement de ravageurs, une récolte anticipée est conseillée"
+                : "vos olives sont à maturité optimale";
+        notificationService.envoyer(alerte.getAgriculteurId(), "INVITATION_RECOLTE",
+                "La coopérative vous invite à déclarer une récolte sur le verger « "
+                        + alerte.getVergerSnapshot().getNom() + " » : " + raison + ".");
+        if (alerte.getStatut() == StatutAlerte.NOUVELLE) {
+            alerte.setStatut(StatutAlerte.EN_COURS_TRAITEMENT);
+            alerte.setTraitePar(responsableId);
+            alerte.setDateTraitement(Instant.now());
+            alerte = alerteRepository.save(alerte);
+        }
+        return alerte;
     }
 
     public List<AlerteVerger> findByStatut(StatutAlerte statut) {

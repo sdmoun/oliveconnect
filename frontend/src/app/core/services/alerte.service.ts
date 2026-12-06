@@ -2,9 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AlerteVerger, CreateAlerteRequest } from '../models/alerte.model';
+import { AlerteSolution, AlerteVerger, CreateAlerteRequest } from '../models/alerte.model';
 import { StatutAlerte } from '../models/enums';
-import { Recolte } from '../models/recolte.model';
 
 @Injectable({ providedIn: 'root' })
 export class AlerteService {
@@ -30,8 +29,13 @@ export class AlerteService {
     return this.http.patch<AlerteVerger>(`${this.baseUrl}/${id}/traiter`, { statut });
   }
 
-  /** Alerte MATURITE_OPTIMALE : récoltes encore en attente du verger concerné, à valider directement. */
-  recoltesEnAttente(id: string): Observable<Recolte[]> {
-    return this.http.get<Recolte[]>(`${this.baseUrl}/${id}/recoltes-en-attente`);
+  /** Solution proposée pour chaque alerte ouverte, selon son type — un seul appel pour toute la file. */
+  solutions(): Observable<AlerteSolution[]> {
+    return this.http.get<AlerteSolution[]>(`${this.baseUrl}/solutions`);
+  }
+
+  /** Aucune demande de récolte sur le verger : l'agriculteur est invité (notification) à en déclarer une. */
+  inviterDeclaration(id: string): Observable<AlerteVerger> {
+    return this.http.post<AlerteVerger>(`${this.baseUrl}/${id}/inviter-declaration`, {});
   }
 }

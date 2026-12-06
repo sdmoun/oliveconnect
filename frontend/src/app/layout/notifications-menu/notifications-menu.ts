@@ -16,6 +16,7 @@ const ICONES_EVENEMENT: Record<string, string> = {
   RECOLTE_TERMINEE: '🫒',
   TOURNEE_ANNULEE: '↩️',
   ALERTE_TRAITEE: '✅',
+  INVITATION_RECOLTE: '📨',
   // Reçues par les responsables de collecte
   RECOLTE_DECLAREE: '🧺',
   RECOLTE_ANNULEE: '❌',

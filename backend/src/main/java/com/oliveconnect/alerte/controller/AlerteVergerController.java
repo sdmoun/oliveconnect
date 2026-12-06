@@ -4,6 +4,8 @@ import com.oliveconnect.alerte.dto.AlerteResponse;
 import com.oliveconnect.alerte.dto.CreateAlerteRequest;
 import com.oliveconnect.alerte.dto.TraiterAlerteRequest;
 import com.oliveconnect.alerte.entity.AlerteVerger;
+import com.oliveconnect.alerte.dto.AlerteSolutionResponse;
+import com.oliveconnect.alerte.service.AlerteSolutionService;
 import com.oliveconnect.alerte.service.AlerteVergerService;
 import com.oliveconnect.common.enums.StatutAlerte;
 import com.oliveconnect.recolte.dto.RecolteResponse;
@@ -25,12 +27,14 @@ public class AlerteVergerController {
     private final AlerteVergerService alerteService;
     private final UtilisateurService utilisateurService;
     private final RecolteService recolteService;
+    private final AlerteSolutionService alerteSolutionService;
 
     public AlerteVergerController(AlerteVergerService alerteService, UtilisateurService utilisateurService,
-                                   RecolteService recolteService) {
+                                   RecolteService recolteService, AlerteSolutionService alerteSolutionService) {
         this.alerteService = alerteService;
         this.utilisateurService = utilisateurService;
         this.recolteService = recolteService;
+        this.alerteSolutionService = alerteSolutionService;
     }
 
     @PostMapping
@@ -60,6 +64,25 @@ public class AlerteVergerController {
     public List<RecolteResponse> recoltesEnAttente(@PathVariable String id) {
         AlerteVerger alerte = alerteService.findById(id);
         return recolteService.findEnAttenteParVerger(alerte.getVergerId()).stream().map(RecolteResponse::from).toList();
+    }
+
+    /**
+     * Solution proposée pour chaque alerte ouverte, selon son type (planifier une
+     * tournée, reporter la récolte, contacter l'agriculteur…) — un seul appel pour
+     * toute la file, calculé par requêtes groupées.
+     */
+    @GetMapping("/solutions")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
+    public List<AlerteSolutionResponse> solutions() {
+        return alerteSolutionService.pourAlertesOuvertes().stream().map(AlerteSolutionResponse::from).toList();
+    }
+
+    /** Aucune demande de récolte sur le verger : l'agriculteur est invité à en déclarer une. */
+    @PostMapping("/{id}/inviter-declaration")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
+    public AlerteResponse inviterDeclaration(Authentication authentication, @PathVariable String id) {
+        String responsableId = utilisateurService.findByEmail(authentication.getName()).getId();
+        return AlerteResponse.from(alerteService.inviterDeclaration(id, responsableId));
     }
 
     @GetMapping("/mes-signalements")

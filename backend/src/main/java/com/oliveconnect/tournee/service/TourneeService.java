@@ -55,6 +55,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 @Service
 public class TourneeService {
@@ -264,6 +265,11 @@ public class TourneeService {
                         + " » a été retirée de la tournée du " + dateFormatee
                         + ". Elle reste validée et sera replanifiée."));
         return sauvegardee;
+    }
+
+    /** Requête groupée ($in) : dates des tournées pour une liste d'ids, sans un appel par tournée. */
+    public List<Tournee> findAllById(Collection<String> ids) {
+        return StreamSupport.stream(tourneeRepository.findAllById(ids).spliterator(), false).toList();
     }
 
     /** Écran « Modifier la tournée » : une seule tournée, enrichie comme sur l'écran « Tournées ». */

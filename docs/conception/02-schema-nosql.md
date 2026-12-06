@@ -175,6 +175,23 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   alertes sans jointure.
 - **Index** : `{statut: 1, dateSignalement: -1}` (file de traitement) ;
   `{geolocalisation: "2dsphere"}` ; `{vergerId: 1}`.
+- **Solution proposée selon le type** (`GET /api/alertes/solutions`,
+  RESPONSABLE_COLLECTE/ADMINISTRATEUR ; règle dans `AlerteSolutionService`) :
+  `MATURITE_OPTIMALE` → planifier la récolte ; `RAVAGEUR` → récolte
+  anticipée + traitement ; `PLUIE` → reporter une récolte dont la tournée
+  tombe dans les 48 h ; `AUTRE` → contacter l'agriculteur. Chaque solution
+  liste les récoltes actives du verger (`DEMANDEE` → valider, `VALIDEE` →
+  planifier, `PLANIFIEE` → modifier la tournée) ; s'il n'y en a aucune,
+  `POST /api/alertes/{id}/inviter-declaration` notifie l'agriculteur
+  (`INVITATION_RECOLTE`) et passe l'alerte `EN_COURS_TRAITEMENT`. Calcul
+  **groupé** pour toute la file, une requête par collection et non une par
+  alerte : alertes ouvertes (`statut $in`, servie par
+  `{statut: 1, dateSignalement: -1}` : égalité puis tri, ESR) ; récoltes
+  `{statut: {$in: [DEMANDEE, VALIDEE, PLANIFIEE]}, vergerId: {$in: …}}`
+  (préfixe `statut` de `{statut: 1, dateSouhaitee: 1}`, `vergerId` filtré
+  sur le petit ensemble des récoltes en cours — pas d'index ajouté sur
+  `recoltes`, collection très écrite) ; tournées et agriculteurs par
+  `_id $in`.
 
 ### 2.5 `recoltes`
 ```json
@@ -457,6 +474,7 @@ pour éviter les lectures-avant-écriture concurrentes.
   | `RECOLTE_EN_COURS` | `TourneeService.demarrer` | agriculteur |
   | `RECOLTE_TERMINEE` | `TourneeService.terminer` | agriculteur |
   | `TOURNEE_ANNULEE` | `TourneeService.annuler` | agriculteur |
+  | `INVITATION_RECOLTE` | `AlerteVergerService.inviterDeclaration` (alerte sans demande de récolte) | agriculteur |
   | `ALERTE_TRAITEE` | `AlerteVergerService.traiter` (TRAITEE/IGNOREE) | agriculteur |
 
   L'agriculteur n'est **pas** notifié de ses propres actions (déclaration,

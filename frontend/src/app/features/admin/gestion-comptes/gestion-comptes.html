@@ -11,7 +11,7 @@
     @if (demandesEnAttente().length === 0) {
       <p class="vide">Aucune demande en attente.</p>
     } @else {
-      <table class="tableau">
+      <table class="tableau tableau-cartes">
         <thead>
           <tr>
             <th>Nom</th>
@@ -24,10 +24,10 @@
         <tbody>
           @for (demande of demandesEnAttente(); track demande.id) {
             <tr>
-              <td>{{ demande.nom }}</td>
-              <td>{{ demande.prenom }}</td>
-              <td>{{ demande.email }}</td>
-              <td>{{ demande.telephone || '—' }}</td>
+              <td data-label="Nom">{{ demande.nom }}</td>
+              <td data-label="Prénom">{{ demande.prenom }}</td>
+              <td data-label="Email">{{ demande.email }}</td>
+              <td data-label="Téléphone">{{ demande.telephone || '—' }}</td>
               <td class="actions">
                 <button type="button" (click)="valider(demande)">Valider</button>
                 <button type="button" (click)="refuser(demande)">Refuser</button>
@@ -129,7 +129,7 @@
     <p class="vide">Aucun compte pour ces critères.</p>
   }
 
-  <table class="tableau">
+  <table class="tableau tableau-cartes">
     <thead>
       <tr>
         <th>Nom</th>
@@ -143,11 +143,11 @@
     <tbody>
       @for (compte of comptes(); track compte.id) {
         <tr>
-          <td>{{ compte.nom }}</td>
-          <td>{{ compte.prenom }}</td>
-          <td>{{ compte.email }}</td>
-          <td>{{ labelsRole[compte.role] }}</td>
-          <td><span class="badge" [class.inactif]="!compte.actif">{{ compte.actif ? 'Actif' : 'Inactif' }}</span></td>
+          <td data-label="Nom">{{ compte.nom }}</td>
+          <td data-label="Prénom">{{ compte.prenom }}</td>
+          <td data-label="Email">{{ compte.email }}</td>
+          <td data-label="Rôle">{{ labelsRole[compte.role] }}</td>
+          <td data-label="Statut"><span class="badge" [class.inactif]="!compte.actif">{{ compte.actif ? 'Actif' : 'Inactif' }}</span></td>
           <td class="actions">
             <button type="button" (click)="ouvrirEdition(compte)">Modifier</button>
             @if (!estMonPropreCompte(compte)) {

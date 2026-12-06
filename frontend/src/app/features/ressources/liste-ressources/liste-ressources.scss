@@ -41,6 +41,12 @@
 /* ---------- En-tête : bouton d'ajout à droite ---------- */
 .entete-formulaire {
   max-width: none;
+  flex-wrap: wrap;
+
+  > div {
+    flex: 1 1 14rem;
+  }
+
 
   .nouvelle {
     margin-left: auto;
@@ -500,5 +506,12 @@ tr.hors-service .icone-type {
     padding: 0.35rem 0;
     border-bottom: 1px solid var(--bordure);
     text-transform: capitalize;
+  }
+}
+
+// Téléphone : filtres par type assez hauts pour un doigt (36 px).
+@media (max-width: 40rem) {
+  .puce-type {
+    min-height: 2.25rem;
   }
 }

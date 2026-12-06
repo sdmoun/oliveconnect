@@ -131,7 +131,7 @@
     } @else if (ressourcesFiltrees().length === 0) {
       <p class="vide">Aucune ressource pour ces critères.</p>
     } @else {
-      <table class="tableau">
+      <table class="tableau tableau-cartes">
         <thead>
           <tr>
             <th>Ressource</th>
@@ -143,7 +143,7 @@
         <tbody>
           @for (ressource of ressourcesFiltrees(); track ressource.id) {
             <tr [class.hors-service]="ressource.statut !== 'DISPONIBLE'">
-              <td>
+              <td data-label="Ressource">
                 <span class="ressource">
                   <span class="icone-type"><app-icone [nom]="iconesType[ressource.type]" [taille]="16" /></span>
                   <span>
@@ -157,7 +157,7 @@
                   </span>
                 </span>
               </td>
-              <td>
+              <td data-label="État">
                 @if (peutGerer()) {
                   <div class="etats" role="group" [attr.aria-label]="'État de ' + ressource.libelle">
                     @for (statut of statuts; track statut) {
@@ -177,7 +177,7 @@
                   <span class="pastille-etat actif etat-{{ ressource.statut }}">{{ labelsStatut[ressource.statut] }}</span>
                 }
               </td>
-              <td>
+              <td data-label="À cette date">
                 @if (ressource.disponible) {
                   <span class="badge badge-libre">Disponible</span>
                 } @else {

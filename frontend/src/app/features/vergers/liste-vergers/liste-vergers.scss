@@ -18,6 +18,8 @@
 
   .lien-detail {
     display: inline-block;
+    // Zone tactile de 36 px sur téléphone, sans changer l'apparence du lien.
+    padding: 0.5rem 0;
     margin-top: 0.6rem;
     font-size: var(--taille-sm);
     font-weight: 600;

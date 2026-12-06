@@ -234,42 +234,44 @@
           @if (vergers().length === 0) {
             <p class="vide-graphique">Aucune récolte terminée ce mois-ci.</p>
           } @else {
-            <table class="table-vergers">
-              <thead>
-                <tr>
-                  <th scope="col">Verger</th>
-                  <th scope="col" class="colonne-barre">Récolté (kg)</th>
-                  <th scope="col" class="nombre">Écart / estimé</th>
-                  <th scope="col" class="nombre">Rendement</th>
-                  <th scope="col" class="nombre">Délai de collecte</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (v of vergers(); track v.vergerId) {
+            <div class="defilement-tableau" tabindex="0" role="region" aria-label="Vergers : récolté ce mois (défiler horizontalement)">
+              <table class="table-vergers">
+                <thead>
                   <tr>
-                    <th scope="row">{{ v.nom }}</th>
-                    <td class="colonne-barre">
-                      <div class="piste" [attr.title]="'Estimé : ' + (v.quantiteEstimee | number: '1.0-0' : 'fr-FR') + ' kg'">
-                        <div class="rail">
-                          <span class="barre-h serie-1" [style.width.%]="v.largeurRecolte"></span>
-                          <span class="estime" [style.left.%]="v.positionEstime"></span>
-                        </div>
-                        <span class="valeur-h">{{ v.quantiteRecoltee | number: '1.0-0' : 'fr-FR' }}</span>
-                      </div>
-                    </td>
-                    <td class="nombre">
-                      @if (v.ecart !== null) {
-                        <span [class.negatif]="v.ecart < -0.05">{{ v.ecart > 0 ? '+' : '' }}{{ v.ecart * 100 | number: '1.0-0' }} %</span>
-                      } @else {
-                        —
-                      }
-                    </td>
-                    <td class="nombre">{{ v.rendementMoyen != null ? (v.rendementMoyen | number: '1.0-0' : 'fr-FR') + ' kg/ha' : '—' }}</td>
-                    <td class="nombre">{{ v.delaiMoyenCollecteHeures != null ? (v.delaiMoyenCollecteHeures | number: '1.0-1' : 'fr-FR') + ' h' : '—' }}</td>
+                    <th scope="col">Verger</th>
+                    <th scope="col" class="colonne-barre">Récolté (kg)</th>
+                    <th scope="col" class="nombre">Écart / estimé</th>
+                    <th scope="col" class="nombre">Rendement</th>
+                    <th scope="col" class="nombre">Délai de collecte</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (v of vergers(); track v.vergerId) {
+                    <tr>
+                      <th scope="row">{{ v.nom }}</th>
+                      <td class="colonne-barre">
+                        <div class="piste" [attr.title]="'Estimé : ' + (v.quantiteEstimee | number: '1.0-0' : 'fr-FR') + ' kg'">
+                          <div class="rail">
+                            <span class="barre-h serie-1" [style.width.%]="v.largeurRecolte"></span>
+                            <span class="estime" [style.left.%]="v.positionEstime"></span>
+                          </div>
+                          <span class="valeur-h">{{ v.quantiteRecoltee | number: '1.0-0' : 'fr-FR' }}</span>
+                        </div>
+                      </td>
+                      <td class="nombre">
+                        @if (v.ecart !== null) {
+                          <span [class.negatif]="v.ecart < -0.05">{{ v.ecart > 0 ? '+' : '' }}{{ v.ecart * 100 | number: '1.0-0' }} %</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="nombre">{{ v.rendementMoyen != null ? (v.rendementMoyen | number: '1.0-0' : 'fr-FR') + ' kg/ha' : '—' }}</td>
+                      <td class="nombre">{{ v.delaiMoyenCollecteHeures != null ? (v.delaiMoyenCollecteHeures | number: '1.0-1' : 'fr-FR') + ' h' : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         </article>
       }

@@ -887,3 +887,87 @@ fieldset.bloc {
     }
   }
 }
+
+// -----------------------------------------------------------------------------
+// Mobile (≤ 40rem, soit 640 px) : un tableau .tableau-cartes devient une pile de
+// cartes. Chaque cellule affiche le nom de sa colonne (attribut data-label) à
+// gauche et sa valeur à droite : plus de défilement horizontal sur téléphone.
+// Une cellule sans data-label (actions, ligne de détail) occupe toute la largeur.
+// -----------------------------------------------------------------------------
+@media (max-width: 40rem) {
+  .tableau.tableau-cartes {
+    display: block;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+
+    // En-têtes masqués visuellement mais gardés pour les lecteurs d'écran.
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    tbody {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    tr {
+      display: block;
+      padding: 0.35rem 0.95rem;
+      border: 1px solid var(--bordure);
+      border-radius: var(--rayon-lg);
+      background: var(--surface);
+      box-shadow: var(--ombre);
+    }
+
+    td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--bordure);
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    tr td:last-child {
+      border-bottom: none;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      max-width: 45%;
+      color: var(--texte-secondaire);
+      font-size: var(--taille-xs);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-align: left;
+      text-transform: uppercase;
+    }
+
+    td:not([data-label]) {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    tbody tr:hover td {
+      background: transparent;
+    }
+  }
+
+  // Cibles tactiles : au moins 36 px de haut pour un doigt.
+  .tableau td button,
+  .tableau td .btn {
+    min-height: 2.25rem;
+    padding: 0.45rem 0.9rem;
+  }
+}

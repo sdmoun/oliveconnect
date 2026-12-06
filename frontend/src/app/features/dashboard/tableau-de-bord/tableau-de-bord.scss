@@ -503,6 +503,23 @@
 }
 
 /* ---------- Vergers : tableau avec barres ---------- */
+// Sur téléphone, seul le tableau défile de côté : la page, elle, garde sa largeur.
+// Une carte de la grille peut rétrécir sous la largeur de son tableau (min-width: auto par défaut).
+.carte-graphique {
+  min-width: 0;
+}
+
+.defilement-tableau {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 40rem) {
+  .table-vergers {
+    min-width: 30rem;
+  }
+}
+
 .table-vergers {
   width: 100%;
   font-size: var(--taille-sm);

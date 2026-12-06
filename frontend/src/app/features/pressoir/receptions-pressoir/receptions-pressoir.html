@@ -240,7 +240,7 @@
     @if (receptions().length === 0) {
       <p class="vide">Aucune benne reçue pour le moment.</p>
     } @else {
-      <table class="tableau">
+      <table class="tableau tableau-cartes">
         <thead>
           <tr>
             <th>Date</th>
@@ -253,17 +253,17 @@
         <tbody>
           @for (r of receptions(); track r.id) {
             <tr>
-              <td>{{ r.dateReception | date: "d MMM y 'à' HH:mm" : '+0100' : 'fr-FR' }}</td>
-              <td>
+              <td data-label="Date">{{ r.dateReception | date: "d MMM y 'à' HH:mm" : '+0100' : 'fr-FR' }}</td>
+              <td data-label="Tournée">
                 @if (tourneesParId().get(r.tourneeId); as t) {
                   {{ t.dateTournee | date: 'd MMM' : '+0100' : 'fr-FR' }} · {{ t.chefEquipeNom }}
                 } @else {
                   —
                 }
               </td>
-              <td>{{ libelleBenne(r) }}</td>
-              <td class="nombre">{{ r.poids | number: '1.0-0' : 'fr-FR' }} kg</td>
-              <td><span [class]="'badge qualite-' + r.qualite">{{ labelsQualite[r.qualite] }}</span></td>
+              <td data-label="Benne">{{ libelleBenne(r) }}</td>
+              <td class="nombre" data-label="Poids">{{ r.poids | number: '1.0-0' : 'fr-FR' }} kg</td>
+              <td data-label="Qualité"><span [class]="'badge qualite-' + r.qualite">{{ labelsQualite[r.qualite] }}</span></td>
             </tr>
           }
         </tbody>

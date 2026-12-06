@@ -15,7 +15,7 @@
   @if (recoltes().length === 0) {
     <p class="vide">Aucune récolte déclarée.</p>
   } @else {
-    <table class="tableau">
+    <table class="tableau tableau-cartes">
       <thead>
         <tr>
           <th>Verger</th>
@@ -29,13 +29,13 @@
       <tbody>
         @for (recolte of recoltes(); track recolte.id) {
           <tr [class.ligne-annulee]="recolte.statut === 'ANNULEE'">
-            <td>{{ nomVerger(recolte) }}</td>
-            <td>{{ labelsType[recolte.type] }}</td>
-            <td>
+            <td data-label="Verger">{{ nomVerger(recolte) }}</td>
+            <td data-label="Type">{{ labelsType[recolte.type] }}</td>
+            <td data-label="Statut">
               <span [class]="'badge badge-' + recolte.statut">{{ labelsStatut[recolte.statut] }}</span>
             </td>
-            <td>{{ recolte.dateSouhaitee | date: 'mediumDate' : '' : 'fr-FR' }}</td>
-            <td>{{ recolte.quantiteEstimee }} kg</td>
+            <td data-label="Date souhaitée">{{ recolte.dateSouhaitee | date: 'mediumDate' : '' : 'fr-FR' }}</td>
+            <td data-label="Quantité estimée">{{ recolte.quantiteEstimee }} kg</td>
             <td class="actions">
               <button
                 type="button"

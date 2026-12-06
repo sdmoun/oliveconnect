@@ -63,3 +63,195 @@
     font-size: 0.8rem;
   }
 }
+
+.succes {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(96, 119, 67, 0.35);
+  background: rgba(96, 119, 67, 0.1);
+  color: var(--text-color);
+  font-size: 0.875rem;
+}
+
+// Texte lu par les lecteurs d'écran mais invisible (en-tête de la colonne d'actions).
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------------
+// Badges de statut : une couleur par statut, toujours accompagnée du libellé
+// (la couleur seule ne suffit pas, ex. daltonisme).
+// ---------------------------------------------------------------------------
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-color);
+}
+
+.badge-DEMANDEE {
+  background: rgba(195, 174, 131, 0.25);
+  border-color: rgba(195, 174, 131, 0.7);
+}
+
+.badge-VALIDEE {
+  background: rgba(125, 143, 105, 0.18);
+  border-color: rgba(125, 143, 105, 0.6);
+}
+
+.badge-PLANIFIEE {
+  background: rgba(96, 119, 67, 0.2);
+  border-color: var(--accent-color);
+}
+
+.badge-EN_COURS {
+  background: var(--accent-color);
+  color: var(--accent-contraste);
+}
+
+.badge-TERMINEE {
+  background: var(--olive-fonce);
+  color: #fff;
+}
+
+.badge-ANNULEE {
+  background: rgba(168, 67, 47, 0.12);
+  border-color: var(--danger-color);
+  color: var(--danger-color);
+}
+
+// Ligne d'une récolte annulée : atténuée, mais le badge reste bien lisible.
+.ligne-annulee td:not(:nth-child(3)) {
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.tableau .bouton-danger {
+  border-color: var(--danger-color);
+  color: var(--danger-color);
+
+  &:hover {
+    background: rgba(168, 67, 47, 0.08);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ligne « Détails » dépliée
+// ---------------------------------------------------------------------------
+.ligne-details td {
+  background: var(--background-color);
+}
+
+.description-statut {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 0.25rem;
+
+  .large {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    white-space: pre-line;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Boîte de confirmation d'annulation
+// ---------------------------------------------------------------------------
+.dialogue {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.9rem;
+  background: var(--surface-color);
+  color: var(--text-color);
+  box-shadow: 0 1.5rem 3.5rem rgba(20, 26, 14, 0.35);
+
+  &::backdrop {
+    background: rgba(23, 29, 19, 0.55);
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.2rem;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .avertissement {
+    padding: 0.6rem 0.75rem;
+    border-left: 3px solid var(--danger-color);
+    background: rgba(168, 67, 47, 0.08);
+    border-radius: 0.3rem;
+  }
+}
+
+.actions-dialogue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+
+  button {
+    padding: 0.55rem 0.9rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+  }
+
+  .bouton-secondaire {
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-color);
+  }
+
+  // Rouge fixe (pas var(--danger-color)) : en mode sombre cette variable devient un
+  // rouge clair, sur lequel le texte blanc ne serait plus assez contrasté.
+  .bouton-danger-plein {
+    border: 1px solid #a8432f;
+    background: #a8432f;
+    color: #fff;
+  }
+}

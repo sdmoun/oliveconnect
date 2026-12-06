@@ -4,38 +4,136 @@
     <a routerLink="/recoltes/declarer" class="bouton">+ Déclarer une récolte</a>
   </header>
 
-  @if (recoltes().length === 0) {
-    <p class="vide">Aucune récolte déclarée.</p>
+  @if (message()) {
+    <p class="succes" role="status">{{ message() }}</p>
   }
 
   @if (erreur()) {
     <p class="erreur" role="alert">{{ erreur() }}</p>
   }
 
-  <table class="tableau">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Statut</th>
-        <th>Date souhaitée</th>
-        <th>Quantité estimée</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (recolte of recoltes(); track recolte.id) {
+  @if (recoltes().length === 0) {
+    <p class="vide">Aucune récolte déclarée.</p>
+  } @else {
+    <table class="tableau">
+      <thead>
         <tr>
-          <td>{{ recolte.type }}</td>
-          <td><span class="badge">{{ labelsStatut[recolte.statut] }}</span></td>
-          <td>{{ recolte.dateSouhaitee | date: 'mediumDate' }}</td>
-          <td>{{ recolte.quantiteEstimee }} kg</td>
-          <td>
-            @if (estAnnulable(recolte)) {
-              <button type="button" (click)="annuler(recolte)">Annuler</button>
-            }
-          </td>
+          <th>Verger</th>
+          <th>Type</th>
+          <th>Statut</th>
+          <th>Date souhaitée</th>
+          <th>Quantité estimée</th>
+          <th><span class="visuellement-cache">Actions</span></th>
         </tr>
+      </thead>
+      <tbody>
+        @for (recolte of recoltes(); track recolte.id) {
+          <tr [class.ligne-annulee]="recolte.statut === 'ANNULEE'">
+            <td>{{ nomVerger(recolte) }}</td>
+            <td>{{ labelsType[recolte.type] }}</td>
+            <td>
+              <span [class]="'badge badge-' + recolte.statut">{{ labelsStatut[recolte.statut] }}</span>
+            </td>
+            <td>{{ recolte.dateSouhaitee | date: 'mediumDate' : '' : 'fr-FR' }}</td>
+            <td>{{ recolte.quantiteEstimee }} kg</td>
+            <td class="actions">
+              <button
+                type="button"
+                (click)="basculerDetails(recolte)"
+                [attr.aria-expanded]="recolteDepliee() === recolte.id"
+                [attr.aria-controls]="'details-' + recolte.id"
+              >
+                {{ recolteDepliee() === recolte.id ? 'Masquer' : 'Détails' }}
+              </button>
+              @if (estAnnulable(recolte)) {
+                <button type="button" class="bouton-danger" (click)="demanderAnnulation(recolte)">Annuler</button>
+              }
+            </td>
+          </tr>
+
+          @if (recolteDepliee() === recolte.id) {
+            <tr class="ligne-details" [id]="'details-' + recolte.id">
+              <td colspan="6">
+                <p class="description-statut">
+                  <span [class]="'badge badge-' + recolte.statut">{{ labelsStatut[recolte.statut] }}</span>
+                  {{ descriptionsStatut[recolte.statut] }}
+                </p>
+                <dl class="details">
+                  <div>
+                    <dt>Verger</dt>
+                    <dd>{{ nomVerger(recolte) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Type de récolte</dt>
+                    <dd>{{ labelsType[recolte.type] }}</dd>
+                  </div>
+                  <div>
+                    <dt>Date souhaitée</dt>
+                    <dd>{{ recolte.dateSouhaitee | date: 'fullDate' : '' : 'fr-FR' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Quantité estimée</dt>
+                    <dd>{{ recolte.quantiteEstimee }} kg</dd>
+                  </div>
+                  <div>
+                    <dt>Quantité récoltée</dt>
+                    <dd>{{ recolte.quantiteRecoltee != null ? recolte.quantiteRecoltee + ' kg' : 'Pas encore récoltée' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Tournée</dt>
+                    <dd>{{ recolte.tourneeId ? 'Affectée à une tournée' : 'Aucune tournée pour l’instant' }}</dd>
+                  </div>
+                  <div class="large">
+                    <dt>Commentaire</dt>
+                    <dd>{{ recolte.commentaire || 'Aucun commentaire' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Déclarée le</dt>
+                    <dd>{{ recolte.dateCreation | date: 'short' : '' : 'fr-FR' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Dernière modification</dt>
+                    <dd>{{ recolte.dateModification | date: 'short' : '' : 'fr-FR' }}</dd>
+                  </div>
+                </dl>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+
+  <!-- Confirmation d'annulation : <dialog> natif (focus piégé, Échap pour fermer). -->
+  <dialog
+    #dialogueAnnulation
+    class="dialogue"
+    aria-labelledby="titre-annulation"
+    aria-describedby="texte-annulation"
+    (close)="surFermetureDialogue()"
+  >
+    <h2 id="titre-annulation">Annuler cette récolte ?</h2>
+    <div id="texte-annulation">
+      @if (recolteAAnnuler(); as recolte) {
+        <p>
+          Récolte <strong>{{ labelsType[recolte.type] | lowercase }}</strong> du verger
+          <strong>{{ nomVergerAAnnuler() }}</strong>, prévue le
+          <strong>{{ recolte.dateSouhaitee | date: 'longDate' : '' : 'fr-FR' }}</strong>
+          ({{ recolte.quantiteEstimee }} kg estimés).
+        </p>
       }
-    </tbody>
-  </table>
+      <p class="avertissement">
+        Cette action est <strong>définitive</strong> : la récolte passera au statut « Annulée » et ne pourra plus être
+        planifiée.
+      </p>
+    </div>
+    <div class="actions-dialogue">
+      <button type="button" class="bouton-secondaire" autofocus (click)="fermerDialogue()" [disabled]="annulationEnCours()">
+        Non, garder la récolte
+      </button>
+      <button type="button" class="bouton-danger-plein" (click)="confirmerAnnulation()" [disabled]="annulationEnCours()">
+        {{ annulationEnCours() ? 'Annulation…' : 'Oui, annuler la récolte' }}
+      </button>
+    </div>
+  </dialog>
 </section>

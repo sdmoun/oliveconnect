@@ -65,6 +65,21 @@ export const LABELS_TYPE_ALERTE: Record<TypeAlerte, string> = {
   AUTRE: 'Autre',
 };
 
+export const LABELS_TYPE_RECOLTE: Record<TypeRecolte, string> = {
+  PLANIFIEE: 'Planifiée',
+  URGENTE: 'Urgente',
+};
+
+/** Phrase expliquant à l'agriculteur où en est sa récolte (écran « Mes récoltes »). */
+export const DESCRIPTIONS_STATUT_RECOLTE: Record<StatutRecolte, string> = {
+  DEMANDEE: 'En attente de validation par la coopérative.',
+  VALIDEE: 'Validée par la coopérative, en attente de planification dans une tournée.',
+  PLANIFIEE: 'Planifiée dans une tournée : une équipe viendra récolter à la date prévue.',
+  EN_COURS: 'La récolte est en cours sur le terrain.',
+  TERMINEE: 'Récolte terminée.',
+  ANNULEE: 'Récolte annulée : elle ne sera pas planifiée.',
+};
+
 export const LABELS_STATUT_RECOLTE: Record<StatutRecolte, string> = {
   DEMANDEE: 'Demandée',
   VALIDEE: 'Validée',

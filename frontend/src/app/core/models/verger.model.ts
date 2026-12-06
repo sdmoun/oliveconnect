@@ -1,13 +1,25 @@
 import { StatutVerger } from './enums';
 import { GeoPoint } from './geo.model';
 
+/** Parcelle envoyée à la création d'un verger. */
 export interface Parcelle {
-  id?: string;
   nom: string;
   superficie: number;
   nombreArbres: number;
   niveauMaturite: number;
   varieteId?: string;
+}
+
+/** Parcelle lue via GET /vergers/{id}/parcelles (collection séparée, référencée par vergerId). */
+export interface ParcelleVerger {
+  id: string;
+  vergerId: string;
+  nom: string;
+  superficie: number;
+  nombreArbres: number;
+  niveauMaturite: number;
+  varieteId?: string;
+  varieteNom?: string;
 }
 
 export interface Verger {
@@ -20,7 +32,8 @@ export interface Verger {
   niveauMaturite: number;
   /** Date du relevé capteur le plus récent (donnée dynamique, pas un champ du verger) ; absente si aucun relevé. */
   dateDerniereMesureMaturite?: string;
-  parcelles: Parcelle[];
+  /** Les parcelles elles-mêmes ne sont plus renvoyées avec le verger (voir ParcelleVerger). */
+  nombreParcelles: number;
   dateCreation?: string;
 }
 

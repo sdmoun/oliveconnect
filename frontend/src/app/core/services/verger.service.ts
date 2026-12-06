@@ -3,7 +3,13 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StatutVerger } from '../models/enums';
-import { CreateVergerRequest, Verger, VarieteOlive, VergerCartePublique } from '../models/verger.model';
+import {
+  CreateVergerRequest,
+  ParcelleVerger,
+  Verger,
+  VarieteOlive,
+  VergerCartePublique,
+} from '../models/verger.model';
 
 @Injectable({ providedIn: 'root' })
 export class VergerService {
@@ -24,6 +30,10 @@ export class VergerService {
 
   findById(id: string): Observable<Verger> {
     return this.http.get<Verger>(`${this.baseUrl}/${id}`);
+  }
+
+  parcelles(vergerId: string): Observable<ParcelleVerger[]> {
+    return this.http.get<ParcelleVerger[]>(`${this.baseUrl}/${vergerId}/parcelles`);
   }
 
   create(request: CreateVergerRequest): Observable<Verger> {

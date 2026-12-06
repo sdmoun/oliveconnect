@@ -23,7 +23,6 @@ import com.oliveconnect.tournee.repository.TourneeRepository;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
-import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
 import org.junit.jupiter.api.Test;
@@ -209,12 +208,6 @@ class StatistiqueAggregationServiceTest {
         verger.setSuperficie(superficie);
         verger.setStatut(StatutVerger.RECOLTE);
         verger.setDateCreation(Instant.now());
-        Parcelle parcelle = new Parcelle();
-        parcelle.setId(UUID.randomUUID().toString());
-        parcelle.setNom("Parcelle 1");
-        parcelle.setSuperficie(superficie);
-        parcelle.setNombreArbres(50);
-        verger.setParcelles(List.of(parcelle));
         return vergerRepository.save(verger);
     }
 

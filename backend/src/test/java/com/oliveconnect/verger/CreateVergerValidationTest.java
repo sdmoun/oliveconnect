@@ -33,7 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Un verger doit avoir au moins une parcelle (diagramme de classes :
  * `Verger "1" *-- "1..*" Parcelle`). Vérifie le filet applicatif
  * (@NotEmpty sur CreateVergerRequest.parcelles) avant même d'atteindre
- * le validateur $jsonSchema de la base.
+ * la base — les parcelles étant désormais dans leur propre collection, un
+ * validateur $jsonSchema sur vergers ne peut plus vérifier cette cardinalité.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -98,13 +99,13 @@ class CreateVergerValidationTest {
 
     /**
      * Une parcelle est un sous-ensemble physique du verger : la somme de leurs
-     * superficies ne peut pas dépasser celle du verger (VergerService.verifierSuperficieParcelles).
+     * superficies ne peut pas dépasser celle du verger (ParcelleService.verifierSuperficie).
      */
     @Test
     void sommeParcelles_egaleSuperficieVerger_201() throws Exception {
         CreateVergerRequest request = creerRequete(3.0, List.of(
-                new ParcelleDto(null, "Parcelle A", 1.5, 10, 0, varieteId),
-                new ParcelleDto(null, "Parcelle B", 1.5, 10, 0, varieteId)));
+                new ParcelleDto("Parcelle A", 1.5, 10, 0, varieteId),
+                new ParcelleDto("Parcelle B", 1.5, 10, 0, varieteId)));
 
         mockMvc.perform(post("/api/vergers")
                         .header("Authorization", "Bearer " + token)
@@ -116,7 +117,7 @@ class CreateVergerValidationTest {
     @Test
     void sommeParcelles_inferieureSuperficieVerger_201() throws Exception {
         CreateVergerRequest request = creerRequete(3.0, List.of(
-                new ParcelleDto(null, "Parcelle A", 1.0, 10, 0, varieteId)));
+                new ParcelleDto("Parcelle A", 1.0, 10, 0, varieteId)));
 
         mockMvc.perform(post("/api/vergers")
                         .header("Authorization", "Bearer " + token)
@@ -128,8 +129,8 @@ class CreateVergerValidationTest {
     @Test
     void sommeParcelles_superieureSuperficieVerger_400() throws Exception {
         CreateVergerRequest request = creerRequete(3.0, List.of(
-                new ParcelleDto(null, "Parcelle A", 2.0, 10, 0, varieteId),
-                new ParcelleDto(null, "Parcelle B", 1.5, 10, 0, varieteId)));
+                new ParcelleDto("Parcelle A", 2.0, 10, 0, varieteId),
+                new ParcelleDto("Parcelle B", 1.5, 10, 0, varieteId)));
 
         mockMvc.perform(post("/api/vergers")
                         .header("Authorization", "Bearer " + token)

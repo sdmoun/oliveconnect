@@ -6,12 +6,9 @@ import com.oliveconnect.common.exception.RequeteInvalideException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.security.CurrentUser;
 import com.oliveconnect.security.CurrentUserProvider;
-import com.oliveconnect.variete.entity.VarieteOlive;
-import com.oliveconnect.variete.service.VarieteOliveService;
 import com.oliveconnect.verger.dto.CreateVergerRequest;
-import com.oliveconnect.verger.dto.ParcelleDto;
+import com.oliveconnect.verger.dto.ResumeParcelles;
 import com.oliveconnect.verger.entity.Parcelle;
-import com.oliveconnect.verger.entity.VarieteSnapshot;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,27 +17,25 @@ import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 import java.util.stream.StreamSupport;
 
 @Service
 public class VergerService {
 
     private final VergerRepository vergerRepository;
-    private final VarieteOliveService varieteOliveService;
+    private final ParcelleService parcelleService;
     private final CurrentUserProvider currentUserProvider;
     private final double seuilMaturiteOptimale;
 
-    public VergerService(VergerRepository vergerRepository, VarieteOliveService varieteOliveService,
+    public VergerService(VergerRepository vergerRepository, ParcelleService parcelleService,
                           CurrentUserProvider currentUserProvider,
                           @Value("${oliveconnect.maturite.seuil-optimal}") double seuilMaturiteOptimale) {
         this.vergerRepository = vergerRepository;
-        this.varieteOliveService = varieteOliveService;
+        this.parcelleService = parcelleService;
         this.currentUserProvider = currentUserProvider;
         this.seuilMaturiteOptimale = seuilMaturiteOptimale;
     }
@@ -58,10 +53,8 @@ public class VergerService {
             agriculteurId = request.agriculteurId();
         }
 
-        List<Parcelle> parcelles = request.parcelles() != null
-                ? request.parcelles().stream().map(this::toParcelle).toList()
-                : List.<Parcelle>of();
-        verifierSuperficieParcelles(request.superficie(), parcelles);
+        List<Parcelle> parcelles = parcelleService.preparer(request.parcelles());
+        parcelleService.verifierSuperficie(request.superficie(), parcelles);
 
         Verger verger = new Verger();
         verger.setNom(request.nom());
@@ -70,42 +63,32 @@ public class VergerService {
         verger.setSuperficie(request.superficie());
         verger.setStatut(StatutVerger.EN_ATTENTE);
         verger.setDateCreation(Instant.now());
-        verger.setParcelles(parcelles);
-        return vergerRepository.save(verger);
-    }
+        Verger saved = vergerRepository.save(verger);
 
-    /**
-     * Une parcelle est un sous-ensemble physique du verger qui la contient
-     * (règle métier) : la somme de leurs superficies ne peut donc pas dépasser
-     * celle du verger. Appliqué à la création et réutilisable pour une future
-     * modification du verger ou de ses parcelles.
-     */
-    private void verifierSuperficieParcelles(double superficieVerger, List<Parcelle> parcelles) {
-        double sommeParcelles = parcelles.stream().mapToDouble(Parcelle::getSuperficie).sum();
-        if (sommeParcelles > superficieVerger) {
-            throw new RequeteInvalideException(
-                    "La somme des parcelles (" + formatHectares(sommeParcelles) + " ha) dépasse la superficie du verger ("
-                            + formatHectares(superficieVerger) + " ha)");
+        // Deux écritures dans deux collections (prix de la référence, diapo 24 du cours :
+        // « ce qui doit changer ensemble gagne à être imbriqué »). Pas de @Transactional :
+        // l'embedded Mongo des tests n'est pas en replica set (même raisonnement que
+        // TourneeService.demarrer). Toutes les règles sont vérifiées avant la première
+        // écriture ; si l'écriture des parcelles échoue malgré tout, on compense en
+        // supprimant le verger, pour ne jamais laisser un verger sans parcelle.
+        try {
+            parcelleService.enregistrer(saved.getId(), parcelles);
+        } catch (RuntimeException e) {
+            vergerRepository.deleteById(saved.getId());
+            throw e;
         }
+        return saved;
     }
 
-    private String formatHectares(double valeur) {
-        BigDecimal arrondi = BigDecimal.valueOf(valeur).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
-        return arrondi.scale() < 0 ? arrondi.setScale(0).toPlainString() : arrondi.toPlainString();
+    /** Parcelles d'un verger, avec le même contrôle de propriété que le verger lui-même. */
+    public List<Parcelle> findParcellesVisibles(String vergerId) {
+        Verger verger = findByIdVisible(vergerId);
+        return parcelleService.findByVergerId(verger.getId());
     }
 
-    private Parcelle toParcelle(ParcelleDto dto) {
-        Parcelle parcelle = new Parcelle();
-        parcelle.setId(dto.id() != null ? dto.id() : UUID.randomUUID().toString());
-        parcelle.setNom(dto.nom());
-        parcelle.setSuperficie(dto.superficie());
-        parcelle.setNombreArbres(dto.nombreArbres());
-        parcelle.setNiveauMaturite(dto.niveauMaturite());
-        if (dto.varieteId() != null) {
-            VarieteOlive variete = varieteOliveService.findById(dto.varieteId());
-            parcelle.setVariete(new VarieteSnapshot(variete.getId(), variete.getNom()));
-        }
-        return parcelle;
+    /** Nombre de parcelles et variétés de chaque verger de la liste, en une seule agrégation (pas de N+1). */
+    public Map<String, ResumeParcelles> resumerParcelles(Collection<Verger> vergers) {
+        return parcelleService.resumerParVerger(vergers.stream().map(Verger::getId).toList());
     }
 
     public Verger findById(String id) {

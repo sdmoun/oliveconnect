@@ -14,16 +14,17 @@ natifs, pour rester compatibles avec les projections légères et les index.
 | 1 | `utilisateurs` | référentiel | centaines, croissance lente |
 | 2 | `varietesOlive` | référentiel | dizaine, statique |
 | 3 | `vergers` | métier | centaines, stable |
-| 4 | `alertes` | métier, forte écriture | pic en saison |
-| 5 | `recoltes` | métier | centaines/saison |
-| 6 | `tournees` | métier | dizaines/jour en saison |
-| 7 | `ressources` | métier | centaines, stable |
-| 8 | `pressoirs` | référentiel | quelques unités |
-| 9 | `receptionsPressoir` | métier, forte écriture | plusieurs/tournée |
-| 10 | `notifications` | métier, volatile | forte écriture, TTL |
-| 11 | `donneesMeteo` | **time series** | très forte écriture |
-| 12 | `donneesCapteurMaturite` | **time series** | très forte écriture |
-| 13 | `statistiquesAgregees` | vue matérialisée | recalculée, petite |
+| 4 | `parcelles` | métier | jusqu'à des centaines **par verger** |
+| 5 | `alertes` | métier, forte écriture | pic en saison |
+| 6 | `recoltes` | métier | centaines/saison |
+| 7 | `tournees` | métier | dizaines/jour en saison |
+| 8 | `ressources` | métier | centaines, stable |
+| 9 | `pressoirs` | référentiel | quelques unités |
+| 10 | `receptionsPressoir` | métier, forte écriture | plusieurs/tournée |
+| 11 | `notifications` | métier, volatile | forte écriture, TTL |
+| 12 | `donneesMeteo` | **time series** | très forte écriture |
+| 13 | `donneesCapteurMaturite` | **time series** | très forte écriture |
+| 14 | `statistiquesAgregees` | vue matérialisée | recalculée, petite |
 
 ## 2. Détail par collection
 
@@ -53,7 +54,7 @@ collection** avec un champ discriminant `role`, et un sous-document
 
 ### 2.2 `varietesOlive`
 Référentiel simple, chargé par le flux externe (III.2). Pas de référence
-circulaire : les vergers/parcelles copient un **instantané dénormalisé**
+circulaire : les parcelles copient un **instantané dénormalisé**
 `{ varieteId, nom }` plutôt qu'une jointure à chaque lecture.
 - **Index** : aucun index spécifique nécessaire (collection minuscule).
 
@@ -68,17 +69,18 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   "statut": "MATURITE_OPTIMALE",
   "niveauMaturite": 0.82,
   "dateDerniereMesureMaturite": ISODate,
-  "parcelles": [
-    { "_id": ObjectId, "nom": "P1", "superficie": 1.2,
-      "nombreArbres": 140, "niveauMaturite": 0.8,
-      "variete": { "varieteId": ObjectId, "nom": "Chemlali" } }
-  ],
   "dateCreation": ISODate
 }
 ```
-- `parcelles` est **embarqué** : toujours lu/affiché avec son verger,
-  cardinalité bornée (quelques parcelles par verger), pas besoin de
-  pagination ni d'index propre.
+- **Plus de tableau `parcelles`** : les parcelles sont dans leur propre
+  collection (§2.3 bis) et référencent leur verger. Un premier jet les
+  embarquait, en supposant « quelques parcelles par verger » ; mais un grand
+  verger peut en compter **des centaines**, ce qui place la relation dans le
+  cas **un-à-plusieurs** du cours (diapo 9 : *« centaines à milliers →
+  Référencer : l'id du parent dans chaque enfant »*), et non plus
+  un-à-peu. Un tableau embarqué de cette taille alourdirait chaque lecture
+  de la liste et de la carte (le document entier est relu à chaque fois) et
+  chaque réécriture du verger (diapo 27, *« Tout imbriquer »*).
 - **Index** : `{localisation: "2dsphere"}` (carte interactive, recherche de
   proximité) ; `{agriculteurId: 1, statut: 1}` composé — sert à la fois
   `findByAgriculteurId` seul (préfixe) et `findByAgriculteurIdAndStatut`
@@ -89,22 +91,66 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   indexée sur une collection de quelques centaines de documents est
   immédiate.
 - **Validateur `$jsonSchema`** (`validationAction: "error"`, cours diapo 5 et
-  35) : `nom`, `agriculteurId`, `localisation`, `superficie`, `statut`,
-  `parcelles` obligatoires ; `statut` restreint à l'énumération
-  `StatutVerger` ; `localisation` validée comme un GeoJSON `Point` (`type` +
-  `coordinates` à 2 éléments) ; `parcelles` un tableau non vide
-  (`minItems: 1`), pour enfin imposer en base la cardinalité `1..*` déjà
-  documentée dans le diagramme de classes (`Verger *-- "1..*" Parcelle`) —
-  doublée côté applicatif par `@NotEmpty` sur
-  `CreateVergerRequest.parcelles`. Appliqué au démarrage par
-  `DatabaseBootstrap`.
+  35) : `nom`, `agriculteurId`, `localisation`, `superficie`, `statut`
+  obligatoires ; `statut` restreint à l'énumération `StatutVerger` ;
+  `localisation` validée comme un GeoJSON `Point` (`type` + `coordinates` à
+  2 éléments). Appliqué au démarrage par `DatabaseBootstrap`.
+- **Cardinalité `1..*` (au moins une parcelle)** : tant que les parcelles
+  étaient embarquées, le validateur l'imposait en base (`minItems: 1`). Un
+  validateur ne voit qu'**un document à la fois** : il ne peut plus vérifier
+  qu'un verger possède au moins un document dans une *autre* collection. La
+  règle est donc imposée côté applicatif uniquement, par `@NotEmpty` sur
+  `CreateVergerRequest.parcelles` (testé par `CreateVergerValidationTest`).
+
+### 2.3 bis `parcelles`
+```json
+{
+  "_id": ObjectId,
+  "vergerId": "…",
+  "nom": "P1",
+  "superficie": 1.2,
+  "nombreArbres": 140,
+  "niveauMaturite": 0.8,
+  "variete": { "varieteId": "…", "nom": "Chemlali" }
+}
+```
+- **Référence portée par l'enfant** (`vergerId`), conformément au cas
+  un-à-plusieurs du cours — et **pas** un tableau `parcelleIds` côté verger,
+  qui reproduirait exactement le tableau non borné qu'on cherche à éviter
+  (diapo 13).
+- `variete` reste un **instantané dénormalisé** de `VarieteOlive` (règle
+  R4) : nom affiché sans jointure.
+- **Index** : `{vergerId: 1}` — sert les deux seules requêtes : « les
+  parcelles de ce verger » (`GET /api/vergers/{id}/parcelles`,
+  `ParcelleRepository.findByVergerIdOrderByNomAsc`) et le résumé groupé
+  ci-dessous.
+- **Résumé sans N+1** : la liste des vergers n'affiche que le **nombre** de
+  parcelles (`VergerResponse.nombreParcelles`) et la carte publique les
+  **variétés** distinctes. Les deux viennent d'**une seule agrégation**
+  pour toute la liste (`ParcelleService.resumerParVerger`) :
+  `$match {vergerId: {$in: [...]}}` (servi par l'index) puis
+  `$group {_id: "$vergerId", nombre: {$sum: 1}, varietes: {$addToSet:
+  "$variete.nom"}}` — jamais une requête par verger.
+- **Prix de la référence : plus d'écriture atomique**. Créer un verger
+  écrit désormais dans deux collections (`vergers` puis `parcelles` en un
+  seul `insertMany`) ; le cours le rappelle (diapo 24 : *« ce qui doit
+  changer ensemble gagne à être imbriqué »*). Pas de transaction (l'embedded
+  Mongo des tests n'est pas en replica set, même raisonnement que
+  `TourneeService.demarrer`) : toutes les règles sont vérifiées **avant** la
+  première écriture, et si l'écriture des parcelles échoue malgré tout,
+  `VergerService.create` **compense** en supprimant le verger créé.
 - **Règle métier — somme des parcelles** : une parcelle est une subdivision
-  physique de son verger, donc `Σ parcelles[].superficie ≤ superficie`. Un
-  `$jsonSchema` ne sait vérifier qu'un champ (ou un document) à la fois, pas
-  une somme sur un tableau ; la contrainte est donc appliquée côté
-  applicatif, dans `VergerService` (création, et réutilisable pour une
-  future modification), qui lève `RequeteInvalideException` → 400 si
-  dépassée.
+  physique de son verger, donc `Σ parcelles.superficie ≤ vergers.superficie`.
+  Un `$jsonSchema` ne voit qu'un document à la fois, pas une somme sur
+  plusieurs ; la contrainte est donc appliquée dans
+  `ParcelleService.verifierSuperficie`, qui lève `RequeteInvalideException`
+  → 400 si dépassée.
+- **Validateur `$jsonSchema`** : `vergerId`, `nom`, `superficie`
+  obligatoires ; `superficie` et `nombreArbres` positifs ou nuls.
+- **Migration** : `DatabaseBootstrap.migrerParcellesEmbarquees` déplace au
+  démarrage les parcelles des anciens vergers (tableau embarqué) vers cette
+  collection, puis retire le tableau. Idempotente (upsert par `_id`),
+  testée par `MigrationParcellesTest`.
 
 ### 2.4 `alertes`
 ```json
@@ -147,9 +193,22 @@ circulaire : les vergers/parcelles copient un **instantané dénormalisé**
   "dateModification": ISODate
 }
 ```
-- Référencée depuis `tournees` (voir 2.6), pas l'inverse : l'agriculteur doit
-  pouvoir consulter/modifier/annuler sa demande indépendamment de l'état de
-  planification (section du sujet : « avant le démarrage de la tournée »).
+- **Collection propre, référencée depuis `tournees`** (`tournees.recolteIds`,
+  voir 2.6) plutôt qu'embarquée dans la tournée : la récolte a son propre
+  cycle de vie — elle est déclarée par l'agriculteur (`DEMANDEE`) *avant*
+  qu'aucune tournée n'existe, peut être consultée/modifiée/annulée
+  indépendamment de l'état de planification (section du sujet : « avant le
+  démarrage de la tournée »), et survit à l'annulation de sa tournée (elle
+  repasse `VALIDEE`, `tourneeId` remis à `null`, pour être replanifiée).
+- **Référence dans les deux sens** : `tournees.recolteIds` est la liste
+  utilisée pour le planning (point d'entrée « que contient cette tournée ? »,
+  règle R6) ; `recoltes.tourneeId` est une référence inverse, simple valeur
+  (jamais un tableau, donc bornée), écrite par
+  `RecolteService.affecterATournee` / `retirerDeTournee` en même temps que
+  le statut, pour que « Mes récoltes » indique à l'agriculteur la tournée de
+  sa récolte sans lire `tournees`. Elle est seulement **renvoyée** dans la
+  réponse (`RecolteResponse.tourneeId`), jamais utilisée comme filtre de
+  requête — d'où l'absence d'index ci-dessous.
 - **Index** : `{agriculteurId: 1}` (« mes récoltes ») ; `{statut: 1,
   dateSouhaitee: 1}` (égalité puis tri, règle ESR — file de planification du
   responsable de collecte). Aucun index sur `vergerId`/`tourneeId` : aucune

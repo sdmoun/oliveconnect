@@ -6,7 +6,9 @@ import com.oliveconnect.donneeexterne.entity.DonneeMeteo;
 import com.oliveconnect.notification.entity.Notification;
 import com.oliveconnect.recolte.entity.Recolte;
 import com.oliveconnect.verger.entity.Verger;
+import com.mongodb.client.model.ReplaceOptions;
 import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -42,7 +44,12 @@ import java.util.List;
  * 3. création explicite des index déclarés par annotation (@Indexed,
  *    @CompoundIndex, @GeoSpatialIndexed) — auto-index-creation reste à false :
  *    ce composant en tient lieu, avec un ordre garanti et observable ;
- * 4. validateurs $jsonSchema (diapo 5 et 35 du cours).
+ * 4. validateurs $jsonSchema (diapo 5 et 35 du cours) ;
+ * 5. migration idempotente des parcelles anciennement embarquées dans
+ *    vergers vers leur propre collection parcelles — après les validateurs,
+ *    pour que le $unset du tableau ne soit plus refusé par l'ancien
+ *    validateur de vergers (qui exigeait parcelles) et que les parcelles
+ *    migrées soient contrôlées par celui de parcelles.
  */
 @Component
 public class DatabaseBootstrap implements SmartInitializingSingleton {
@@ -67,6 +74,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         creerIndexDeclares();
         creerIndexGeospatiaux();
         appliquerValidateursSchema();
+        migrerParcellesEmbarquees();
     }
 
     // ------------------------------------------------------------------
@@ -258,6 +266,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         appliquerValidateur("recoltes", schemaRecoltes());
         appliquerValidateur("receptionsPressoir", schemaReceptionsPressoir());
         appliquerValidateur("vergers", schemaVergers());
+        appliquerValidateur("parcelles", schemaParcelles());
     }
 
     private void appliquerValidateur(String collection, Document jsonSchema) {
@@ -299,7 +308,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
 
     private Document schemaVergers() {
         return new Document("bsonType", "object")
-                .append("required", List.of("nom", "agriculteurId", "localisation", "superficie", "statut", "parcelles"))
+                .append("required", List.of("nom", "agriculteurId", "localisation", "superficie", "statut"))
                 .append("properties", new Document()
                         .append("statut", new Document("enum", List.of(
                                 "EN_ATTENTE", "MATURITE_OPTIMALE", "EN_COURS_RECOLTE", "RECOLTE", "PROBLEME_SIGNALE")))
@@ -309,8 +318,67 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
                                         .append("type", new Document("enum", List.of("Point")))
                                         .append("coordinates", new Document("bsonType", "array")
                                                 .append("minItems", 2)
-                                                .append("maxItems", 2))))
-                        .append("parcelles", new Document("bsonType", "array")
-                                .append("minItems", 1)));
+                                                .append("maxItems", 2)))));
+    }
+
+    /**
+     * Parcelles en collection propre (relation un-à-plusieurs, référence vergerId
+     * portée par l'enfant). La cardinalité 1..* (au moins une parcelle par verger)
+     * n'est plus vérifiable ici — un validateur ne voit qu'un document à la fois —
+     * et reste imposée côté applicatif (@NotEmpty sur CreateVergerRequest.parcelles).
+     */
+    private Document schemaParcelles() {
+        return new Document("bsonType", "object")
+                .append("required", List.of("vergerId", "nom", "superficie"))
+                .append("properties", new Document()
+                        .append("vergerId", new Document("bsonType", "string"))
+                        .append("nom", new Document("bsonType", "string"))
+                        .append("superficie", new Document("bsonType", List.of("double", "int"))
+                                .append("minimum", 0))
+                        .append("nombreArbres", new Document("bsonType", List.of("int", "long"))
+                                .append("minimum", 0)));
+    }
+
+    // ------------------------------------------------------------------
+    // 5. Migration : parcelles embarquées -> collection parcelles
+    // ------------------------------------------------------------------
+
+    /**
+     * Les vergers créés avant le passage en référence portent encore un tableau
+     * parcelles embarqué. Chaque parcelle est recopiée dans la collection
+     * parcelles avec vergerId, puis le tableau est retiré du verger.
+     * Idempotente : l'upsert par _id ne crée pas de doublon si la migration est
+     * interrompue puis rejouée (une parcelle sans _id reçoit un _id déterministe
+     * vergerId-index), et un verger sans tableau parcelles n'est plus sélectionné.
+     */
+    void migrerParcellesEmbarquees() {
+        List<Document> vergers = mongoTemplate.find(
+                new Query(Criteria.where("parcelles").exists(true)), Document.class, "vergers");
+        int nombreParcelles = 0;
+        for (Document verger : vergers) {
+            Object vergerIdBrut = verger.get("_id");
+            String vergerId = vergerIdBrut instanceof ObjectId oid ? oid.toHexString() : String.valueOf(vergerIdBrut);
+            List<Document> parcelles = verger.getList("parcelles", Document.class, List.of());
+            for (int i = 0; i < parcelles.size(); i++) {
+                Document parcelle = new Document(parcelles.get(i));
+                // Selon la version qui l'a écrite, l'identifiant embarqué est sous "_id" ou "id".
+                Object ancienId = parcelle.remove("id");
+                if (parcelle.get("_id") == null) {
+                    parcelle.put("_id", ancienId != null ? ancienId : vergerId + "-" + i);
+                }
+                parcelle.put("vergerId", vergerId);
+                parcelle.remove("_class");
+                mongoTemplate.getCollection("parcelles").replaceOne(
+                        new Document("_id", parcelle.get("_id")), parcelle,
+                        new ReplaceOptions().upsert(true));
+                nombreParcelles++;
+            }
+            mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(vergerIdBrut)),
+                    new Update().unset("parcelles"), "vergers");
+        }
+        if (!vergers.isEmpty()) {
+            log.info("{} parcelle(s) de {} verger(s) migrée(s) vers la collection parcelles",
+                    nombreParcelles, vergers.size());
+        }
     }
 }

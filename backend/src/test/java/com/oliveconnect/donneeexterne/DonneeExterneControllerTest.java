@@ -9,7 +9,6 @@ import com.oliveconnect.security.JwtService;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
-import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
 import org.junit.jupiter.api.Test;
@@ -124,12 +123,6 @@ class DonneeExterneControllerTest {
         verger.setSuperficie(5.0);
         verger.setStatut(StatutVerger.EN_ATTENTE);
         verger.setDateCreation(Instant.now());
-        Parcelle parcelle = new Parcelle();
-        parcelle.setId(UUID.randomUUID().toString());
-        parcelle.setNom("Parcelle test");
-        parcelle.setSuperficie(5.0);
-        parcelle.setNombreArbres(50);
-        verger.setParcelles(List.of(parcelle));
         return vergerRepository.save(verger);
     }
 }

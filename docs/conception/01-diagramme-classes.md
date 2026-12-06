@@ -298,6 +298,14 @@ classDiagram
   Sa relation vers `Ressource`, elle, reste une **référence** simple
   (`AffectationRessource "0..*" --> "1" Ressource`) : une ressource a un cycle
   de vie indépendant et est partagée entre plusieurs tournées dans le temps.
+- `Verger *-- "1..*" Parcelle` reste une **composition** au niveau conceptuel
+  (une parcelle n'existe pas sans son verger), mais elle n'est **pas
+  bornée** : un verger peut compter des centaines de parcelles. Elle est
+  donc traduite par une **référence** (collection `parcelles`, `vergerId`
+  dans chaque parcelle) et non par un embarquement — voir le contre-exemple
+  de la règle R2 dans [03-regles-transformation.md](03-regles-transformation.md).
+  Le diagramme donne les cardinalités ; ce sont les volumes et les requêtes
+  qui tranchent (cours, diapo 18).
 - `DonneeMeteo` et `DonneeCapteurMaturite` matérialisent les flux externes
   simulés (section III.2 du sujet) — volumétrie élevée, écritures en continu,
   c'est le principal argument justifiant le choix NoSQL (cf.

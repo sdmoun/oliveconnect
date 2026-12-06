@@ -19,7 +19,6 @@ import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
 import com.oliveconnect.variete.entity.VarieteOlive;
 import com.oliveconnect.variete.repository.VarieteOliveRepository;
 import com.oliveconnect.verger.dto.ParcelleDto;
-import com.oliveconnect.verger.entity.Parcelle;
 import com.oliveconnect.verger.entity.Verger;
 import com.oliveconnect.verger.repository.VergerRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -123,18 +122,9 @@ class IdorAccessControlTest {
         verger.setStatut(StatutVerger.EN_ATTENTE);
         verger.setNiveauMaturite(0.2);
         verger.setDateCreation(Instant.now());
-        verger.setParcelles(List.of(creerParcelle()));
         return vergerRepository.save(verger);
     }
 
-    private Parcelle creerParcelle() {
-        Parcelle parcelle = new Parcelle();
-        parcelle.setId(UUID.randomUUID().toString());
-        parcelle.setNom("Parcelle 1");
-        parcelle.setSuperficie(1.0);
-        parcelle.setNombreArbres(50);
-        return parcelle;
-    }
 
     private Recolte creerRecolte(String agriculteurId, String vergerId) {
         Recolte recolte = new Recolte();
@@ -214,6 +204,24 @@ class IdorAccessControlTest {
         mockMvc.perform(get("/api/vergers/{id}", verger.getId())
                         .header("Authorization", "Bearer " + tokenResponsable))
                 .andExpect(status().isOk());
+    }
+
+    // --- GET /api/vergers/{id}/parcelles : même contrôle de propriété que le verger ---
+
+    @Test
+    void parcellesVerger_proprietaire_200() throws Exception {
+        Verger verger = creerVerger(agriculteurA.getId());
+        mockMvc.perform(get("/api/vergers/{id}/parcelles", verger.getId())
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void parcellesVerger_autreAgriculteur_403() throws Exception {
+        Verger verger = creerVerger(agriculteurA.getId());
+        mockMvc.perform(get("/api/vergers/{id}/parcelles", verger.getId())
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isForbidden());
     }
 
     // --- GET /api/vergers?agriculteurId=... : paramètre ignoré pour un AGRICULTEUR ---
@@ -341,7 +349,7 @@ class IdorAccessControlTest {
     }
 
     private List<ParcelleDto> uneParcelleTest() {
-        return List.of(new ParcelleDto(null, "Parcelle 1", 1.0, 50, 0.0, varieteId));
+        return List.of(new ParcelleDto("Parcelle 1", 1.0, 50, 0.0, varieteId));
     }
 
     private record GeoPointTest(double longitude, double latitude) {

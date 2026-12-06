@@ -18,8 +18,15 @@ Si `A *-- B` (composition UML) et que :
 
 alors `B` est intégrée comme sous-document (ou tableau de sous-documents)
 dans `A`.
-Exemples : `Verger *-- Parcelle` → `parcelles` embarqué ;
-`AffectationRessource` (classe-association `Tournee`↔`Ressource`) → tableau
+
+Contre-exemple : `Verger *-- Parcelle` est bien une composition, mais **non
+bornée** (un verger peut compter des centaines de parcelles, cas
+« un-à-plusieurs » du cours, diapo 9) : la deuxième condition échoue, R2 ne
+s'applique pas et c'est R3 qui prend le relais (collection `parcelles`,
+`vergerId` dans chaque parcelle). Le cours le dit pour la composition :
+*« Imbriquer : la partie n'existe pas sans le tout — à vérifier : nombre de
+parties borné ? »* (diapo 18).
+Exemple : `AffectationRessource` (classe-association `Tournee`↔`Ressource`) → tableau
 `ressourcesAffectees` embarqué dans `tournees`.
 
 ## R3 — Association avec cycle de vie indépendant ou forte volumétrie → référence
@@ -30,8 +37,13 @@ Si l'une des classes associées :
 
 alors l'association devient une **référence** (`ObjectId`) plutôt qu'un
 embarquement, pour éviter de réécrire/grossir sans borne le document parent.
-Exemples : `Verger → AlerteVerger`, `Tournee → Recolte` (tableau de
+Exemples : `Verger → AlerteVerger`, `Verger *-- Parcelle` (composition non
+bornée, voir le contre-exemple de R2), `Tournee → Recolte` (tableau de
 références), `Pressoir → ReceptionPressoir`.
+
+Côté où placer la référence : dans un un-à-plusieurs, **l'id du parent dans
+chaque enfant** (`parcelles.vergerId`, `alertes.vergerId`) plutôt qu'un
+tableau d'ids dans le parent, qui grossirait sans borne lui aussi.
 
 ## R4 — Référence fréquemment lue en même temps que son origine → dénormalisation partielle
 Quand une référence (R3) est systématiquement affichée avec quelques
@@ -123,7 +135,7 @@ filtre n'est pas en tête du composé.
 | Relation UML | Règle | Résultat MongoDB |
 |---|---|---|
 | `Utilisateur` ◁— 6 sous-classes | R5 | 1 collection `utilisateurs` + discriminant `role` |
-| `Verger *-- Parcelle` | R2 | sous-document embarqué |
+| `Verger *-- Parcelle` | R3 (composition non bornée) | collection `parcelles` + `vergerId` dans chaque parcelle |
 | `Parcelle --> VarieteOlive` | R3 + R4 | référence + snapshot dénormalisé |
 | `Verger --> AlerteVerger` | R3 + R4 | référence + `vergerSnapshot` |
 | `Agriculteur --> Recolte` | R3 | référence simple |

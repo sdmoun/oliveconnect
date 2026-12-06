@@ -81,7 +81,7 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
 | `config` | configuration transverse | `MongoConfig` (auditing), `OpenApiConfig` (Swagger), `DataSeedingConfig` (admin par défaut) |
 | `security` | authentification JWT | `SecurityConfig`, `JwtService`, `JwtAuthenticationFilter`, `CustomUserDetails(Service)`, `AuthController` |
 | `utilisateur` | comptes + rôles | `Utilisateur` (collection unique + discriminant `role`), `ProfilUtilisateur` (champs par rôle) |
-| `verger` | vergers + parcelles | `Verger` (parcelles embarquées), index `2dsphere` sur `localisation` |
+| `verger` | vergers + parcelles | `Verger`, index `2dsphere` sur `localisation` ; `Parcelle` en collection séparée (`vergerId`, index `{vergerId: 1}`) |
 | `variete` | référentiel variétés d'olive | simple CRUD |
 | `alerte` | signalements terrain | `AlerteVerger` référence `Verger` + copie un `VergerSnapshot` (dénormalisation) |
 | `recolte` | déclarations de récolte | cycle de statuts complet (voir §3.3) |

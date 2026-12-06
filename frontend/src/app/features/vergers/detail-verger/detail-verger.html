@@ -12,6 +12,34 @@
     </header>
     <p>Superficie: {{ v.superficie }} ha</p>
     <p>Maturité: {{ (v.niveauMaturite * 100) | number: '1.0-0' }}%</p>
+
+    <section class="bloc">
+      <h2>Parcelles ({{ v.nombreParcelles }})</h2>
+      @if (parcelles().length === 0) {
+        <p class="vide">Aucune parcelle.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Superficie</th>
+              <th>Arbres</th>
+              <th>Variété</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (parcelle of parcelles(); track parcelle.id) {
+              <tr>
+                <td>{{ parcelle.nom }}</td>
+                <td>{{ parcelle.superficie }} ha</td>
+                <td>{{ parcelle.nombreArbres }}</td>
+                <td>{{ parcelle.varieteNom ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
   }
 
   @if (detail(); as d) {

@@ -20,7 +20,7 @@
         } @else {
           <p class="vide">Aucune mesure de maturité disponible</p>
         }
-        <p>{{ verger.parcelles.length }} parcelle(s)</p>
+        <p>{{ verger.nombreParcelles }} parcelle(s)</p>
         <a [routerLink]="['/vergers', verger.id]" class="lien-detail">Voir le détail</a>
       </article>
     }

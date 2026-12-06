@@ -78,7 +78,7 @@ class VergerRecolteDeclarationListingTest {
     }
 
     private List<ParcelleDto> uneParcelle() {
-        return List.of(new ParcelleDto(null, "Parcelle 1", 1.0, 50, 0.0, varieteId));
+        return List.of(new ParcelleDto("Parcelle 1", 1.0, 50, 0.0, varieteId));
     }
 
     private Utilisateur creerAgriculteur() {

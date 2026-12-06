@@ -9,11 +9,14 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 @Document(collection = "vergers")
 @CompoundIndex(name = "agriculteur_statut_idx", def = "{'agriculteurId': 1, 'statut': 1}")
+/**
+ * Les parcelles ne sont plus embarquées ici : elles vivent dans la collection
+ * {@code parcelles} et référencent leur verger par {@code vergerId} (voir
+ * {@link Parcelle} — relation un-à-plusieurs, centaines de parcelles possibles).
+ */
 public class Verger {
 
     @Id
@@ -46,8 +49,6 @@ public class Verger {
      * de la liste des vergers ou de la carte publique.
      */
     private Instant dateDerniereMesureMaturite;
-
-    private List<Parcelle> parcelles = new ArrayList<>();
 
     @CreatedDate
     private Instant dateCreation;
@@ -119,13 +120,6 @@ public class Verger {
         this.dateDerniereMesureMaturite = dateDerniereMesureMaturite;
     }
 
-    public List<Parcelle> getParcelles() {
-        return parcelles;
-    }
-
-    public void setParcelles(List<Parcelle> parcelles) {
-        this.parcelles = parcelles;
-    }
 
     public Instant getDateCreation() {
         return dateCreation;

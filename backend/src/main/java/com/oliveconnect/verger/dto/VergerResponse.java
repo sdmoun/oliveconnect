@@ -4,8 +4,12 @@ import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.verger.entity.Verger;
 
 import java.time.Instant;
-import java.util.List;
 
+/**
+ * Les parcelles ne sont plus renvoyées ici (un verger peut en compter des
+ * centaines) : seulement leur nombre. La liste complète s'obtient par
+ * GET /api/vergers/{id}/parcelles.
+ */
 public record VergerResponse(
         String id,
         String nom,
@@ -15,20 +19,14 @@ public record VergerResponse(
         StatutVerger statut,
         double niveauMaturite,
         Instant dateDerniereMesureMaturite,
-        List<ParcelleDto> parcelles,
+        long nombreParcelles,
         Instant dateCreation
 ) {
-    public static VergerResponse from(Verger v) {
-        List<ParcelleDto> parcelles = v.getParcelles().stream()
-                .map(p -> new ParcelleDto(
-                        p.getId(), p.getNom(), p.getSuperficie(), p.getNombreArbres(),
-                        p.getNiveauMaturite(), p.getVariete() != null ? p.getVariete().getVarieteId() : null
-                ))
-                .toList();
+    public static VergerResponse from(Verger v, ResumeParcelles resume) {
         return new VergerResponse(
                 v.getId(), v.getNom(), v.getAgriculteurId(), GeoPointDto.from(v.getLocalisation()),
                 v.getSuperficie(), v.getStatut(), v.getNiveauMaturite(), v.getDateDerniereMesureMaturite(),
-                parcelles, v.getDateCreation()
+                resume.nombre(), v.getDateCreation()
         );
     }
 }

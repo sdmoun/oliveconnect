@@ -4,7 +4,7 @@
 
 | Critère | MongoDB | Elasticsearch | Cassandra | Redis |
 |---|---|---|---|---|
-| Modèle documentaire riche (vergers/parcelles imbriqués) | natif | possible mais pensé pour l'index inversé | modèle colonne, imbrication limitée | clé-valeur, pas adapté |
+| Modèle documentaire riche (sous-documents imbriqués, ex. ressources affectées d'une tournée) | natif | possible mais pensé pour l'index inversé | modèle colonne, imbrication limitée | clé-valeur, pas adapté |
 | Requêtes géospatiales (carte interactive) | `2dsphere` natif | très fort mais coûte une 2e techno pour le reste | faible | aucun |
 | Cohérence par document, mises à jour atomiques (`$inc` capacité pressoir) | oui | non (orienté recherche/analytique) | tunable consistency, plus complexe à opérer pour une équipe de 3 | oui mais pas de requêtes riches |
 | Collections time series natives (météo/capteurs) | oui (MongoDB 5+) | rollup/ILM possible mais plus lourd à mettre en place | adapté nativement mais perd le modèle documentaire pour le reste | TTL seulement |
@@ -145,7 +145,7 @@ Controller  →  Service  →  Repository (Spring Data MongoDB)  →  Entity (@D
   Controller ↔ Frontend Angular, évitant d'exposer directement les
   documents Mongo (notamment `motDePasseHash`).
 - Les règles R1 à R10 sont appliquées au niveau Entity : un sous-document
-  embarqué (ex. `Parcelle`) est une classe Java annotée simplement (pas de
+  embarqué (ex. `AffectationRessource`) est une classe Java annotée simplement (pas de
   `@Document`), une référence est un champ `String`/`ObjectId` résolu
   explicitement dans le Service (pas de `@DBRef` automatique, pour garder
   la maîtrise des projections et des performances de lecture).

@@ -17,12 +17,14 @@ public record UtilisateurResponse(
         boolean actif,
         StatutCompte statutCompte,
         ProfilUtilisateur profil,
-        Instant dateCreation
+        Instant dateCreation,
+        boolean visiteGuideeVue
 ) {
     public static UtilisateurResponse from(Utilisateur u) {
         return new UtilisateurResponse(
                 u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getTelephone(),
-                u.getRole(), u.isActif(), u.getStatutCompte(), u.getProfil(), u.getDateCreation()
+                u.getRole(), u.isActif(), u.getStatutCompte(), u.getProfil(), u.getDateCreation(),
+                u.isVisiteGuideeVue()
         );
     }
 }

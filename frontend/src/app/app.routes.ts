@@ -1,3 +1,4 @@
+import { CentreAide } from './features/aide/centre-aide/centre-aide';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
@@ -28,6 +29,8 @@ export const routes: Routes = [
   { path: 'connexion', component: Login },
   { path: 'inscription', component: Inscription },
   { path: 'carte', component: CarteVergers },
+  // Aide en ligne : publique, comme la carte (un visiteur peut aussi en avoir besoin).
+  { path: 'aide', component: CentreAide },
   { path: 'accueil', component: Accueil, canActivate: [authGuard] },
   { path: 'profil', component: MonProfil, canActivate: [authGuard] },
 

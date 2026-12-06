@@ -1,0 +1,60 @@
+<section class="page">
+  <header class="entete-formulaire">
+    <span class="pastille-formulaire"><app-icone nom="aide" [taille]="24" /></span>
+    <div>
+      <h1>Aide en ligne</h1>
+      <p>
+        Le mode d’emploi de chaque écran. Sur n’importe quel écran, le bouton
+        <strong>?</strong> en haut affiche directement l’aide de cet écran.
+      </p>
+    </div>
+  </header>
+
+  @if (estConnecte()) {
+    <div class="carte encart-visite">
+      <div>
+        <h2>Visite guidée</h2>
+        <p>Une minute pour découvrir les écrans de votre rôle.</p>
+      </div>
+      <button type="button" (click)="aide.demarrerVisite()">Lancer la visite</button>
+    </div>
+  }
+
+  <label class="recherche">
+    <span class="visuellement-cache">Rechercher dans l’aide</span>
+    <input
+      type="search"
+      placeholder="Rechercher : récolte, tournée, mot de passe…"
+      [value]="recherche()"
+      (input)="saisir($event)"
+    />
+  </label>
+
+  <p class="nombre" aria-live="polite">{{ fiches().length }} page(s) d’aide</p>
+
+  @if (fiches().length === 0) {
+    <p class="vide">Aucune page d’aide ne correspond à « {{ recherche() }} ».</p>
+  }
+
+  <div class="fiches">
+    @for (fiche of fiches(); track fiche.id) {
+      <details class="carte fiche" [open]="recherche().length > 0">
+        <summary>
+          <span class="titre">{{ fiche.titre }}</span>
+          <span class="resume">{{ fiche.resume }}</span>
+        </summary>
+        @for (section of fiche.sections; track section.titre) {
+          <h3>{{ section.titre }}</h3>
+          <ul>
+            @for (point of section.points; track point) {
+              <li>{{ point }}</li>
+            }
+          </ul>
+        }
+        @if (lienDe(fiche); as lien) {
+          <a class="ouvrir" [routerLink]="lien">Ouvrir cet écran →</a>
+        }
+      </details>
+    }
+  </div>
+</section>

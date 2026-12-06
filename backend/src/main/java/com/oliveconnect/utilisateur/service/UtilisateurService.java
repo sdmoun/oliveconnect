@@ -154,6 +154,18 @@ public class UtilisateurService {
         utilisateurRepository.save(utilisateur);
     }
 
+    /**
+     * Visite guidée suivie jusqu'au bout ou refusée : elle ne sera plus
+     * proposée automatiquement (reste relançable depuis l'aide). Idempotent.
+     */
+    public void marquerVisiteGuideeVue(String id) {
+        Utilisateur utilisateur = findById(id);
+        if (!utilisateur.isVisiteGuideeVue()) {
+            utilisateur.setVisiteGuideeVue(true);
+            utilisateurRepository.save(utilisateur);
+        }
+    }
+
     public Utilisateur findById(String id) {
         return utilisateurRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.of("Utilisateur", id));

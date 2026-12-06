@@ -15,6 +15,8 @@ interface StoredAuth {
   prenom: string;
   email: string;
   role: RoleUtilisateur;
+  /** Absent d'une session enregistrée avant l'aide en ligne : connu à la prochaine connexion. */
+  visiteGuideeVue?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -48,6 +50,20 @@ export class AuthService {
     this.router.navigate(['/connexion']);
   }
 
+  /** Visite guidée suivie ou refusée : ne plus la proposer (PATCH, puis session locale à jour). */
+  marquerVisiteGuideeVue(): Observable<void> {
+    return this.http.patch<void>(`${environment.apiUrl}/utilisateurs/moi/visite-guidee`, null).pipe(
+      tap(() => {
+        const session = this.authState();
+        if (session) {
+          const majour = { ...session, visiteGuideeVue: true };
+          this.authState.set(majour);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(majour));
+        }
+      }),
+    );
+  }
+
   hasAnyRole(roles: RoleUtilisateur[]): boolean {
     const role = this.role();
     return role !== null && roles.includes(role);
@@ -61,6 +77,7 @@ export class AuthService {
       prenom: reponse.prenom,
       email: reponse.email,
       role: reponse.role,
+      visiteGuideeVue: reponse.visiteGuideeVue,
     };
     this.authState.set(stored);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));

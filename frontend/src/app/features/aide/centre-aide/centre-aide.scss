@@ -1,0 +1,102 @@
+.encart-visite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 48rem;
+  margin-bottom: 1.25rem;
+  background: var(--degrade-sauge);
+
+  h2 {
+    margin: 0 0 0.2rem;
+    font-size: var(--taille-lg);
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
+  }
+}
+
+.recherche {
+  display: block;
+  max-width: 48rem;
+}
+
+.nombre {
+  margin: 0.6rem 0 0.9rem;
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+}
+
+.fiches {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+}
+
+.fiche {
+  padding: 0;
+
+  summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.95rem 1.2rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '+';
+      position: absolute;
+      right: 1.2rem;
+      font-size: 1.2rem;
+      color: var(--texte-secondaire);
+    }
+  }
+
+  &[open] summary::after {
+    content: '−';
+  }
+
+  summary {
+    position: relative;
+    padding-right: 2.75rem;
+  }
+
+  .titre {
+    font-weight: 600;
+    color: var(--titre);
+  }
+
+  .resume {
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
+  }
+
+  h3 {
+    margin: 0.4rem 1.2rem 0.35rem;
+    font-size: var(--taille-sm);
+  }
+
+  ul {
+    margin: 0 1.2rem 0.75rem;
+    padding-left: 1.1rem;
+    font-size: var(--taille-sm);
+    line-height: 1.55;
+  }
+
+  .ouvrir {
+    display: inline-block;
+    margin: 0 1.2rem 1rem;
+    padding: 0.4rem 0;
+    font-size: var(--taille-sm);
+    font-weight: 600;
+  }
+}

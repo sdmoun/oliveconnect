@@ -85,6 +85,14 @@ public class UtilisateurController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Aide en ligne : la visite guidée a été suivie ou refusée, ne plus la proposer à la connexion. */
+    @PatchMapping("/moi/visite-guidee")
+    public ResponseEntity<Void> marquerVisiteGuideeVue(Authentication authentication) {
+        Utilisateur moi = utilisateurService.findByEmail(authentication.getName());
+        utilisateurService.marquerVisiteGuideeVue(moi.getId());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMINISTRATEUR')")
     public UtilisateurResponse findById(@PathVariable String id) {

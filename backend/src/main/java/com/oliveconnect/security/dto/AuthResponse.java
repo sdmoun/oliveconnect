@@ -9,9 +9,11 @@ public record AuthResponse(
         String nom,
         String prenom,
         String email,
-        RoleUtilisateur role
+        RoleUtilisateur role,
+        boolean visiteGuideeVue
 ) {
     public static AuthResponse of(String token, com.oliveconnect.utilisateur.entity.Utilisateur u) {
-        return new AuthResponse(token, "Bearer", u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getRole());
+        return new AuthResponse(token, "Bearer", u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getRole(),
+                u.isVisiteGuideeVue());
     }
 }

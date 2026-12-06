@@ -14,6 +14,7 @@
             routerLinkActive="actif"
             [routerLinkActiveOptions]="{ exact: lien.route === '/tournees' || lien.route === '/alertes' }"
             ariaCurrentWhenActive="page"
+            [attr.data-visite]="lien.route"
             (click)="fermer.emit()"
           >
             <app-icone [nom]="lien.icone" />

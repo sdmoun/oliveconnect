@@ -1,0 +1,50 @@
+@if (aide.propositionVisible()) {
+  <div class="fond-visite" aria-hidden="true"></div>
+  <div class="bulle proposition" role="dialog" aria-modal="true" aria-labelledby="titre-proposition">
+    <span class="logo" aria-hidden="true"><img src="/images/logo-icone.png" alt="" width="40" height="40" /></span>
+    <h2 id="titre-proposition" #titreProposition tabindex="-1">Bienvenue{{ prenom() ? ', ' + prenom() : '' }} !</h2>
+    <p>Première visite sur OliveConnect ? Une visite guidée d’une minute vous montre où trouver chaque écran.</p>
+    <div class="actions">
+      <button type="button" (click)="aide.demarrerVisite()">Commencer la visite</button>
+      <button type="button" class="secondaire" (click)="aide.reporter()">Plus tard</button>
+    </div>
+    <button type="button" class="discret non-merci" (click)="aide.refuser()">Non merci, ne plus proposer</button>
+  </div>
+}
+
+@if (aide.etapeCourante(); as etape) {
+  @if (cadre(); as c) {
+    <div
+      class="projecteur"
+      aria-hidden="true"
+      [style.top.px]="c.top"
+      [style.left.px]="c.left"
+      [style.width.px]="c.width"
+      [style.height.px]="c.height"
+    ></div>
+    <div class="bloqueur" aria-hidden="true"></div>
+  } @else {
+    <div class="fond-visite" aria-hidden="true"></div>
+  }
+
+  <div
+    class="bulle"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titre-etape"
+    aria-describedby="texte-etape"
+    [style]="styleBulle()"
+  >
+    <p class="compteur">Étape {{ aide.indexEtape()! + 1 }} sur {{ aide.nombreEtapes() }}</p>
+    <h2 id="titre-etape" #titreEtape tabindex="-1">{{ etape.titre }}</h2>
+    <p id="texte-etape">{{ etape.texte }}</p>
+    <div class="actions">
+      <button type="button" class="discret passer" (click)="aide.terminer()">Passer</button>
+      <span class="espace"></span>
+      @if (aide.indexEtape()! > 0) {
+        <button type="button" class="secondaire" (click)="aide.precedente()">Précédent</button>
+      }
+      <button type="button" (click)="aide.suivante()">{{ aide.estDerniere() ? 'Terminer' : 'Suivant' }}</button>
+    </div>
+  </div>
+}

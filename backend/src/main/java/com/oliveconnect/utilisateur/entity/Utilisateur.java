@@ -42,6 +42,15 @@ public class Utilisateur {
 
     private ProfilUtilisateur profil;
 
+    /**
+     * Aide en ligne (sujet §III.1) : false tant que l'utilisateur n'a ni suivi
+     * ni refusé la visite guidée, qui lui est alors proposée à la connexion.
+     * Stocké sur le compte (et non dans le navigateur) pour ne la proposer
+     * qu'une fois, quel que soit l'appareil. Un ancien document sans cette clé
+     * se lit false : la visite est proposée une fois aux comptes existants.
+     */
+    private boolean visiteGuideeVue;
+
     @CreatedDate
     private Instant dateCreation;
 
@@ -126,6 +135,14 @@ public class Utilisateur {
 
     public void setProfil(ProfilUtilisateur profil) {
         this.profil = profil;
+    }
+
+    public boolean isVisiteGuideeVue() {
+        return visiteGuideeVue;
+    }
+
+    public void setVisiteGuideeVue(boolean visiteGuideeVue) {
+        this.visiteGuideeVue = visiteGuideeVue;
     }
 
     public Instant getDateCreation() {

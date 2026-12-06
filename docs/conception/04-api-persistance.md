@@ -370,6 +370,7 @@ AGRI, COLLECTE, CHEF, LOGISTIQUE, PRESSOIR, ADMIN ; « authentifié » = tout co
 | `GET /api/utilisateurs/moi` | authentifié | `UtilisateurController.moi` |
 | `PUT /api/utilisateurs/moi` | authentifié | `UtilisateurController.updateMoi` |
 | `PATCH /api/utilisateurs/moi/mot-de-passe` | authentifié | `UtilisateurController.changerMonMotDePasse` |
+| `PATCH /api/utilisateurs/moi/visite-guidee` | authentifié | `UtilisateurController.marquerVisiteGuideeVue` |
 | `GET /api/utilisateurs/{id}` | ADMIN | `UtilisateurController.findById` |
 | `PUT /api/utilisateurs/{id}` | ADMIN | `UtilisateurController.update` |
 | `PATCH /api/utilisateurs/{id}/desactiver` | ADMIN | `UtilisateurController.desactiver` |

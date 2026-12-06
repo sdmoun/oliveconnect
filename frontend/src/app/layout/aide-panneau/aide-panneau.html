@@ -1,0 +1,41 @@
+@if (aide.panneauOuvert()) {
+  <div class="voile-aide" (click)="aide.fermerPanneau()" aria-hidden="true"></div>
+  <aside class="panneau-aide" role="dialog" aria-modal="true" aria-labelledby="titre-aide">
+    <header>
+      <span class="pastille"><app-icone nom="aide" [taille]="18" /></span>
+      <h2 id="titre-aide" #titre tabindex="-1">
+        {{ aide.ficheCourante()?.titre ?? 'Aide' }}
+      </h2>
+      <button type="button" class="discret fermer" (click)="aide.fermerPanneau()" aria-label="Fermer l’aide">
+        <app-icone nom="fermer" [taille]="18" />
+      </button>
+    </header>
+
+    <div class="corps">
+      @if (aide.ficheCourante(); as fiche) {
+        <p class="resume">{{ fiche.resume }}</p>
+        @for (section of fiche.sections; track section.titre) {
+          <section>
+            <h3>{{ section.titre }}</h3>
+            <ul>
+              @for (point of section.points; track point) {
+                <li>{{ point }}</li>
+              }
+            </ul>
+          </section>
+        }
+      } @else {
+        <p class="resume">Pas d’aide particulière pour cet écran : consultez toutes les pages d’aide.</p>
+      }
+    </div>
+
+    <footer>
+      @if (estConnecte()) {
+        <button type="button" class="secondaire" (click)="aide.demarrerVisite()">
+          Relancer la visite guidée
+        </button>
+      }
+      <a routerLink="/aide" (click)="aide.fermerPanneau()">Toutes les pages d’aide</a>
+    </footer>
+  </aside>
+}

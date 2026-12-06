@@ -1,0 +1,117 @@
+// Au-dessus de tout : menu (30), toasts (50), panneau d'aide (61).
+.fond-visite,
+.bloqueur {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+
+.fond-visite {
+  background: rgba(23, 29, 19, 0.55);
+}
+
+// Le cadre laisse voir la cible ; son ombre géante assombrit le reste de l'écran.
+.projecteur {
+  position: fixed;
+  z-index: 71;
+  border-radius: var(--rayon);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 0 9999px rgba(23, 29, 19, 0.55);
+  pointer-events: none;
+  transition:
+    top 0.2s ease,
+    left 0.2s ease,
+    width 0.2s ease,
+    height 0.2s ease;
+}
+
+.bulle {
+  position: fixed;
+  z-index: 72;
+  padding: 1.1rem 1.2rem 1rem;
+  border: 1px solid var(--bordure);
+  border-top: 4px solid var(--olive);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre-haute);
+  animation: apparaitre 0.2s ease both;
+
+  h2 {
+    margin: 0 0 0.4rem;
+    font-size: var(--taille-lg);
+    color: var(--titre);
+    outline: none;
+  }
+
+  p {
+    margin: 0 0 0.9rem;
+    font-size: var(--taille-sm);
+    line-height: 1.55;
+  }
+
+  .compteur {
+    margin: 0 0 0.3rem;
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texte-secondaire);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+
+    button {
+      min-height: 2.5rem;
+    }
+  }
+
+  .espace {
+    flex: 1;
+  }
+
+  .passer {
+    padding-left: 0;
+  }
+}
+
+.proposition {
+  top: 50%;
+  left: 50%;
+  width: min(24rem, calc(100vw - 1.5rem));
+  transform: translate(-50%, -50%);
+  text-align: center;
+
+  .logo img {
+    border-radius: 50%;
+    background: var(--surface-attenuee);
+  }
+
+  .actions {
+    justify-content: center;
+  }
+
+  .non-merci {
+    margin-top: 0.6rem;
+    font-size: var(--taille-xs);
+    min-height: 2.25rem;
+  }
+}
+
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulle,
+  .projecteur {
+    animation: none;
+    transition: none;
+  }
+}

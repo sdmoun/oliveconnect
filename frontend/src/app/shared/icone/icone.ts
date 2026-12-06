@@ -22,6 +22,7 @@ const TRACES: Record<string, string> = {
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0',
   deconnexion: 'M15 4h4v16h-4M10 8l-4 4 4 4m-4-4h11',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  aide: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-2.6-11.6a2.6 2.6 0 1 1 3.6 2.4c-.6.3-1 .8-1 1.4v.8m0 3v.01',
   fermer: 'M6 6l12 12M18 6 6 18',
   cloche: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4h4',
   calendrier: 'M4 6h16v14H4V6Zm0 4h16M8 3v5m8-5v5',

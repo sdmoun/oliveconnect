@@ -18,6 +18,7 @@ classDiagram
       +String telephone
       +boolean actif
       +StatutCompte statutCompte
+      +boolean visiteGuideeVue
       +Date dateCreation
     }
     class Agriculteur {

@@ -1,5 +1,6 @@
 @if (authService.estConnecte()) {
-  <app-barre-laterale [ouverte]="menuOuvert()" (fermer)="menuOuvert.set(false)" />
+  <!-- Pendant la visite guidée, le menu s'ouvre sur téléphone pour montrer ses liens. -->
+  <app-barre-laterale [ouverte]="menuOuvert() || !!aide.etapeCourante()?.dansMenu" (fermer)="menuOuvert.set(false)" />
   @if (menuOuvert()) {
     <div class="voile" (click)="menuOuvert.set(false)" aria-hidden="true"></div>
   }
@@ -17,7 +18,17 @@
       </button>
       <span class="marque-mobile">OliveConnect</span>
       <div class="espace"></div>
-      <app-notifications-menu />
+      <button
+        type="button"
+        class="discret bouton-aide"
+        data-visite="aide"
+        (click)="aide.ouvrirPanneau()"
+        aria-label="Aide sur cet écran"
+        title="Aide sur cet écran"
+      >
+        <app-icone nom="aide" [taille]="20" />
+      </button>
+      <app-notifications-menu data-visite="notifications" />
     </header>
 
     <main class="contenu">
@@ -28,11 +39,14 @@
   <header class="barre-publique">
     <a class="marque" routerLink="/carte">
       <img src="/images/logo-icone.png" alt="" width="28" height="28" />
-      OliveConnect
+      <span class="nom-marque">OliveConnect</span>
     </a>
     <nav class="liens-publics" aria-label="Navigation">
       <a routerLink="/carte" routerLinkActive="actif">Carte des vergers</a>
       <a routerLink="/connexion" routerLinkActive="actif">Connexion</a>
+      <button type="button" class="discret bouton-aide" (click)="aide.ouvrirPanneau()" aria-label="Aide sur cet écran" title="Aide sur cet écran">
+        <app-icone nom="aide" [taille]="20" />
+      </button>
       <a class="btn" routerLink="/inscription">Créer un compte</a>
     </nav>
   </header>
@@ -42,4 +56,6 @@
   </main>
 }
 
+<app-aide-panneau />
+<app-visite-guidee />
 <app-toasts />

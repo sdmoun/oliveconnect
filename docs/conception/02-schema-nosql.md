@@ -42,6 +42,7 @@ collection** avec un champ discriminant `role`, et un sous-document
   "role": "AGRICULTEUR",
   "actif": true,
   "statutCompte": "VALIDE",
+  "visiteGuideeVue": false,
   "dateCreation": ISODate,
   "profil": { "cin": "...", "adresse": "...", "pressoirId": "…" }
 }
@@ -51,6 +52,15 @@ collection** avec un champ discriminant `role`, et un sous-document
   refuse ; les comptes créés par l'administrateur sont `VALIDE` d'emblée. La
   file des demandes (`findByRoleAndStatutCompte`) filtre par égalité sur
   `role`, servi par l'index `{role: 1}`.
+- `visiteGuideeVue` (aide en ligne, sujet §III.1) : `false` tant que
+  l'utilisateur n'a ni suivi ni refusé la visite guidée, qui lui est alors
+  proposée à la connexion (renvoyé par `POST /auth/login`). **Imbriqué dans le
+  document utilisateur** : c'est un attribut du compte, lu à chaque connexion
+  avec le reste du document (aucune requête de plus), jamais interrogé seul ;
+  donc **pas d'index** (règle R11 : un index se justifie par une requête). Sur
+  le compte plutôt que dans le navigateur : la visite n'est proposée qu'une
+  fois, même en passant du téléphone au PC. Un ancien document sans la clé se
+  lit `false`.
 - `profil.pressoirId` n'existe que pour un RESPONSABLE_PRESSOIR (son pressoir).
 - **Index** : `{email: 1}` unique (authentification) ; `{role: 1}` (liste des
   utilisateurs par rôle, `GET /utilisateurs?role=...`) ;

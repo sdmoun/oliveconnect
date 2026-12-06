@@ -27,6 +27,8 @@ export interface AuthResponse {
   prenom: string;
   email: string;
   role: RoleUtilisateur;
+  /** false : nouvel utilisateur, la visite guidée lui est proposée. */
+  visiteGuideeVue: boolean;
 }
 
 export interface LoginRequest {

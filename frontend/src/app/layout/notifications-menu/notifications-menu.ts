@@ -22,6 +22,8 @@ const ICONES_EVENEMENT: Record<string, string> = {
   RECOLTE_DECLAREE: '🧺',
   RECOLTE_ANNULEE: '❌',
   ALERTE_SIGNALEE: '⚠️',
+  // Reçues par les administrateurs
+  DEMANDE_COMPTE: '🙋',
 };
 
 /** Fréquence de vérification du nombre de non lues (requête légère, servie par un index). */

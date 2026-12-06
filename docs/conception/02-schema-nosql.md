@@ -468,6 +468,7 @@ pour éviter les lectures-avant-écriture concurrentes.
   | `RECOLTE_DECLAREE` | `RecolteService.declarer` | responsables de collecte actifs |
   | `RECOLTE_ANNULEE` | `RecolteService.annuler` (par l'agriculteur) | responsables de collecte actifs |
   | `ALERTE_SIGNALEE` | `AlerteVergerService.signaler` | responsables de collecte actifs |
+  | `DEMANDE_COMPTE` | `UtilisateurService.create` (inscription agriculteur), via `DemandeCompteCreeeEvent` | administrateurs actifs |
   | `RECOLTE_VALIDEE` | `RecolteService.valider` | agriculteur |
   | `RECOLTE_PLANIFIEE` | `TourneeService.planifier`, `modifier` (récolte ajoutée) | agriculteur |
   | `RECOLTE_RETIREE` | `TourneeService.modifier` (récolte retirée de la tournée) | agriculteur |
@@ -476,6 +477,11 @@ pour éviter les lectures-avant-écriture concurrentes.
   | `TOURNEE_ANNULEE` | `TourneeService.annuler` | agriculteur |
   | `INVITATION_RECOLTE` | `AlerteVergerService.inviterDeclaration` (alerte sans demande de récolte) | agriculteur |
   | `ALERTE_TRAITEE` | `AlerteVergerService.traiter` (TRAITEE/IGNOREE) | agriculteur |
+
+  `DEMANDE_COMPTE` passe par un événement Spring (`DemandeCompteCreeeEvent`,
+  écouté par `NotificationService`) : `NotificationService` dépend déjà de
+  `UtilisateurService` pour choisir les destinataires, un appel direct en
+  sens inverse créerait une dépendance circulaire.
 
   L'agriculteur n'est **pas** notifié de ses propres actions (déclaration,
   signalement) : il reçoit seulement un message éphémère à l'écran, qui

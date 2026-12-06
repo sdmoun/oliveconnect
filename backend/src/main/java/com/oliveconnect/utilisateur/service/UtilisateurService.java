@@ -14,6 +14,7 @@ import com.oliveconnect.utilisateur.dto.UpdateUtilisateurRequest;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -37,13 +38,16 @@ public class UtilisateurService {
     private final PasswordEncoder passwordEncoder;
     private final PressoirService pressoirService;
     private final CurrentUserProvider currentUserProvider;
+    private final ApplicationEventPublisher evenements;
 
     public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder,
-                               PressoirService pressoirService, CurrentUserProvider currentUserProvider) {
+                               PressoirService pressoirService, CurrentUserProvider currentUserProvider,
+                               ApplicationEventPublisher evenements) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
         this.pressoirService = pressoirService;
         this.currentUserProvider = currentUserProvider;
+        this.evenements = evenements;
     }
 
     /**
@@ -51,12 +55,16 @@ public class UtilisateurService {
      * aucune restriction de rôle à vérifier ici. Le compte est créé inactif, en
      * attente de validation par un administrateur (écran « Comptes ») — il ne
      * peut pas se connecter tant que validerDemande() n'a pas été appelé.
+     * Les administrateurs en sont notifiés (DemandeCompteCreeeEvent).
      */
     public Utilisateur create(CreateUtilisateurRequest request) {
         Utilisateur utilisateur = construireUtilisateur(request);
         utilisateur.setActif(false);
         utilisateur.setStatutCompte(StatutCompte.EN_ATTENTE);
-        return utilisateurRepository.save(utilisateur);
+        Utilisateur cree = utilisateurRepository.save(utilisateur);
+        evenements.publishEvent(new DemandeCompteCreeeEvent(
+                cree.getId(), cree.getPrenom(), cree.getNom(), cree.getEmail()));
+        return cree;
     }
 
     /**
@@ -140,6 +148,13 @@ public class UtilisateurService {
     /** Destinataires des notifications adressées à la coopérative : les responsables de collecte actifs. */
     public List<String> findIdsResponsablesCollecteActifs() {
         return utilisateurRepository.findByRoleAndActif(RoleUtilisateur.RESPONSABLE_COLLECTE, true).stream()
+                .map(Utilisateur::getId)
+                .toList();
+    }
+
+    /** Destinataires des demandes de compte : les administrateurs actifs. */
+    public List<String> findIdsAdministrateursActifs() {
+        return utilisateurRepository.findByRoleAndActif(RoleUtilisateur.ADMINISTRATEUR, true).stream()
                 .map(Utilisateur::getId)
                 .toList();
     }

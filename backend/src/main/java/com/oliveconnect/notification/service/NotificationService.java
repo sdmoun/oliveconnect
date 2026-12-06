@@ -5,7 +5,9 @@ import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.notification.entity.Notification;
 import com.oliveconnect.notification.repository.NotificationRepository;
 import com.oliveconnect.security.CurrentUserProvider;
+import com.oliveconnect.utilisateur.service.DemandeCompteCreeeEvent;
 import com.oliveconnect.utilisateur.service.UtilisateurService;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -55,6 +57,14 @@ public class NotificationService {
      */
     public List<Notification> notifierResponsablesCollecte(String typeEvenement, String message) {
         return envoyerATous(utilisateurService.findIdsResponsablesCollecteActifs(), typeEvenement, message);
+    }
+
+    /** Un agriculteur s'est inscrit : chaque administrateur actif est invité à valider sa demande. */
+    @EventListener
+    public void surDemandeCompte(DemandeCompteCreeeEvent evenement) {
+        envoyerATous(utilisateurService.findIdsAdministrateursActifs(), "DEMANDE_COMPTE",
+                "Nouvelle demande de compte agriculteur : " + evenement.prenom() + " " + evenement.nom()
+                        + " (" + evenement.email() + "). À valider dans l'écran Comptes.");
     }
 
     public List<Notification> findByDestinataire(String destinataireId) {

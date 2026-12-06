@@ -285,12 +285,30 @@ classDiagram
     %% ===================== TABLEAU DE BORD =====================
     class StatistiqueAgregee {
       +String id
+      +TypeStatistique type
+      +String cibleId
       +String periode
+      +double quantiteRecoltee
+      +double quantiteEstimee
       +double rendementMoyen
       +double delaiMoyenCollecteHeures
+      +int nbTourneesTerminees
+      +double poidsRecu
+      +int nbBennes
       +double tauxRemplissageBennes
+      +Map repartitionQualite
+      +double capaciteCumulee
+      +double tauxUtilisationCapacite
     }
-    Verger "1" --> "0..*" StatistiqueAgregee : agrège
+    class TypeStatistique {
+      <<enumeration>>
+      VERGER
+      GLOBAL
+      PRESSOIR
+    }
+    StatistiqueAgregee --> TypeStatistique
+    Verger "1" --> "0..*" StatistiqueAgregee : agrège (type VERGER)
+    Pressoir "1" --> "0..*" StatistiqueAgregee : agrège (type PRESSOIR)
 ```
 
 ## Notes de lecture
@@ -320,4 +338,7 @@ classDiagram
   [02-schema-nosql.md](02-schema-nosql.md)).
 - `StatistiqueAgregee` matérialise le tableau de bord : elle n'est pas saisie
   manuellement mais recalculée périodiquement (cf. règle de transformation
-  R7 dans [03-regles-transformation.md](03-regles-transformation.md)).
+  R7 dans [03-regles-transformation.md](03-regles-transformation.md)). Elle a
+  trois formes selon `type` (motif polymorphe) : un verger, un pressoir, ou
+  toute l'exploitation (`GLOBAL`) sur un mois ; seuls les attributs de sa
+  forme sont renseignés.

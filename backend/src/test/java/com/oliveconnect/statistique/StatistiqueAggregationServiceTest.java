@@ -1,5 +1,16 @@
 package com.oliveconnect.statistique;
 
+import com.oliveconnect.common.util.FuseauMetier;
+import com.oliveconnect.security.CustomUserDetails;
+import com.oliveconnect.security.JwtService;
+import com.oliveconnect.statistique.entity.TypeStatistique;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.oliveconnect.common.enums.QualiteOlive;
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutRecolte;
@@ -55,11 +66,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * ne matche donc jamais (règle vérifiée ici, pour ne pas la régresser).
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class StatistiqueAggregationServiceTest {
 
     private static final DateTimeFormatter PERIODE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM")
-            .withZone(ZoneId.systemDefault());
+            .withZone(FuseauMetier.ZONE);
 
     @Autowired
     private StatistiqueAggregationService statistiqueAggregationService;
@@ -83,6 +95,10 @@ class StatistiqueAggregationServiceTest {
     private MongoTemplate mongoTemplate;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private JwtService jwtService;
 
     @Test
     void recalculer_recolteTerminee_rendementCalculePourLeVerger() {
@@ -94,7 +110,7 @@ class StatistiqueAggregationServiceTest {
         statistiqueAggregationService.recalculer();
 
         String periode = PERIODE_FORMAT.format(Instant.now());
-        StatistiqueAgregee stat = statistiqueAgregeeRepository.findByVergerIdAndPeriode(verger.getId(), periode)
+        StatistiqueAgregee stat = statistiqueAgregeeRepository.findByTypeAndCibleIdAndPeriode(TypeStatistique.VERGER, verger.getId(), periode)
                 .orElseThrow(() -> new AssertionError(
                         "Aucune statistique trouvée pour le verger " + verger.getId() + " — le $lookup a dû échouer"));
 
@@ -121,7 +137,7 @@ class StatistiqueAggregationServiceTest {
         statistiqueAggregationService.recalculer();
 
         String periode = PERIODE_FORMAT.format(Instant.now());
-        Optional<StatistiqueAgregee> stat = statistiqueAgregeeRepository.findByVergerIdAndPeriode(verger.getId(), periode);
+        Optional<StatistiqueAgregee> stat = statistiqueAgregeeRepository.findByTypeAndCibleIdAndPeriode(TypeStatistique.VERGER, verger.getId(), periode);
         assertTrue(stat.isEmpty(),
                 "une récolte terminée le mois précédent ne doit produire aucune statistique pour la période courante");
     }
@@ -137,17 +153,146 @@ class StatistiqueAggregationServiceTest {
 
         String periode = PERIODE_FORMAT.format(Instant.now());
         StatistiqueAgregee stat = statistiqueAgregeeRepository
-                .findByVergerIdAndPeriode(StatistiqueAgregee.GLOBAL_PRESSOIRS, periode)
+                .findByTypeAndCibleIdAndPeriode(TypeStatistique.GLOBAL, StatistiqueAgregee.CIBLE_GLOBALE, periode)
                 .orElseThrow(() -> new AssertionError("La statistique globale des pressoirs doit toujours être recalculée"));
 
         assertTrue(stat.getTauxRemplissageBennes() == null,
                 "une réception du mois précédent ne doit pas alimenter le taux de remplissage de la période courante");
     }
 
+    /**
+     * Vue du responsable du pressoir : seulement son pressoir (pas de vergers), avec
+     * kg reçus, qualité, utilisation de la capacité, le mois précédent pour l'écart
+     * et une tendance de 6 mois.
+     */
+    @Test
+    void tableauDeBord_responsablePressoir_vueDeSonPressoir_avecMoisPrecedentEtTendance() throws Exception {
+        Ressource benne = creerBenne(500.0);
+        ReceptionPressoir ceMois = creerReception(benne.getId(), 250.0);
+        String pressoirId = ceMois.getPressoirId();
+        ReceptionPressoir ceMoisLampante = creerReceptionSur(pressoirId, benne.getId(), 100.0, QualiteOlive.LAMPANTE);
+        ReceptionPressoir moisPrecedent = creerReceptionSur(pressoirId, benne.getId(), 400.0, QualiteOlive.COURANTE);
+        reculerDateReception(moisPrecedent.getId(), milieuDuMoisPrecedent());
+
+        statistiqueAggregationService.recalculer();
+
+        String periode = PERIODE_FORMAT.format(Instant.now());
+        mockMvc.perform(get("/api/statistiques").param("periode", periode)
+                        .header("Authorization", "Bearer " + token(creerUtilisateur(RoleUtilisateur.RESPONSABLE_PRESSOIR, pressoirId))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vue").value("PRESSOIR"))
+                .andExpect(jsonPath("$.indicateurs.poidsRecu").value(350.0))
+                .andExpect(jsonPath("$.indicateurs.nbBennes").value(2))
+                .andExpect(jsonPath("$.indicateurs.repartitionQualite.EXTRA").value(250.0))
+                .andExpect(jsonPath("$.indicateurs.repartitionQualite.LAMPANTE").value(100.0))
+                .andExpect(jsonPath("$.precedent.poidsRecu").value(400.0))
+                .andExpect(jsonPath("$.tendance.length()").value(6))
+                .andExpect(jsonPath("$.tendance[5].poidsRecu").value(350.0))
+                .andExpect(jsonPath("$.tendance[4].poidsRecu").value(400.0))
+                .andExpect(jsonPath("$.pressoirs.length()").value(1))
+                .andExpect(jsonPath("$.pressoirs[0].pressoirId").value(pressoirId))
+                .andExpect(jsonPath("$.vergers.length()").value(0));
+        assertTrue(ceMoisLampante.getId() != null);
+    }
+
+    @Test
+    void tableauDeBord_responsableCollecte_vueGlobaleAvecClassementDesVergers() throws Exception {
+        Utilisateur agriculteur = creerAgriculteur();
+        Verger petit = creerVerger(agriculteur.getId(), 1.0);
+        Verger grand = creerVerger(agriculteur.getId(), 2.0);
+        Tournee tournee = creerTourneeTerminee();
+        creerRecolteTerminee(agriculteur.getId(), petit.getId(), tournee.getId(), 30.0);
+        creerRecolteTerminee(agriculteur.getId(), grand.getId(), tournee.getId(), 90.0);
+
+        statistiqueAggregationService.recalculer();
+
+        String json = mockMvc.perform(get("/api/statistiques")
+                        .header("Authorization", "Bearer " + token(creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE, null))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vue").value("GLOBALE"))
+                .andExpect(jsonPath("$.indicateurs.quantiteRecoltee").isNumber())
+                .andReturn().getResponse().getContentAsString();
+        int iGrand = json.indexOf(grand.getNom());
+        int iPetit = json.indexOf(petit.getNom());
+        assertTrue(iGrand > 0 && iPetit > iGrand, "vergers classés du plus récolté au moins récolté");
+    }
+
+    /** Rattrapage : un mois passé jamais calculé par le job l'est au démarrage. */
+    @Test
+    void recalculerTousLesMois_calculeLesMoisPasses() {
+        Ressource benne = creerBenne(500.0);
+        ReceptionPressoir ancienne = creerReception(benne.getId(), 120.0);
+        Instant ilYaTroisMois = YearMonth.now(FuseauMetier.ZONE).minusMonths(3).atDay(10)
+                .atStartOfDay(FuseauMetier.ZONE).toInstant();
+        reculerDateReception(ancienne.getId(), ilYaTroisMois);
+
+        statistiqueAggregationService.recalculerTousLesMois();
+
+        StatistiqueAgregee stat = statistiqueAgregeeRepository.findByTypeAndCibleIdAndPeriode(TypeStatistique.PRESSOIR,
+                ancienne.getPressoirId(), PERIODE_FORMAT.format(ilYaTroisMois)).orElseThrow();
+        assertEquals(120.0, stat.getPoidsRecu());
+        assertTrue(stat.getCapaciteCumulee() > 0, "capacité offerte sur les jours du mois");
+    }
+
+    /** Un verger dont la récolte quitte le mois disparaît du mois au recalcul suivant. */
+    @Test
+    void recalculerPeriode_supprimeLesStatistiquesDevenuesSansObjet() {
+        Utilisateur agriculteur = creerAgriculteur();
+        Verger verger = creerVerger(agriculteur.getId(), 1.0);
+        Recolte recolte = creerRecolteTerminee(agriculteur.getId(), verger.getId(), creerTourneeTerminee().getId(), 10.0);
+        String periode = PERIODE_FORMAT.format(Instant.now());
+        statistiqueAggregationService.recalculerPeriode(periode);
+        assertTrue(statistiqueAgregeeRepository.findByTypeAndCibleIdAndPeriode(TypeStatistique.VERGER, verger.getId(), periode).isPresent());
+
+        reculerDateModification(recolte.getId(), milieuDuMoisPrecedent());
+        statistiqueAggregationService.recalculerPeriode(periode);
+
+        assertTrue(statistiqueAgregeeRepository.findByTypeAndCibleIdAndPeriode(TypeStatistique.VERGER, verger.getId(), periode).isEmpty());
+    }
+
+    @Test
+    void recalculerManuellement_reserveAlAdministrateur() throws Exception {
+        mockMvc.perform(post("/api/statistiques/recalculer")
+                        .header("Authorization", "Bearer " + token(creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE, null))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/statistiques/recalculer").param("periode", "2026-11")
+                        .header("Authorization", "Bearer " + token(creerUtilisateur(RoleUtilisateur.ADMINISTRATEUR, null))))
+                .andExpect(status().isOk());
+    }
+
+    private ReceptionPressoir creerReceptionSur(String pressoirId, String benneId, double poids, QualiteOlive qualite) {
+        ReceptionPressoir reception = new ReceptionPressoir();
+        reception.setPressoirId(pressoirId);
+        reception.setTourneeId("tournee-" + UUID.randomUUID());
+        reception.setBenneRessourceId(benneId);
+        reception.setPoids(poids);
+        reception.setQualite(qualite);
+        return receptionPressoirRepository.save(reception);
+    }
+
+    private Utilisateur creerUtilisateur(RoleUtilisateur role, String pressoirId) {
+        Utilisateur utilisateur = new Utilisateur();
+        utilisateur.setNom("Nom");
+        utilisateur.setPrenom("Prenom");
+        utilisateur.setEmail("u-" + UUID.randomUUID() + "@oliveconnect.tn");
+        utilisateur.setMotDePasseHash(passwordEncoder.encode("Passw0rd!2026"));
+        utilisateur.setRole(role);
+        utilisateur.setActif(true);
+        utilisateur.setDateCreation(Instant.now());
+        ProfilUtilisateur profil = new ProfilUtilisateur();
+        profil.setPressoirId(pressoirId);
+        utilisateur.setProfil(profil);
+        return utilisateurRepository.save(utilisateur);
+    }
+
+    private String token(Utilisateur utilisateur) {
+        return jwtService.generateToken(new CustomUserDetails(utilisateur));
+    }
+
     /** Date "sûre" au milieu du mois précédent (jamais à cheval sur une borne de mois). */
     private Instant milieuDuMoisPrecedent() {
-        return YearMonth.now(ZoneId.systemDefault()).minusMonths(1).atDay(15)
-                .atStartOfDay(ZoneId.systemDefault()).toInstant();
+        return YearMonth.now(FuseauMetier.ZONE).minusMonths(1).atDay(15)
+                .atStartOfDay(FuseauMetier.ZONE).toInstant();
     }
 
     /** dateModification est @LastModifiedDate : save() l'écrase toujours, d'où cette écriture brute après coup. */

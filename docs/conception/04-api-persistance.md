@@ -129,6 +129,21 @@ rôles autorisés par les `@PreAuthorize` ci-dessus.
   restante de chaque pressoir et la compare aux quantités estimées des
   récoltes cochées.
 
+## Tableau de bord
+
+| Route | Rôles | Rôle métier |
+|---|---|---|
+| `GET /api/statistiques?periode=aaaa-mm` | COLLECTE, PRESSOIR, ADMIN | un objet : indicateurs du mois, ceux du mois précédent (écarts), tendance sur 6 mois, pressoirs, classement des vergers |
+| `GET /api/statistiques/verger/{id}` | COLLECTE, ADMIN | historique mensuel d'un verger |
+| `POST /api/statistiques/recalculer?periode=` | ADMIN | recalcul immédiat d'un mois |
+
+- **Vue selon le rôle** : pour un RESPONSABLE_PRESSOIR, les indicateurs et la
+  tendance sont ceux de **son** pressoir (`type PRESSOIR`), et la liste des
+  vergers est vide (moindre privilège) ; les autres rôles reçoivent la vue
+  `GLOBAL`.
+- Lecture en trois requêtes au plus : documents du mois (`{periode}`),
+  tendance (`{type, cibleId, periode}`), noms des vergers (`$in`).
+
 ## Chef d'équipe sur le terrain et clôture d'une tournée
 
 | Route | Rôles | Règle |

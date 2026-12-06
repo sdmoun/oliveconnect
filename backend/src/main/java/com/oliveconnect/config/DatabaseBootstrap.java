@@ -193,6 +193,16 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         supprimerIndexSiExiste(AlerteVerger.class, "vergerId_1");
         supprimerIndexSiExiste(Notification.class, "destinataireId_1");
         supprimerIndexSiExiste(Verger.class, "agriculteurId_1");
+        // Ancienne clé {vergerId, periode} : remplacée par {type, cibleId, periode} (vue polymorphe).
+        supprimerIndexSiExiste(com.oliveconnect.statistique.entity.StatistiqueAgregee.class, "verger_periode_idx");
+        // Documents de l'ancienne forme (sans type) : données dérivées, supprimées ici AVANT la
+        // création de l'index unique {type, cibleId, periode} (ils y seraient en doublon sur
+        // null), puis recalculées au démarrage par StatistiqueAggregationService.recalculerTousLesMois.
+        long anciens = mongoTemplate.getCollection("statistiquesAgregees")
+                .deleteMany(new Document("type", new Document("$exists", false))).getDeletedCount();
+        if (anciens > 0) {
+            log.info("{} statistiques de l'ancienne forme supprimées (recalculées au démarrage)", anciens);
+        }
     }
 
     private void supprimerIndexSiExiste(Class<?> entityClass, String nomIndex) {

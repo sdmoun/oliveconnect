@@ -700,25 +700,54 @@ db.createCollection("donneesMeteo", {
   pour chaque récolte, au lieu d'une requête par récolte.
 
 ### 2.12 `statistiquesAgregees`
+Trois formes de documents dans une même collection (**motif polymorphe**),
+distinguées par `type` ; `cibleId` = id du verger, id du pressoir ou `"GLOBAL"` :
 ```json
-{
-  "_id": ObjectId,
-  "vergerId": ObjectId,
-  "periode": "2026-11",
-  "rendementMoyen": 7.8,
-  "delaiMoyenCollecteHeures": 14.2,
-  "tauxRemplissageBennes": 0.91,
-  "calculeLe": ISODate
-}
+{ "type": "VERGER", "cibleId": "…", "periode": "2026-12", "calculeLe": ISODate,
+  "quantiteRecoltee": 780, "quantiteEstimee": 800, "nbRecoltes": 2,
+  "rendementMoyen": 390, "delaiMoyenCollecteHeures": 14.2 }
+{ "type": "GLOBAL", "cibleId": "GLOBAL", "periode": "2026-12", "calculeLe": ISODate,
+  "quantiteRecoltee": 5157.7, "quantiteEstimee": 1350, "nbRecoltes": 5,
+  "delaiMoyenCollecteHeures": 2.4, "nbTourneesTerminees": 3,
+  "poidsRecu": 1809, "nbBennes": 5, "tauxRemplissageBennes": 0.53,
+  "repartitionQualite": { "EXTRA": 600, "COURANTE": 709, "LAMPANTE": 500 } }
+{ "type": "PRESSOIR", "cibleId": "…", "periode": "2026-12", "calculeLe": ISODate,
+  "poidsRecu": 1809, "nbBennes": 5, "tauxRemplissageBennes": 0.53,
+  "repartitionQualite": { … }, "capaciteCumulee": 25200, "tauxUtilisationCapacite": 0.07 }
 ```
-- **Vue matérialisée**, recalculée par un job planifié (pipeline
-  d'agrégation `$group`/`$merge` sur `recoltes` + `tournees` +
-  `receptionsPressoir`), **jamais** interrogée en agrégation live depuis
+- **Vue matérialisée** (R7), **jamais** interrogée en agrégation live depuis
   l'UI — c'est la seule façon de garantir le seuil des 10 s du cahier des
   charges quand le volume de données brutes grossit en pleine saison.
-- **Index** : `{vergerId: 1, periode: 1}` unique ; `{periode: 1}` — le
-  tableau de bord par défaut (`GET /statistiques` sans `vergerId`) interroge
-  `periode` seul, qui n'est pas préfixe du composé précédent (diapo 51).
+- **Pourquoi une seule collection polymorphe** plutôt que trois : l'écran
+  d'un mois lit tout ce qui concerne ce mois en **une** requête
+  (`{periode}`), quel que soit le type ; les trois formes partagent la clé
+  et le cycle de vie (recalculées ensemble).
+- **Calcul d'un mois** (`StatistiqueAggregationService.recalculerPeriode`) :
+  deux agrégations, chacune terminée par un **`$facet`** — la collection
+  source n'est parcourue qu'une fois et plusieurs regroupements en sortent :
+  - `recoltes` (`$match` TERMINEE du mois → `$lookup` vergers et tournées →
+    `$facet {parVerger: $group par vergerId, global: $group null}`) ;
+  - `receptionsPressoir` (`$match` du mois → `$lookup` benne → `$facet
+    {global, parQualite, parPressoir, parPressoirQualite}`).
+  Le `$match` vient en premier pour profiter des index et réduire le volume
+  avant les `$lookup`. La capacité cumulée d'un pressoir somme, jour par jour,
+  la capacité annoncée sinon habituelle (§2.8 bis). Chaque document est écrit
+  par upsert sur sa clé, puis les documents du mois non réécrits sont
+  supprimés (`calculeLe` antérieur) : l'écran ne voit jamais un mois vide
+  pendant le calcul. Mois découpés au fuseau Africa/Tunis.
+- **Fréquence** : toutes les 30 min, mois courant et mois précédent ; au
+  démarrage, **rattrapage** de tous les mois depuis la première donnée (36 au
+  plus) ; recalcul d'un mois à la demande par l'administrateur.
+- **Index** : `{type: 1, cibleId: 1, periode: 1}` **unique** — sert l'upsert
+  et la **tendance sur 6 mois** (`findTendance` : égalité sur `type` et
+  `cibleId`, intervalle et tri sur `periode`, règle **ESR**) ; `{periode: 1}`
+  — l'écran d'un mois interroge `periode` seul, qui n'est pas préfixe du
+  composé (diapo 51).
+- **Migration** : l'ancienne forme (`vergerId` + `GLOBAL_PRESSOIRS`, index
+  `verger_periode_idx`) est supprimée au démarrage *avant* la création du
+  nouvel index unique (ses documents y seraient en doublon sur `null`), puis
+  recalculée par le rattrapage — possible parce que ce sont des données
+  dérivées.
 
 ## 3. Clés de partitionnement (perspective sharding)
 

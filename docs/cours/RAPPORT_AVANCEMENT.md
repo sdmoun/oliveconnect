@@ -161,6 +161,14 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
   puis upsert les résultats dans `statistiquesAgregees`. Le frontend ne
   lit **jamais** les collections brutes pour le dashboard — uniquement
   cette vue précalculée (conforme à la règle R7 de la conception).
+  La vue est **polymorphe** (`type` VERGER / GLOBAL / PRESSOIR), calculée
+  par deux agrégations `$facet`, rattrapée pour tous les mois au démarrage.
+  L'écran montre : chiffre phare (kg récoltés, ou kg reçus pour le
+  responsable du pressoir), tuiles avec écart au mois précédent, évolution
+  sur 6 mois (colonnes groupées + infobulle + tableau des valeurs), qualité
+  (barre segmentée), charge des pressoirs (jauges) et classement des
+  vergers ; le responsable du pressoir ne voit que son pressoir.
+  Palette des graphiques validée (daltonisme, contraste) en clair et en sombre.
 - **Import de données externes** (III.2, deux sources simulées) : job
   planifié (`oliveconnect.import.cron`, toutes les heures par défaut) qui
   lit, dans `backend/data-import/` :

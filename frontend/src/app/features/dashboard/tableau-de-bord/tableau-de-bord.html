@@ -1,64 +1,278 @@
 <section class="page">
-  <h1>Tableau de bord des performances</h1>
-  <p class="sous-titre">
-    Indicateurs recalculés périodiquement par agrégation (vue matérialisée).
-  </p>
-
-  <label class="selecteur-periode">
-    Période :
-    <input
-      type="month"
-      [value]="periode()"
-      (change)="changerPeriode($any($event.target).value)"
-    />
-  </label>
-
-  @if (statistiqueGlobale()) {
-    <article class="carte-globale">
-      <span class="icone-badge"><app-icone nom="recolte" [taille]="22" /></span>
-      <div class="contenu">
-        <span class="libelle">Taux de remplissage moyen des bennes</span>
-        <p class="valeur">
-          {{ ((statistiqueGlobale()!.tauxRemplissageBennes ?? 0) * 100) | number: '1.0-0' }}%
+  <header class="entete">
+    <div class="titre-bloc">
+      <span class="pastille-formulaire"><app-icone nom="tableau" [taille]="24" /></span>
+      <div>
+        <h1>Tableau de bord</h1>
+        <p>
+          @if (vuePressoir()) {
+            Activité de votre pressoir, mois par mois.
+          } @else {
+            Récoltes, collecte et pressoirs, mois par mois.
+          }
         </p>
-        <div class="barre">
-          <div
-            class="remplissage"
-            [style.width.%]="pourcentage(statistiqueGlobale()!.tauxRemplissageBennes, 1)"
-          ></div>
-        </div>
       </div>
-    </article>
+    </div>
+
+    <!-- Filtre unique, au-dessus de tout ce qu'il délimite -->
+    <div class="filtres">
+      <div class="navigation-mois" role="group" aria-label="Mois affiché">
+        <button type="button" class="bouton-mois" (click)="moisPrecedent()" aria-label="Mois précédent">‹</button>
+        <label class="choix-mois">
+          <span class="visuellement-cache">Mois</span>
+          <input type="month" [value]="periode()" [max]="periode()" (change)="changerPeriode($any($event.target).value)" />
+        </label>
+        <button type="button" class="bouton-mois" (click)="moisSuivant()" [disabled]="estMoisCourant()" aria-label="Mois suivant">›</button>
+      </div>
+      @if (donnees()?.calculeLe; as calcule) {
+        <span class="fraicheur">Calculé le {{ calcule | date: "d MMM 'à' HH:mm" : '' : 'fr-FR' }}</span>
+      }
+      @if (estAdmin()) {
+        <button type="button" class="bouton-secondaire" (click)="recalculer()" [disabled]="recalculEnCours()">
+          {{ recalculEnCours() ? 'Recalcul…' : 'Recalculer ce mois' }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
   }
 
-  @if (statistiquesVergers().length === 0) {
-    <p class="vide">Aucune statistique disponible pour cette période.</p>
-  }
+  <div class="contenu" [class.rechargement]="chargement() && donnees()">
+    @if (!donnees() && chargement()) {
+      <p class="vide">Chargement…</p>
+    } @else if (donnees() && !donnees()!.indicateurs) {
+      <p class="vide">Aucun indicateur calculé pour {{ libellePeriode() }}.</p>
+    }
 
-  <div class="grille">
-    @for (stat of statistiquesVergers(); track stat.id) {
-      <article class="carte">
-        <h2><span class="icone-badge"><app-icone nom="verger" [taille]="18" /></span>{{ nomVerger(stat.vergerId) }}</h2>
+    <!-- =============== Chiffres clés =============== -->
+    @if (chiffrePhare(); as phare) {
+      <div class="chiffres">
+        <article class="phare">
+          <span class="libelle">{{ phare.libelle }} · {{ libellePeriode() }}</span>
+          <p class="valeur-phare">{{ phare.valeur | number: '1.0-0' : 'fr-FR' }} <span class="unite">kg</span></p>
+          <span class="detail">{{ phare.detail }}</span>
+          @if (phare.ecart) {
+            <span class="ecart" [class.defavorable]="!phare.ecart.favorable">{{ phare.ecart.texte }}</span>
+          }
+        </article>
+        @for (t of tuiles(); track t.libelle) {
+          <article class="tuile">
+            <span class="libelle">{{ t.libelle }}</span>
+            <p class="valeur">{{ t.valeur }}@if (t.unite) {<span class="unite"> {{ t.unite }}</span>}</p>
+            @if (t.detail) {
+              <span class="detail">{{ t.detail }}</span>
+            }
+            @if (t.ecart) {
+              <span class="ecart" [class.defavorable]="!t.ecartFavorable">{{ t.ecart }}</span>
+            }
+          </article>
+        }
+      </div>
+    }
 
-        <div class="indicateur">
-          <span class="libelle">Rendement moyen</span>
-          <span class="valeur">{{ (stat.rendementMoyen ?? 0) | number: '1.1-1' }} kg/ha</span>
-          <div class="barre">
-            <div class="remplissage" [style.width.%]="pourcentage(stat.rendementMoyen, 10)"></div>
+    @if (donnees()?.indicateurs) {
+      <div class="grille-graphiques">
+        <!-- =============== Évolution sur 6 mois =============== -->
+        <article class="carte-graphique evolution">
+          <header class="entete-graphique">
+            <h2>{{ vuePressoir() ? 'Olives reçues' : 'Récolté et reçu au pressoir' }} — 6 derniers mois</h2>
+            @if (series().length > 1) {
+              <ul class="legende">
+                @for (s of series(); track s.cle) {
+                  <li><span class="pastille-legende {{ s.classe }}"></span>{{ s.libelle }}</li>
+                }
+              </ul>
+            }
+          </header>
+
+          <div class="zone-graphique" (pointerleave)="moisSurvole.set(null)">
+            <svg [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img"
+                 [attr.aria-label]="'Évolution sur 6 mois, en kg. Le tableau détaillé suit le graphique.'">
+              @for (t of graphique().ticks; track t.y) {
+                <line class="grille" [attr.x1]="graphique().gauche" [attr.x2]="graphique().droite" [attr.y1]="t.y" [attr.y2]="t.y" />
+                <text class="graduation" [attr.x]="graphique().gauche - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.texte }}</text>
+              }
+              @for (m of graphique().mois; track m.periode; let i = $index) {
+                @if (moisSurvole() === i) {
+                  <rect class="survol" [attr.x]="m.xZone + 4" y="10" [attr.width]="m.largeurZone - 8" [attr.height]="graphique().base - 10" rx="6" />
+                }
+                @for (b of m.barres; track b.serie.cle) {
+                  <path [class]="'barre ' + b.serie.classe" [attr.d]="b.d" />
+                  @if (m.courant && b.etiquette) {
+                    <text class="valeur-barre" [attr.x]="b.x + 10" [attr.y]="b.yHaut - 5" text-anchor="middle">{{ b.valeur | number: '1.0-0' : 'fr-FR' }}</text>
+                  }
+                }
+                <text class="mois" [class.courant]="m.courant" [attr.x]="m.xCentre" [attr.y]="graphique().base + 18" text-anchor="middle">{{ m.libelle }}</text>
+                <!-- Cible de survol : toute la colonne du mois, bien plus large que les barres -->
+                <rect class="cible" [attr.x]="m.xZone" y="0" [attr.width]="m.largeurZone" [attr.height]="hauteur"
+                      tabindex="0" [attr.aria-label]="m.libelle"
+                      (pointerenter)="moisSurvole.set(i)" (focus)="moisSurvole.set(i)" (blur)="moisSurvole.set(null)" />
+              }
+              <line class="axe" [attr.x1]="graphique().gauche" [attr.x2]="graphique().droite" [attr.y1]="graphique().base" [attr.y2]="graphique().base" />
+            </svg>
+            @if (infobulle(); as bulle) {
+              <div class="infobulle" [class.vers-la-gauche]="bulle.versLaGauche" [style.left.%]="bulle.gauchePourcent" role="status">
+                <span class="titre-bulle">{{ bulle.titre }}</span>
+                @for (l of bulle.lignes; track l.libelle) {
+                  <span class="ligne-bulle"><span class="trait {{ l.classe }}"></span><strong>{{ l.valeur }}</strong> {{ l.libelle }}</span>
+                }
+              </div>
+            }
           </div>
-        </div>
 
-        <div class="indicateur">
-          <span class="libelle">Délai moyen de collecte</span>
-          <span class="valeur">{{ (stat.delaiMoyenCollecteHeures ?? 0) | number: '1.0-1' }} h</span>
-          <div class="barre">
-            <div
-              class="remplissage"
-              [style.width.%]="pourcentage(stat.delaiMoyenCollecteHeures, 48)"
-            ></div>
-          </div>
-        </div>
-      </article>
+          <details class="vue-tableau">
+            <summary>Voir les valeurs</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Mois</th>
+                  @for (s of series(); track s.cle) {
+                    <th scope="col" class="nombre">{{ s.libelle }} (kg)</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of donnees()!.tendance; track t.periode) {
+                  <tr>
+                    <td>{{ t.periode + '-01T12:00:00' | date: 'MMMM y' : '' : 'fr-FR' }}</td>
+                    @for (s of series(); track s.cle) {
+                      <td class="nombre">{{ t[s.cle] | number: '1.0-0' : 'fr-FR' }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        </article>
+
+        <!-- =============== Qualité des olives reçues =============== -->
+        <article class="carte-graphique qualite">
+          <header class="entete-graphique">
+            <h2>Qualité des olives reçues</h2>
+          </header>
+          @if (repartitionQualite().total > 0) {
+            <div class="barre-segmentee" role="img"
+                 [attr.aria-label]="'Qualité : ' + (repartitionQualite().parts[0].part * 100 | number: '1.0-0') + ' % extra, ' + (repartitionQualite().parts[1].part * 100 | number: '1.0-0') + ' % courante, ' + (repartitionQualite().parts[2].part * 100 | number: '1.0-0') + ' % lampante'">
+              @for (q of repartitionQualite().parts; track q.cle) {
+                @if (q.kg > 0) {
+                  <span class="segment {{ q.classe }}" [style.flex-grow]="q.kg"
+                        [attr.title]="q.libelle + ' : ' + (q.kg | number: '1.0-0' : 'fr-FR') + ' kg'">
+                    @if (q.etiquette) {
+                      {{ q.part * 100 | number: '1.0-0' }} %
+                    }
+                  </span>
+                }
+              }
+            </div>
+            <ul class="legende-qualite">
+              @for (q of repartitionQualite().parts; track q.cle) {
+                <li>
+                  <span class="pastille-legende {{ q.classe }}"></span>
+                  <span class="nom-qualite">{{ q.libelle }}</span>
+                  <span class="kg">{{ q.kg | number: '1.0-0' : 'fr-FR' }} kg</span>
+                  <span class="part">{{ q.part * 100 | number: '1.0-0' }} %</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="vide-graphique">Aucune benne pesée ce mois-ci.</p>
+          }
+        </article>
+
+        <!-- =============== Pressoirs : kg reçus / capacité offerte =============== -->
+        <article class="carte-graphique pressoirs">
+          <header class="entete-graphique">
+            <h2>{{ vuePressoir() ? 'Capacité de votre pressoir' : 'Charge des pressoirs' }}</h2>
+            <span class="aide">kg reçus sur la capacité offerte les jours écoulés du mois</span>
+          </header>
+          <ul class="liste-pressoirs">
+            @for (p of donnees()!.pressoirs; track p.pressoirId) {
+              <li>
+                <div class="ligne-pressoir">
+                  <span class="nom">{{ p.nom }}</span>
+                  <span class="taux">
+                    @if (p.tauxUtilisationCapacite != null) {
+                      <strong>{{ p.tauxUtilisationCapacite * 100 | number: '1.0-0' }} %</strong>
+                    } @else {
+                      —
+                    }
+                  </span>
+                </div>
+                <div class="jauge {{ etatCapacite(p.tauxUtilisationCapacite) }}" role="meter" aria-valuemin="0" aria-valuemax="100"
+                     [attr.aria-valuenow]="(p.tauxUtilisationCapacite ?? 0) * 100 | number: '1.0-0'" [attr.aria-label]="'Capacité utilisée, ' + p.nom">
+                  <span [style.width.%]="(p.tauxUtilisationCapacite ?? 0) > 1 ? 100 : (p.tauxUtilisationCapacite ?? 0) * 100"></span>
+                </div>
+                <span class="detail">
+                  {{ p.poidsRecu | number: '1.0-0' : 'fr-FR' }} kg sur {{ p.capaciteCumulee | number: '1.0-0' : 'fr-FR' }} kg ·
+                  {{ p.nbBennes }} benne{{ p.nbBennes > 1 ? 's' : '' }}
+                  @if (etatCapacite(p.tauxUtilisationCapacite) === 'sature') {
+                    · <span class="etat-sature">⚠ saturé</span>
+                  } @else if (etatCapacite(p.tauxUtilisationCapacite) === 'tendu') {
+                    · <span class="etat-tendu">▲ proche du maximum</span>
+                  }
+                </span>
+              </li>
+            } @empty {
+              <li class="vide-graphique">Aucun pressoir.</li>
+            }
+          </ul>
+        </article>
+      </div>
+
+      <!-- =============== Classement des vergers (vue globale) =============== -->
+      @if (!vuePressoir()) {
+        <article class="carte-graphique vergers">
+          <header class="entete-graphique">
+            <h2>Vergers — récolté ce mois</h2>
+            <ul class="legende">
+              <li><span class="pastille-legende serie-1"></span>Récolté</li>
+              <li><span class="repere-estime"></span>Estimé</li>
+            </ul>
+          </header>
+          @if (vergers().length === 0) {
+            <p class="vide-graphique">Aucune récolte terminée ce mois-ci.</p>
+          } @else {
+            <table class="table-vergers">
+              <thead>
+                <tr>
+                  <th scope="col">Verger</th>
+                  <th scope="col" class="colonne-barre">Récolté (kg)</th>
+                  <th scope="col" class="nombre">Écart / estimé</th>
+                  <th scope="col" class="nombre">Rendement</th>
+                  <th scope="col" class="nombre">Délai de collecte</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of vergers(); track v.vergerId) {
+                  <tr>
+                    <th scope="row">{{ v.nom }}</th>
+                    <td class="colonne-barre">
+                      <div class="piste" [attr.title]="'Estimé : ' + (v.quantiteEstimee | number: '1.0-0' : 'fr-FR') + ' kg'">
+                        <div class="rail">
+                          <span class="barre-h serie-1" [style.width.%]="v.largeurRecolte"></span>
+                          <span class="estime" [style.left.%]="v.positionEstime"></span>
+                        </div>
+                        <span class="valeur-h">{{ v.quantiteRecoltee | number: '1.0-0' : 'fr-FR' }}</span>
+                      </div>
+                    </td>
+                    <td class="nombre">
+                      @if (v.ecart !== null) {
+                        <span [class.negatif]="v.ecart < -0.05">{{ v.ecart > 0 ? '+' : '' }}{{ v.ecart * 100 | number: '1.0-0' }} %</span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="nombre">{{ v.rendementMoyen != null ? (v.rendementMoyen | number: '1.0-0' : 'fr-FR') + ' kg/ha' : '—' }}</td>
+                    <td class="nombre">{{ v.delaiMoyenCollecteHeures != null ? (v.delaiMoyenCollecteHeures | number: '1.0-1' : 'fr-FR') + ' h' : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </article>
+      }
     }
   </div>
 </section>

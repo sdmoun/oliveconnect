@@ -1,124 +1,582 @@
-// Cartes, état vide : styles communs (styles.scss).
-.sous-titre {
-  margin: -0.75rem 0 1.25rem;
+// Palette des séries : ordre fixe (1 vert, 2 ambre, 3 violet), validée par le script
+// validate_palette (lisibilité daltonisme, bande de clarté, contraste) en clair ET en
+// sombre — le mode sombre a ses propres teintes, pas une inversion automatique.
+:host {
+  --serie-1: #4f7a2a;
+  --serie-2: #c58a1f;
+  --serie-3: #8a5a9a;
+  // Texte posé DANS un segment coloré : blanc ou quasi-noir selon la clarté du fond.
+  --sur-serie-1: #ffffff;
+  --sur-serie-2: #1f1a10;
+  --sur-serie-3: #ffffff;
+  --favorable: #3f6b22;
+  --defavorable: var(--danger);
+
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --serie-1: #3a8a5a;
+    --serie-2: #c78f2a;
+    --serie-3: #b07ad8;
+    --sur-serie-1: #ffffff;
+    --sur-serie-2: #1f1a10;
+    --sur-serie-3: #1f1a10;
+    --favorable: #a3c98a;
+  }
+}
+
+.serie-1 { --couleur: var(--serie-1); --sur-couleur: var(--sur-serie-1); }
+.serie-2 { --couleur: var(--serie-2); --sur-couleur: var(--sur-serie-2); }
+.serie-3 { --couleur: var(--serie-3); --sur-couleur: var(--sur-serie-3); }
+
+/* ---------- En-tête et filtre ---------- */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.4rem;
+
+  .titre-bloc {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+
+    h1 {
+      margin: 0;
+    }
+
+    p {
+      margin: 0.15rem 0 0;
+      font-size: var(--taille-sm);
+      color: var(--texte-secondaire);
+    }
+  }
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.navigation-mois {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--bordure);
+  border-radius: 999px;
+  background: var(--surface);
+
+  input[type='month'] {
+    width: auto;
+    padding: 0.35rem 0.5rem;
+    border: 0;
+    background: transparent;
+    text-transform: capitalize;
+    box-shadow: none;
+  }
+}
+
+.bouton-mois {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--titre);
+  font-size: 1.2rem;
+  box-shadow: none;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-doux);
+    transform: none;
+  }
+}
+
+.fraicheur {
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+}
+
+// Rechargement : le rendu précédent reste en place, atténué (pas de saut de mise en page).
+.contenu {
+  transition: opacity 0.15s ease;
+
+  &.rechargement {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Chiffres clés ---------- */
+.chiffres {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1.4fr) repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+}
+
+.phare,
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+
+  .libelle {
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
+  }
+
+  .detail {
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+
+  .unite {
+    font-size: 0.5em;
+    font-weight: 500;
+    color: var(--texte-secondaire);
+  }
+}
+
+.phare {
+  border-top: 4px solid var(--olive);
+  background: var(--degrade-sauge, var(--surface));
+}
+
+.valeur-phare {
+  margin: 0.1rem 0;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--titre);
+}
+
+.valeur {
+  margin: 0.1rem 0;
+  font-size: 1.7rem;
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--titre);
+}
+
+// Écart : sens ET couleur ; le signe (+/−) porte l'information sans dépendre de la couleur.
+.ecart {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-doux);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  color: var(--favorable);
+
+  &.defavorable {
+    background: var(--danger-doux);
+    color: var(--defavorable);
+  }
+}
+
+/* ---------- Cartes de graphiques ---------- */
+.grille-graphiques {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+
+  .evolution {
+    grid-row: span 2;
+  }
+
+  @media (max-width: 62rem) {
+    grid-template-columns: 1fr;
+
+    .evolution {
+      grid-row: auto;
+    }
+  }
+}
+
+.carte-graphique {
+  min-width: 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+
+.entete-graphique {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.8rem;
+
+  h2 {
+    margin: 0;
+    font-size: var(--taille-base);
+  }
+
+  .aide {
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+}
+
+.legende {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.pastille-legende {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  background: var(--couleur);
+}
+
+.vide-graphique {
+  margin: 0.5rem 0;
   font-size: var(--taille-sm);
   color: var(--texte-secondaire);
 }
 
-.selecteur-periode {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1.25rem;
-  font-size: var(--taille-sm);
+/* ---------- Évolution (colonnes groupées SVG) ---------- */
+.zone-graphique {
+  position: relative;
 
-  input[type='month'] {
-    width: auto;
-  }
-}
-
-.icone-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.8rem;
-  background: var(--sauge-clair);
-  color: var(--olive-fonce);
-}
-
-/* Indicateur principal (KPI) */
-.carte-globale {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 24rem;
-  margin-bottom: 1.25rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid var(--bordure);
-  border-radius: var(--rayon-lg);
-  background: var(--degrade-sauge);
-  box-shadow: var(--ombre);
-
-  .contenu {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .libelle {
+  svg {
     display: block;
-    margin-bottom: 0.15rem;
-    font-size: var(--taille-xs);
-    font-weight: 600;
-    color: var(--texte-secondaire);
-  }
-
-  .valeur {
-    margin: 0 0 0.4rem;
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--titre);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+    width: 100%;
+    height: auto;
+    overflow: visible;
   }
 }
 
 .grille {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1rem;
+  stroke: var(--bordure);
+  stroke-width: 1;
 }
 
-.grille .carte:nth-child(even) {
-  background: var(--degrade-tan);
+.axe {
+  stroke: var(--bordure-forte);
+  stroke-width: 1;
 }
 
-.carte h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 1rem;
-
-  .icone-badge {
-    width: 2rem;
-    height: 2rem;
-  }
+.graduation,
+.mois {
+  font-size: 11px;
+  fill: var(--texte-secondaire);
+  font-variant-numeric: tabular-nums;
 }
 
-.indicateur {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  margin-bottom: 0.9rem;
-
-  .libelle {
-    font-size: var(--taille-xs);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--texte-secondaire);
-  }
-
-  .valeur {
-    margin-bottom: 0.3rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
+.mois.courant {
+  font-weight: 700;
+  fill: var(--titre);
 }
 
 .barre {
-  height: 0.5rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(195, 174, 131, 0.25);
+  fill: var(--couleur);
 }
 
-.remplissage {
-  height: 100%;
+.valeur-barre {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--texte);
+}
+
+.survol {
+  fill: var(--accent-doux);
+}
+
+.cible {
+  fill: transparent;
+  cursor: crosshair;
+  outline: none;
+}
+
+.infobulle {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 9.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  box-shadow: var(--ombre-haute);
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  &.vers-la-gauche {
+    transform: translateX(calc(-100% - 1.6rem));
+  }
+
+  .titre-bulle {
+    font-weight: 600;
+    color: var(--titre);
+    text-transform: capitalize;
+  }
+
+  .ligne-bulle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    strong {
+      color: var(--texte);
+    }
+  }
+
+  .trait {
+    width: 0.8rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--couleur);
+  }
+}
+
+.vue-tableau {
+  margin-top: 0.6rem;
+  font-size: var(--taille-sm);
+
+  summary {
+    cursor: pointer;
+    color: var(--texte-secondaire);
+  }
+
+  table {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+
+  td:first-child {
+    text-transform: capitalize;
+  }
+}
+
+.nombre {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Qualité : barre segmentée ---------- */
+.barre-segmentee {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+
+  .segment {
+    display: flex;
+    align-items: center;
+    min-width: 4px;
+    padding-left: 0.45rem;
+    border-radius: 4px;
+    background: var(--couleur);
+    color: var(--sur-couleur);
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.legende-qualite {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-sm);
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr auto 3rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kg,
+  .part {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .part {
+    color: var(--texte-secondaire);
+  }
+}
+
+/* ---------- Pressoirs : jauges ---------- */
+.liste-pressoirs {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .ligne-pressoir {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.3rem;
+    font-size: var(--taille-sm);
+
+    .nom {
+      font-weight: 600;
+      color: var(--titre);
+    }
+  }
+
+  .detail {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+}
+
+// Jauge : la piste est un ton clair de la même teinte que le remplissage.
+.jauge {
+  height: 8px;
+  overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--sauge), var(--olive));
-  transition: width 0.3s ease;
+  background: var(--accent-doux);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--olive);
+  }
+
+  &.tendu {
+    background: var(--avertissement-doux);
+
+    span {
+      background: var(--avertissement);
+    }
+  }
+
+  &.sature {
+    background: var(--danger-doux);
+
+    span {
+      background: var(--danger);
+    }
+  }
+}
+
+.etat-tendu {
+  font-weight: 600;
+  color: var(--avertissement);
+}
+
+.etat-sature {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* ---------- Vergers : tableau avec barres ---------- */
+.table-vergers {
+  width: 100%;
+  font-size: var(--taille-sm);
+
+  thead th {
+    text-align: left;
+  }
+
+  thead th.nombre {
+    text-align: right;
+  }
+
+  th[scope='row'] {
+    font-weight: 600;
+    color: var(--titre);
+    text-align: left;
+  }
+
+  .colonne-barre {
+    width: 40%;
+  }
+
+  .negatif {
+    color: var(--danger);
+  }
+}
+
+.piste {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 20px;
+}
+
+.rail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  height: 100%;
+}
+
+.barre-h {
+  display: block;
+  height: 12px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--couleur);
+}
+
+// Repère de l'estimation : un trait vertical, pas une seconde barre.
+.estime,
+.repere-estime {
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--texte);
+  opacity: 0.55;
+}
+
+.estime {
+  position: absolute;
+  top: 1px;
+  transform: translateX(-1px);
+}
+
+.repere-estime {
+  display: inline-block;
+  height: 0.8rem;
+}
+
+.valeur-h {
+  flex: none;
+  min-width: 3rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texte);
 }

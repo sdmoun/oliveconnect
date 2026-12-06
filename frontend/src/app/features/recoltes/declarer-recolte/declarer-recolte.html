@@ -3,28 +3,58 @@
 
   <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
     <label for="vergerId">Verger</label>
-    <select id="vergerId" formControlName="vergerId">
+    <select id="vergerId" formControlName="vergerId" [attr.aria-invalid]="champEnErreur('vergerId')"
+      [attr.aria-describedby]="champEnErreur('vergerId') ? 'erreur-verger' : null">
       <option value="" disabled selected>Choisir un verger</option>
       @for (verger of vergers(); track verger.id) {
         <option [value]="verger.id">{{ verger.nom }}</option>
       }
     </select>
+    @if (champEnErreur('vergerId')) {
+      <p id="erreur-verger" class="erreur-champ">
+        @if (vergers().length === 0) {
+          Vous n'avez aucun verger : ajoutez d'abord un verger pour pouvoir déclarer une récolte.
+        } @else {
+          Choisissez le verger à récolter.
+        }
+      </p>
+    }
 
     <label for="type">Type de récolte</label>
     <select id="type" formControlName="type">
       <option value="PLANIFIEE">Planifiée</option>
       <option value="URGENTE">Urgente</option>
     </select>
+    @if (champEnErreur('type')) {
+      <p class="erreur-champ">Choisissez le type de récolte (planifiée ou urgente).</p>
+    }
 
     <label for="dateSouhaitee">Date souhaitée</label>
-    <input id="dateSouhaitee" type="date" formControlName="dateSouhaitee" />
+    <input id="dateSouhaitee" type="date" formControlName="dateSouhaitee" [attr.aria-invalid]="champEnErreur('dateSouhaitee')"
+      [attr.aria-describedby]="champEnErreur('dateSouhaitee') ? 'erreur-date' : null" />
+    @if (champEnErreur('dateSouhaitee')) {
+      <p id="erreur-date" class="erreur-champ">Choisissez la date à laquelle vous souhaitez la récolte.</p>
+    }
 
     <label for="quantiteEstimee">Quantité estimée (kg)</label>
-    <input id="quantiteEstimee" type="number" formControlName="quantiteEstimee" />
+    <input id="quantiteEstimee" type="number" min="1" formControlName="quantiteEstimee"
+      [attr.aria-invalid]="champEnErreur('quantiteEstimee')"
+      [attr.aria-describedby]="champEnErreur('quantiteEstimee') ? 'erreur-quantite' : null" />
+    @if (champEnErreur('quantiteEstimee')) {
+      <p id="erreur-quantite" class="erreur-champ">
+        {{ quantiteVide() ? 'Indiquez la quantité estimée en kg.' : 'La quantité estimée doit être supérieure à 0 kg.' }}
+      </p>
+    }
 
     <label for="commentaire">Commentaire (optionnel)</label>
     <textarea id="commentaire" formControlName="commentaire" rows="2"></textarea>
 
+    @if (tentativeEnvoi() && champsManquants().length > 0) {
+      <p class="erreur" role="alert">
+        Il manque {{ champsManquants().length === 1 ? 'un champ' : champsManquants().length + ' champs' }} :
+        {{ formaterListe(champsManquants()) }}.
+      </p>
+    }
     @if (erreur()) {
       <p class="erreur" role="alert">{{ erreur() }}</p>
     }

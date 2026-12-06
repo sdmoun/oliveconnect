@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GeoPoint } from '../../../core/models/geo.model';
@@ -20,19 +21,25 @@ import { ToastService } from '../../../core/services/toast.service';
 export class SignalerAlerte implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly carteSelection = viewChild(CarteSelectionPosition);
 
   readonly vergers = signal<Verger[]>([]);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly positionAcquise = signal(false);
+  /** Vrai après un premier clic sur « Envoyer » : on montre alors les champs manquants. */
+  readonly tentativeEnvoi = signal(false);
+  /** Champs encore incomplets, nommés en clair (mis à jour pendant la saisie). */
+  readonly champsManquants = signal<string[]>([]);
 
   readonly types: TypeAlerte[] = ['MATURITE_OPTIMALE', 'PLUIE', 'RAVAGEUR', 'AUTRE'];
 
   readonly form = this.fb.group({
     vergerId: ['', Validators.required],
     type: ['MATURITE_OPTIMALE' as TypeAlerte, Validators.required],
-    description: ['', Validators.required],
+    // pattern(/\S/) : une description faite uniquement d'espaces est refusée (comme @NotBlank côté backend).
+    description: ['', [Validators.required, Validators.pattern(/\S/)]],
     longitude: [null as number | null, Validators.required],
     latitude: [null as number | null, Validators.required],
   });
@@ -45,8 +52,50 @@ export class SignalerAlerte implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Le résumé « Il manque : … » se met à jour à chaque saisie : un champ rempli en disparaît.
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.tentativeEnvoi()) {
+        this.champsManquants.set(this.listerChampsManquants());
+      }
+    });
     const agriculteurId = this.authService.utilisateur()?.id;
     this.vergerService.findAll({ agriculteurId }).subscribe((vergers) => this.vergers.set(vergers));
+  }
+
+  /** Message rouge sous un champ : seulement après une tentative d'envoi ou si le champ a été visité. */
+  champEnErreur(nom: 'vergerId' | 'type' | 'description'): boolean {
+    const controle = this.form.controls[nom];
+    return controle.invalid && (controle.touched || this.tentativeEnvoi());
+  }
+
+  positionEnErreur(): boolean {
+    const { longitude, latitude } = this.form.controls;
+    return this.tentativeEnvoi() && (longitude.invalid || latitude.invalid);
+  }
+
+  private listerChampsManquants(): string[] {
+    const c = this.form.controls;
+    const manquants: string[] = [];
+    if (c.vergerId.invalid) {
+      manquants.push('le verger concerné');
+    }
+    if (c.type.invalid) {
+      manquants.push('le type de signalement');
+    }
+    if (c.description.invalid) {
+      manquants.push('la description');
+    }
+    if (c.longitude.invalid || c.latitude.invalid) {
+      manquants.push('la position du problème');
+    }
+    return manquants;
+  }
+
+  /** « a », « a et b », « a, b et c ». */
+  formaterListe(elements: string[]): string {
+    return elements.length <= 1
+      ? (elements[0] ?? '')
+      : elements.slice(0, -1).join(', ') + ' et ' + elements[elements.length - 1];
   }
 
   surPositionChoisie(point: GeoPoint): void {
@@ -71,9 +120,11 @@ export class SignalerAlerte implements OnInit {
   }
 
   soumettre(): void {
+    this.tentativeEnvoi.set(true);
+    this.champsManquants.set(this.listerChampsManquants());
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.erreur.set('Renseignez le verger, le type, la description et la position.');
+      this.erreur.set(null);
       return;
     }
     this.erreur.set(null);
@@ -92,6 +143,7 @@ export class SignalerAlerte implements OnInit {
           // Message éphémère pour l'agriculteur ; la coopérative, elle, reçoit une
           // notification stockée (AlerteVergerService.signaler côté backend).
           this.toastService.afficher('Votre signalement a bien été transmis à la coopérative.');
+          this.tentativeEnvoi.set(false);
           this.form.reset({ type: 'MATURITE_OPTIMALE' });
           this.router.navigate(['/accueil']);
         },

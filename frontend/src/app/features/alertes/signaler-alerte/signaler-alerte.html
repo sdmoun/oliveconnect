@@ -3,12 +3,22 @@
 
   <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
     <label for="vergerId">Verger concerné</label>
-    <select id="vergerId" formControlName="vergerId">
+    <select id="vergerId" formControlName="vergerId" [attr.aria-invalid]="champEnErreur('vergerId')"
+      [attr.aria-describedby]="champEnErreur('vergerId') ? 'erreur-verger' : null">
       <option value="" disabled selected>Choisir un verger</option>
       @for (verger of vergers(); track verger.id) {
         <option [value]="verger.id">{{ verger.nom }}</option>
       }
     </select>
+    @if (champEnErreur('vergerId')) {
+      <p id="erreur-verger" class="erreur-champ">
+        @if (vergers().length === 0) {
+          Vous n'avez aucun verger : ajoutez d'abord un verger pour pouvoir le signaler.
+        } @else {
+          Choisissez le verger concerné par le signalement.
+        }
+      </p>
+    }
 
     <label for="type">Type de signalement</label>
     <select id="type" formControlName="type">
@@ -16,11 +26,18 @@
         <option [value]="type">{{ type }}</option>
       }
     </select>
+    @if (champEnErreur('type')) {
+      <p class="erreur-champ">Choisissez le type de signalement.</p>
+    }
 
     <label for="description">Description</label>
-    <textarea id="description" formControlName="description" rows="3"></textarea>
+    <textarea id="description" formControlName="description" rows="3" [attr.aria-invalid]="champEnErreur('description')"
+      [attr.aria-describedby]="champEnErreur('description') ? 'erreur-description' : null"></textarea>
+    @if (champEnErreur('description')) {
+      <p id="erreur-description" class="erreur-champ">Décrivez le problème observé (la description est vide).</p>
+    }
 
-    <fieldset class="bloc">
+    <fieldset class="bloc" [class.bloc-en-erreur]="positionEnErreur()">
       <legend>Position du problème</legend>
 
       <app-carte-selection-position (positionChoisie)="surPositionChoisie($event)" />
@@ -31,9 +48,19 @@
 
       @if (positionAcquise()) {
         <p class="info">Position enregistrée.</p>
+      } @else if (positionEnErreur()) {
+        <p class="erreur-champ">
+          Indiquez où se trouve le problème : cliquez sur la carte ou utilisez « Utiliser ma position actuelle ».
+        </p>
       }
     </fieldset>
 
+    @if (tentativeEnvoi() && champsManquants().length > 0) {
+      <p class="erreur" role="alert">
+        Il manque {{ champsManquants().length === 1 ? 'un champ' : champsManquants().length + ' champs' }} :
+        {{ formaterListe(champsManquants()) }}.
+      </p>
+    }
     @if (erreur()) {
       <p class="erreur" role="alert">{{ erreur() }}</p>
     }

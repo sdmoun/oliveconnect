@@ -54,4 +54,14 @@
     font-size: 0.85rem;
     margin: 0;
   }
+
+  .erreur-champ {
+    color: var(--danger-color);
+    font-size: 0.8rem;
+    margin: -0.4rem 0 0;
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--danger-color);
+  }
 }

@@ -88,6 +88,20 @@ vérifiées *avant* la première écriture, donc rien à annuler).
   (500) à cause d'un problème sur la vue pré-calculée, qui sera de toute
   façon recalculée par le job planifié (`0 0,30 * * * *`, toutes les 30 min).
 
+## Responsable logistique : ressources et calendrier
+
+| Route | Rôles | Règle |
+|---|---|---|
+| `POST /api/ressources` | RESPONSABLE_LOGISTIQUE, ADMIN | attributs contrôlés selon le type (voir schéma §2.7) |
+| `PUT /api/ressources/{id}` | RESPONSABLE_LOGISTIQUE, ADMIN | libellé et attributs ; le type ne change pas |
+| `PATCH /api/ressources/{id}/statut?statut=` | RESPONSABLE_LOGISTIQUE, ADMIN | renvoie `{ressource, tourneesImpactees}` ; notifie les tournées à venir si la ressource devient indisponible |
+| `GET /api/ressources/disponibilite?date=` | LOGISTIQUE, COLLECTE, ADMIN | inventaire à une date, avec le motif d'indisponibilité |
+| `GET /api/tournees?du=&au=` | COLLECTE, LOGISTIQUE, ADMIN | calendrier de la semaine (ressources × jours) |
+
+Le responsable de collecte consulte l'écran Ressources sans pouvoir le
+modifier : les boutons d'état et de modification n'apparaissent que pour les
+rôles autorisés par les `@PreAuthorize` ci-dessus.
+
 ## Chef d'équipe sur le terrain et clôture d'une tournée
 
 | Route | Rôles | Règle |

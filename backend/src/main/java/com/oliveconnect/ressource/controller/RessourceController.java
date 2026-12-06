@@ -3,6 +3,9 @@ package com.oliveconnect.ressource.controller;
 import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.ressource.dto.CalendrierRessourceResponse;
+import com.oliveconnect.ressource.dto.ChangementStatutResponse;
+import com.oliveconnect.ressource.dto.UpdateRessourceRequest;
+import com.oliveconnect.ressource.service.ChangementStatut;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
 import com.oliveconnect.ressource.dto.RessourceBenneResponse;
 import com.oliveconnect.ressource.dto.DisponibiliteRessourceResponse;
@@ -96,9 +99,17 @@ public class RessourceController {
                 .toList();
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
+    public RessourceResponse modifier(@PathVariable String id, @Valid @RequestBody UpdateRessourceRequest request) {
+        return RessourceResponse.from(ressourceService.modifier(id, request));
+    }
+
+    /** Renvoie aussi les tournées à venir qui mobilisent encore la ressource (prévenues si elle devient indisponible). */
     @PatchMapping("/{id}/statut")
     @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
-    public RessourceResponse changerStatut(@PathVariable String id, @RequestParam StatutRessource statut) {
-        return RessourceResponse.from(ressourceService.changerStatut(id, statut));
+    public ChangementStatutResponse changerStatut(@PathVariable String id, @RequestParam StatutRessource statut) {
+        ChangementStatut resultat = ressourceService.changerStatut(id, statut);
+        return ChangementStatutResponse.from(resultat.ressource(), resultat.tourneesImpactees());
     }
 }

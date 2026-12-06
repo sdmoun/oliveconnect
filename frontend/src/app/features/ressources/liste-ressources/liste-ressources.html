@@ -1,106 +1,303 @@
 <section class="page">
-  <header class="entete">
-    <h1>Ressources de la coopérative</h1>
-    <button type="button" (click)="afficherFormulaire.set(!afficherFormulaire())">
-      + Nouvelle ressource
-    </button>
+  <header class="entete-formulaire">
+    <span class="pastille-formulaire"><app-icone nom="ressource" [taille]="24" /></span>
+    <div>
+      <h1>Ressources de la coopérative</h1>
+      <p>Ouvriers saisonniers, tracteurs, bennes et matériel : leur état et le calendrier des tournées.</p>
+    </div>
+    @if (peutGerer()) {
+      <button type="button" class="nouvelle" (click)="ouvrirCreation()">+ Nouvelle ressource</button>
+    }
   </header>
 
-  @if (afficherFormulaire()) {
-    <form class="formulaire-inline" [formGroup]="form" (ngSubmit)="ajouter()">
-      <select formControlName="type" aria-label="Type de ressource">
-        @for (type of types; track type) {
-          <option [value]="type">{{ labelsType[type] }}</option>
-        }
-      </select>
-      <input type="text" placeholder="Libellé (ex: Tracteur 3)" formControlName="libelle" aria-label="Libellé" />
-      <button type="submit">Ajouter</button>
-    </form>
-  }
   @if (erreur()) {
     <p class="erreur" role="alert">{{ erreur() }}</p>
   }
 
-  <div class="filtres">
-    <label>
-      Disponibilité le
-      <input type="date" [value]="date()" (change)="surChangementDate($event)" />
-    </label>
-    <label>
-      Afficher
-      <select (change)="surChangementFiltre($event)">
-        <option value="toutes">Toutes les ressources</option>
-        <option value="disponibles">Seulement les disponibles</option>
-        <option value="indisponibles">Seulement les indisponibles</option>
-      </select>
-    </label>
-    @if (date()) {
-      <p class="resume">
-        {{ date() === aujourdhui ? 'Aujourd’hui' : 'Le ' + (date() + 'T12:00:00' | date: 'EEEE d MMMM y' : '' : 'fr-FR') }} :
-        <strong>{{ nombreDisponibles() }}</strong> disponible(s) sur {{ ressources().length }}.
-      </p>
-    }
+  <!-- Création / modification : champs propres au type (diagramme de classes) -->
+  @if (panneau() !== 'ferme') {
+    <form class="panneau-ressource" [formGroup]="form" (ngSubmit)="enregistrer()">
+      <h2>{{ panneau() === 'creation' ? 'Nouvelle ressource' : 'Modifier la ressource' }}</h2>
+
+      <fieldset class="types" [disabled]="panneau() === 'modification'">
+        <legend>Type</legend>
+        @for (type of types; track type) {
+          <label class="pastille-type" [class.actif]="typeChoisi() === type">
+            <input type="radio" formControlName="type" [value]="type" />
+            <app-icone [nom]="iconesType[type]" [taille]="16" /> {{ labelsType[type] }}
+          </label>
+        }
+      </fieldset>
+
+      <div class="champs">
+        <label>
+          Libellé
+          <input type="text" formControlName="libelle" [placeholder]="exemplesLibelle[typeChoisi()]" maxlength="80" />
+        </label>
+        @switch (typeChoisi()) {
+          @case ('OUVRIER') {
+            <label>
+              Spécialité <small>(facultatif)</small>
+              <input type="text" formControlName="specialite" placeholder="ex. Cueillette, conduite d’engin" maxlength="60" />
+            </label>
+          }
+          @case ('TRACTEUR') {
+            <label>
+              Immatriculation <small>(facultatif)</small>
+              <input type="text" formControlName="immatriculation" placeholder="ex. 123 TU 4567" maxlength="20" />
+            </label>
+          }
+          @case ('BENNE') {
+            <label>
+              Capacité (kg)
+              <input type="number" min="1" step="10" formControlName="capaciteKg" placeholder="ex. 800" />
+            </label>
+          }
+          @case ('MATERIEL') {
+            <label>
+              Nature
+              <input type="text" formControlName="nature" placeholder="Filet, vibrateur…" maxlength="40" />
+              <span class="suggestions">
+                @for (n of naturesMateriel; track n) {
+                  <button type="button" class="pastille-statut" [class.actif]="form.controls.nature.value === n" (click)="choisirNature(n)">
+                    {{ n }}
+                  </button>
+                }
+              </span>
+            </label>
+            <label>
+              Quantité
+              <input type="number" min="1" step="1" formControlName="quantiteDisponible" />
+            </label>
+          }
+        }
+      </div>
+
+      <div class="actions-panneau">
+        <button type="button" class="bouton-secondaire" (click)="fermerPanneau()">Annuler</button>
+        <button type="submit">{{ panneau() === 'creation' ? 'Ajouter à l’inventaire' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  }
+
+  <!-- Vue : inventaire ou calendrier -->
+  <div class="onglets" role="tablist">
+    <button type="button" role="tab" [class.actif]="vue() === 'inventaire'" [attr.aria-selected]="vue() === 'inventaire'" (click)="changerVue('inventaire')">
+      <app-icone nom="liste" [taille]="16" /> Inventaire
+    </button>
+    <button type="button" role="tab" [class.actif]="vue() === 'calendrier'" [attr.aria-selected]="vue() === 'calendrier'" (click)="changerVue('calendrier')">
+      <app-icone nom="calendrier" [taille]="16" /> Calendrier des tournées
+    </button>
   </div>
 
-  @if (!date()) {
-    <p class="vide">Choisissez une date pour voir la disponibilité des ressources.</p>
-  } @else if (chargement()) {
-    <p class="vide">Chargement…</p>
-  } @else if (ressourcesFiltrees().length === 0) {
-    <p class="vide">Aucune ressource pour ces critères.</p>
-  } @else {
-    <table class="tableau">
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Libellé</th>
-          <th>État</th>
-          <th>À cette date</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (ressource of ressourcesFiltrees(); track ressource.id) {
+  <div class="filtres-types" role="group" aria-label="Filtrer par type">
+    <button type="button" class="puce-type" [class.actif]="typeFiltre() === null" (click)="typeFiltre.set(null)">
+      Toutes <span>{{ ressources().length }}</span>
+    </button>
+    @for (type of types; track type) {
+      <button type="button" class="puce-type" [class.actif]="typeFiltre() === type" (click)="typeFiltre.set(typeFiltre() === type ? null : type)">
+        <app-icone [nom]="iconesType[type]" [taille]="15" /> {{ labelsType[type] }}s <span>{{ compteParType()[type] }}</span>
+      </button>
+    }
+    <input class="recherche" type="search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" aria-label="Rechercher une ressource" />
+  </div>
+
+  @if (vue() === 'inventaire') {
+    <div class="filtres">
+      <label>
+        Disponibilité le
+        <input type="date" [value]="date()" (change)="surChangementDate($event)" />
+      </label>
+      <label>
+        Afficher
+        <select (change)="surChangementFiltre($event)">
+          <option value="toutes">Toutes les ressources</option>
+          <option value="disponibles">Seulement les disponibles</option>
+          <option value="indisponibles">Seulement les indisponibles</option>
+        </select>
+      </label>
+      @if (date()) {
+        <p class="resume">
+          {{ date() === aujourdhui ? 'Aujourd’hui' : 'Le ' + (date() + 'T12:00:00' | date: 'EEEE d MMMM y' : '' : 'fr-FR') }} :
+          <strong>{{ nombreDisponibles() }}</strong> disponible(s) sur {{ ressources().length }}.
+        </p>
+      }
+    </div>
+
+    @if (!date()) {
+      <p class="vide">Choisissez une date pour voir la disponibilité des ressources.</p>
+    } @else if (chargement()) {
+      <p class="vide">Chargement…</p>
+    } @else if (ressourcesFiltrees().length === 0) {
+      <p class="vide">Aucune ressource pour ces critères.</p>
+    } @else {
+      <table class="tableau">
+        <thead>
           <tr>
-            <td>{{ labelsType[ressource.type] }}</td>
-            <td>{{ ressource.libelle }}</td>
-            <td>{{ labelsStatut[ressource.statut] }}</td>
-            <td>
-              @if (ressource.disponible) {
-                <span class="badge badge-libre">Disponible</span>
-              } @else {
-                <span class="badge badge-prise">Indisponible</span>
-                <span class="motif">{{ ressource.motif }}</span>
-              }
-            </td>
-            <td>
-              <button type="button" (click)="voirCalendrier(ressource)">
-                {{ calendrierRessourceId() === ressource.id ? 'Masquer' : 'Calendrier' }}
-              </button>
-            </td>
+            <th>Ressource</th>
+            <th>État</th>
+            <th>À cette date</th>
+            <th><span class="visuellement-cache">Actions</span></th>
           </tr>
-          @if (calendrierRessourceId() === ressource.id) {
-            <tr>
-              <td colspan="5">
-                @if (calendrierEntrees().length === 0) {
-                  <p>Aucune tournée planifiée pour cette ressource.</p>
-                } @else {
-                  <ul class="calendrier">
-                    @for (entree of calendrierEntrees(); track entree.tourneeId) {
-                      <li>
-                        {{ entree.dateTournee | date: 'dd/MM/yyyy' : '+0100' }} — {{ entree.statutTournee }}
-                        @if (entree.creneauDebut && entree.creneauFin) {
-                          ({{ entree.creneauDebut | date: 'HH:mm' : '+0100' }} - {{ entree.creneauFin | date: 'HH:mm' : '+0100' }})
-                        }
-                      </li>
+        </thead>
+        <tbody>
+          @for (ressource of ressourcesFiltrees(); track ressource.id) {
+            <tr [class.hors-service]="ressource.statut !== 'DISPONIBLE'">
+              <td>
+                <span class="ressource">
+                  <span class="icone-type"><app-icone [nom]="iconesType[ressource.type]" [taille]="16" /></span>
+                  <span>
+                    <strong>{{ ressource.libelle }}</strong>
+                    <span class="detail">
+                      {{ labelsType[ressource.type] }}
+                      @if (resumeAttributs(ressource)) {
+                        · {{ resumeAttributs(ressource) }}
+                      }
+                    </span>
+                  </span>
+                </span>
+              </td>
+              <td>
+                @if (peutGerer()) {
+                  <div class="etats" role="group" [attr.aria-label]="'État de ' + ressource.libelle">
+                    @for (statut of statuts; track statut) {
+                      <button
+                        type="button"
+                        class="pastille-etat etat-{{ statut }}"
+                        [class.actif]="ressource.statut === statut"
+                        [attr.aria-pressed]="ressource.statut === statut"
+                        [disabled]="envoiStatut()"
+                        (click)="demanderStatut(ressource, statut)"
+                      >
+                        {{ labelsStatut[statut] }}
+                      </button>
                     }
-                  </ul>
+                  </div>
+                } @else {
+                  <span class="pastille-etat actif etat-{{ ressource.statut }}">{{ labelsStatut[ressource.statut] }}</span>
+                }
+              </td>
+              <td>
+                @if (ressource.disponible) {
+                  <span class="badge badge-libre">Disponible</span>
+                } @else {
+                  <span class="badge badge-prise">Indisponible</span>
+                  <span class="motif">{{ ressource.motif }}</span>
+                }
+              </td>
+              <td class="actions-ligne">
+                <button type="button" class="bouton-secondaire" (click)="voirCalendrier(ressource)">
+                  {{ calendrierRessourceId() === ressource.id ? 'Masquer' : 'Tournées' }}
+                </button>
+                @if (peutGerer()) {
+                  <button type="button" class="bouton-icone" (click)="ouvrirModification(ressource)" [attr.aria-label]="'Modifier ' + ressource.libelle" title="Modifier">
+                    <app-icone nom="crayon" [taille]="16" />
+                  </button>
                 }
               </td>
             </tr>
+            @if (calendrierRessourceId() === ressource.id) {
+              <tr class="ligne-calendrier">
+                <td colspan="4">
+                  @if (calendrierEntrees().length === 0) {
+                    <p>Aucune tournée planifiée pour cette ressource.</p>
+                  } @else {
+                    <ul class="calendrier">
+                      @for (entree of calendrierEntrees(); track entree.tourneeId) {
+                        <li>
+                          {{ entree.dateTournee | date: 'EEE dd/MM/yyyy' : '+0100' : 'fr-FR' }} —
+                          <span class="badge badge-{{ entree.statutTournee }}">{{ labelsStatutTournee[entree.statutTournee] }}</span>
+                          @if (entree.creneauDebut && entree.creneauFin) {
+                            {{ entree.creneauDebut | date: 'HH:mm' : '+0100' }} – {{ entree.creneauFin | date: 'HH:mm' : '+0100' }}
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </td>
+              </tr>
+            }
           }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <!-- Calendrier : ressources × jours de la semaine -->
+    <div class="navigation-semaine">
+      <button type="button" class="bouton-secondaire" (click)="changerSemaine(-1)" aria-label="Semaine précédente">‹</button>
+      <button type="button" class="bouton-secondaire" (click)="changerSemaine(0)">Cette semaine</button>
+      <button type="button" class="bouton-secondaire" (click)="changerSemaine(1)" aria-label="Semaine suivante">›</button>
+      <strong>
+        Semaine du {{ dateJour(jours()[0]) | date: 'd MMMM' : 'UTC' : 'fr-FR' }} au {{ dateJour(jours()[6]) | date: 'd MMMM y' : 'UTC' : 'fr-FR' }}
+      </strong>
+    </div>
+
+    <div class="planning" [style.--nb-jours]="7">
+      <div class="entete-planning coin">Ressource</div>
+      @for (jour of jours(); track jour) {
+        <div class="entete-planning" [class.aujourdhui]="jour === aujourdhui">
+          <span>{{ dateJour(jour) | date: 'EEE d' : 'UTC' : 'fr-FR' }}</span>
+          @if (tourneesParJour().get(jour); as n) {
+            <small>{{ n }} tournée{{ n > 1 ? 's' : '' }}</small>
+          }
+        </div>
+      }
+
+      @for (ressource of ressourcesFiltrees(); track ressource.id) {
+        <div class="nom-ligne" [class.hors-service]="ressource.statut !== 'DISPONIBLE'">
+          <app-icone [nom]="iconesType[ressource.type]" [taille]="14" />
+          <span>{{ ressource.libelle }}</span>
+        </div>
+        @for (jour of jours(); track jour) {
+          <div class="case" [class.aujourdhui]="jour === aujourdhui" [class.hors-service]="ressource.statut !== 'DISPONIBLE'">
+            @if (tourneeDe(ressource.id, jour); as t) {
+              <span class="tournee-case statut-{{ t.statut }}" [title]="labelsStatutTournee[t.statut] + ' · ' + t.chefEquipeNom + ' · ' + t.recoltes.length + ' verger(s)'">
+                {{ t.chefEquipeNom }}
+                <small>{{ t.recoltes.length }} verger{{ t.recoltes.length > 1 ? 's' : '' }}</small>
+              </span>
+            } @else if (ressource.statut !== 'DISPONIBLE') {
+              <span class="etat-case">{{ labelsStatut[ressource.statut] }}</span>
+            }
+          </div>
         }
-      </tbody>
-    </table>
+      }
+    </div>
+    <p class="legende">
+      <span class="tournee-case statut-PLANIFIEE">Planifiée</span>
+      <span class="tournee-case statut-EN_COURS">En cours</span>
+      <span class="tournee-case statut-TERMINEE">Terminée</span>
+      <span class="etat-case">Maintenance / hors service</span>
+    </p>
   }
+
+  <!-- Confirmation : passage en maintenance / hors service -->
+  <dialog #dialogueStatut class="dialogue" aria-labelledby="titre-statut" (close)="changement.set(null)">
+    @if (changement(); as c) {
+      <h2 id="titre-statut">{{ c.ressource.libelle }} : {{ labelsStatut[c.statut].toLowerCase() }} ?</h2>
+      @if (tourneesAVenir() === null) {
+        <p>Vérification des tournées à venir…</p>
+      } @else if (tourneesAVenir()!.length === 0) {
+        <p>Aucune tournée à venir ne compte sur cette ressource. Elle ne sera plus proposée à la planification.</p>
+      } @else {
+        <p class="avertissement">
+          Cette ressource est affectée à {{ tourneesAVenir()!.length }} tournée(s) à venir. Leur responsable de collecte
+          et leur chef d’équipe seront prévenus pour la remplacer :
+        </p>
+        <ul class="recapitulatif">
+          @for (e of tourneesAVenir(); track e.tourneeId) {
+            <li>
+              <span>{{ e.dateTournee | date: 'EEEE d MMMM' : '+0100' : 'fr-FR' }}</span>
+              <span class="badge badge-{{ e.statutTournee }}">{{ labelsStatutTournee[e.statutTournee] }}</span>
+            </li>
+          }
+        </ul>
+      }
+      <div class="actions-dialogue">
+        <button type="button" class="bouton-secondaire" autofocus (click)="fermerDialogueStatut()" [disabled]="envoiStatut()">Annuler</button>
+        <button type="button" class="bouton-danger-plein" (click)="confirmerStatut()" [disabled]="envoiStatut() || tourneesAVenir() === null">
+          {{ envoiStatut() ? 'Enregistrement…' : 'Confirmer' }}
+        </button>
+      </div>
+    }
+  </dialog>
 </section>

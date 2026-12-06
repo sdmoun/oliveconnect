@@ -27,6 +27,7 @@ const ICONES_EVENEMENT: Record<string, string> = {
   // Reçues par le chef d'équipe (TOURNEE_ANNULEE ci-dessus aussi)
   TOURNEE_ASSIGNEE: '🗓️',
   TOURNEE_MODIFIEE: '✏️',
+  RESSOURCE_INDISPONIBLE: '🛠️',
   // Reçues par les administrateurs
   DEMANDE_COMPTE: '🙋',
 };

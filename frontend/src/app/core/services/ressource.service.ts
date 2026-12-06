@@ -2,13 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { TypeRessource } from '../models/enums';
+import { StatutRessource, TypeRessource } from '../models/enums';
 import {
   CalendrierRessourceEntry,
+  ChangementStatutRessource,
   CreateRessourceRequest,
   DisponibiliteRessource,
   Ressource,
   RessourceBenne,
+  UpdateRessourceRequest,
 } from '../models/ressource.model';
 
 @Injectable({ providedIn: 'root' })
@@ -47,6 +49,14 @@ export class RessourceService {
 
   create(request: CreateRessourceRequest): Observable<Ressource> {
     return this.http.post<Ressource>(this.baseUrl, request);
+  }
+
+  modifier(id: string, request: UpdateRessourceRequest): Observable<Ressource> {
+    return this.http.put<Ressource>(`${this.baseUrl}/${id}`, request);
+  }
+
+  changerStatut(id: string, statut: StatutRessource): Observable<ChangementStatutRessource> {
+    return this.http.patch<ChangementStatutRessource>(`${this.baseUrl}/${id}/statut`, null, { params: { statut } });
   }
 
   calendrier(id: string): Observable<CalendrierRessourceEntry[]> {

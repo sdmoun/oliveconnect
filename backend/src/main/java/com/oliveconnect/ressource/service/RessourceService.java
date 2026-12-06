@@ -5,7 +5,9 @@ import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
 import com.oliveconnect.common.util.FuseauMetier;
+import com.oliveconnect.notification.service.NotificationService;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
+import com.oliveconnect.ressource.dto.UpdateRessourceRequest;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
 import com.oliveconnect.tournee.entity.AffectationRessource;
@@ -29,9 +31,12 @@ public class RessourceService {
     private static final Set<StatutTournee> STATUTS_OCCUPANTS = Set.of(StatutTournee.PLANIFIEE, StatutTournee.EN_COURS);
 
     private final RessourceRepository ressourceRepository;
+    private final NotificationService notificationService;
     private final TourneeRepository tourneeRepository;
 
-    public RessourceService(RessourceRepository ressourceRepository, TourneeRepository tourneeRepository) {
+    public RessourceService(RessourceRepository ressourceRepository, TourneeRepository tourneeRepository,
+                            NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.ressourceRepository = ressourceRepository;
         this.tourneeRepository = tourneeRepository;
     }
@@ -42,9 +47,15 @@ public class RessourceService {
         ressource.setLibelle(request.libelle());
         ressource.setResponsableLogistiqueId(request.responsableLogistiqueId());
         ressource.setStatut(StatutRessource.DISPONIBLE);
-        if (request.attributsSpecifiques() != null) {
-            ressource.setAttributsSpecifiques(request.attributsSpecifiques());
-        }
+        ressource.setAttributsSpecifiques(AttributsRessource.valider(request.type(), request.attributsSpecifiques()));
+        return ressourceRepository.save(ressource);
+    }
+
+    /** Libellé et attributs propres au type ; le type et le statut ne changent pas ici. */
+    public Ressource modifier(String id, UpdateRessourceRequest request) {
+        Ressource ressource = findById(id);
+        ressource.setLibelle(request.libelle().strip());
+        ressource.setAttributsSpecifiques(AttributsRessource.valider(ressource.getType(), request.attributsSpecifiques()));
         return ressourceRepository.save(ressource);
     }
 
@@ -150,9 +161,44 @@ public class RessourceService {
                 .noneMatch(tournee -> STATUTS_OCCUPANTS.contains(tournee.getStatut()));
     }
 
-    public Ressource changerStatut(String id, StatutRessource statut) {
+    /**
+     * Une panne ne se planifie pas : le passage en MAINTENANCE / INDISPONIBLE est toujours
+     * accepté, mais les tournées à venir (ou en cours) qui comptent encore sur cette
+     * ressource sont renvoyées, et leur responsable de collecte et leur chef d'équipe
+     * sont prévenus pour la remplacer. Les nouvelles planifications l'excluent déjà
+     * (estDisponible exige le statut DISPONIBLE).
+     */
+    public ChangementStatut changerStatut(String id, StatutRessource statut) {
         Ressource ressource = findById(id);
+        StatutRessource precedent = ressource.getStatut();
         ressource.setStatut(statut);
-        return ressourceRepository.save(ressource);
+        Ressource sauvegardee = ressourceRepository.save(ressource);
+        if (statut == StatutRessource.DISPONIBLE) {
+            return new ChangementStatut(sauvegardee, List.of());
+        }
+        Instant debutAujourdhui = LocalDate.now(FuseauMetier.ZONE).atStartOfDay(FuseauMetier.ZONE).toInstant();
+        List<Tournee> impactees = tourneeRepository
+                .findByRessourcesAffecteesRessourceIdAndDateTourneeGreaterThanEqualOrderByDateTourneeAsc(id, debutAujourdhui)
+                .stream().filter(t -> STATUTS_OCCUPANTS.contains(t.getStatut())).toList();
+        if (precedent == StatutRessource.DISPONIBLE) {
+            notifierTourneesImpactees(sauvegardee, impactees);
+        }
+        return new ChangementStatut(sauvegardee, impactees);
+    }
+
+    private void notifierTourneesImpactees(Ressource ressource, List<Tournee> impactees) {
+        String etat = ressource.getStatut() == StatutRessource.MAINTENANCE ? "en maintenance" : "hors service";
+        Map<String, List<String>> joursParDestinataire = new java.util.LinkedHashMap<>();
+        for (Tournee tournee : impactees) {
+            String jour = FuseauMetier.formaterJour(tournee.getDateTournee());
+            for (String destinataire : new java.util.LinkedHashSet<>(
+                    List.of(tournee.getResponsableCollecteId(), tournee.getChefEquipeId()))) {
+                joursParDestinataire.computeIfAbsent(destinataire, d -> new java.util.ArrayList<>()).add(jour);
+            }
+        }
+        joursParDestinataire.forEach((destinataire, jours) -> notificationService.envoyer(destinataire,
+                "RESSOURCE_INDISPONIBLE", ressource.getLibelle() + " est " + etat
+                        + " : elle est affectée à la tournée du " + String.join(", ", jours)
+                        + ". Pensez à la remplacer."));
     }
 }

@@ -350,6 +350,25 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   servie par l'index multikey décrit en §2.6. Exposé par
   `GET /api/ressources/{id}/calendrier`.
 - **Index** : `{type: 1, statut: 1}`.
+- **Motif polymorphe** (diapo 19) : `attributsSpecifiques` porte les
+  attributs de la sous-classe du diagramme, contrôlés côté serveur
+  (`AttributsRessource`) puisque MongoDB ne contraint pas ce sous-document :
+
+  | `type` | `attributsSpecifiques` |
+  |---|---|
+  | `OUVRIER` | `specialite` (facultatif) |
+  | `TRACTEUR` | `immatriculation` (facultatif) |
+  | `BENNE` | `capaciteKg` > 0, **obligatoire** (taux de remplissage du tableau de bord) |
+  | `MATERIEL` | `nature` (filet, vibrateur…) et `quantiteDisponible` entier ≥ 1, obligatoires |
+
+  Un attribut d'un autre type est refusé (400) : pas de `capaciteKg` sur un ouvrier.
+- **Passage en maintenance / hors service** : toujours accepté (une panne
+  ne se planifie pas), mais les tournées `PLANIFIEE`/`EN_COURS` à partir
+  d'aujourd'hui qui contiennent encore la ressource sont renvoyées et leurs
+  responsable de collecte et chef d'équipe notifiés (`RESSOURCE_INDISPONIBLE`).
+  Requête `{ "ressourcesAffectees.ressourceId": id, dateTournee: {$gte: aujourdhui} }` :
+  égalité puis intervalle, servie dans l'ordre ESR par l'index
+  `{ressourcesAffectees.ressourceId: 1, dateTournee: 1}`.
 - `statut` (`DISPONIBLE`/`MAINTENANCE`/`INDISPONIBLE`) décrit uniquement
   l'**état physique** de la ressource. La disponibilité **pour une date
   donnée** n'est pas stockée (bug corrigé : l'ancien statut incluait
@@ -546,6 +565,7 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
   | `TOURNEE_ANNULEE` | `TourneeService.annuler` ; `modifier` (tournée confiée à un autre chef) | agriculteur ; chef d'équipe |
   | `TOURNEE_ASSIGNEE` | `TourneeService.planifier`, `modifier` (nouveau chef) | chef d'équipe |
   | `TOURNEE_MODIFIEE` | `TourneeService.modifier` (vergers ajoutés/retirés) | chef d'équipe |
+  | `RESSOURCE_INDISPONIBLE` | `RessourceService.changerStatut` (maintenance / hors service) | responsable de collecte et chef d'équipe des tournées à venir concernées |
   | `PROBLEME_TERRAIN` | `TourneeService.mettreAJourStatutVerger` (PROBLEME_SIGNALE, avec motif) | responsables de collecte actifs ; agriculteur du verger |
   | `REPRISE_RECOLTE` | `TourneeService.mettreAJourStatutVerger` (retour en EN_COURS_RECOLTE après un problème) | responsables de collecte actifs |
   | `INVITATION_RECOLTE` | `AlerteVergerService.inviterDeclaration` (alerte sans demande de récolte) | agriculteur |

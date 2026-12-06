@@ -1,25 +1,4 @@
 // En-tête, filtres, tableau, badges, messages : styles communs (styles.scss).
-.formulaire-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 1.25rem;
-  padding: 0.9rem;
-  border: 1px solid var(--bordure);
-  border-radius: var(--rayon-lg);
-  background: var(--surface);
-
-  select {
-    width: auto;
-  }
-
-  input {
-    flex: 1;
-    min-width: 12rem;
-    width: auto;
-  }
-}
-
 .filtres .resume {
   margin: 0 0 0.45rem;
   font-size: var(--taille-sm);
@@ -42,7 +21,7 @@
   color: var(--texte-secondaire);
 }
 
-.tableau td button {
+.tableau td button:not(.pastille-etat) {
   background: var(--surface);
   border-color: var(--bordure-forte);
   color: var(--texte);
@@ -57,4 +36,469 @@
   margin: 0;
   padding-left: 1.1rem;
   font-size: var(--taille-sm);
+}
+
+/* ---------- En-tête : bouton d'ajout à droite ---------- */
+.entete-formulaire {
+  max-width: none;
+
+  .nouvelle {
+    margin-left: auto;
+    flex: none;
+  }
+}
+
+/* ---------- Création / modification ---------- */
+.panneau-ressource {
+  margin-bottom: 1.5rem;
+  padding: 1.2rem 1.3rem;
+  border: 1px solid var(--bordure);
+  border-top: 4px solid var(--olive);
+  border-radius: var(--rayon-lg);
+  background: var(--degrade-sauge);
+  box-shadow: var(--ombre);
+  animation: apparition-formulaire 0.3s ease both;
+
+  h2 {
+    margin: 0 0 0.8rem;
+    font-size: var(--taille-lg);
+  }
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+
+  legend {
+    margin-bottom: 0.4rem;
+    font-size: var(--taille-sm);
+    font-weight: 600;
+  }
+}
+
+.pastille-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--taille-sm);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.actif {
+    border-color: var(--olive);
+    background: var(--olive);
+    color: var(--sur-accent);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--olive);
+    outline-offset: 2px;
+  }
+
+  fieldset:disabled & {
+    cursor: default;
+    opacity: 0.75;
+  }
+}
+
+.champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  align-items: start;
+  gap: 0.9rem;
+
+  input {
+    box-sizing: border-box;
+    height: 2.75rem;
+  }
+
+  label {
+    display: grid;
+    align-content: start;
+    gap: 0.3rem;
+    font-size: var(--taille-sm);
+    font-weight: 600;
+  }
+
+  small {
+    font-weight: 400;
+    color: var(--texte-secondaire);
+  }
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.pastille-statut {
+  padding: 0.2rem 0.6rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte-secondaire);
+  font-size: var(--taille-xs);
+  font-weight: 500;
+  box-shadow: none;
+
+  &.actif {
+    border-color: var(--olive);
+    background: var(--olive);
+    color: var(--sur-accent);
+  }
+}
+
+.actions-panneau {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+/* ---------- Onglets et filtres par type ---------- */
+.onglets {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-attenuee);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--texte-secondaire);
+    box-shadow: none;
+    font-weight: 500;
+
+    &.actif {
+      background: var(--surface);
+      color: var(--titre);
+      box-shadow: var(--ombre);
+    }
+  }
+}
+
+.filtres-types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+
+  .recherche {
+    flex: 0 1 14rem;
+    margin-left: auto;
+    border-radius: 999px;
+  }
+}
+
+.puce-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: var(--taille-sm);
+  font-weight: 500;
+  box-shadow: none;
+
+  span {
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--accent-doux);
+    font-size: var(--taille-xs);
+  }
+
+  &.actif {
+    border-color: var(--olive);
+    background: var(--olive);
+    color: var(--sur-accent);
+
+    span {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+}
+
+/* ---------- Inventaire ---------- */
+.ressource {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  strong {
+    display: block;
+    color: var(--titre);
+  }
+}
+
+.icone-type {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent-doux);
+  color: var(--olive);
+}
+
+.detail {
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+}
+
+tr.hors-service .icone-type {
+  background: var(--danger-doux);
+  color: var(--danger);
+}
+
+.etats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+// État d'une ressource : vert en marche, ocre en maintenance, rouge hors service.
+.pastille-etat {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte-secondaire);
+  font-size: var(--taille-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+
+  &:hover:not(:disabled):not(.actif) {
+    background: var(--surface-attenuee);
+    color: var(--titre);
+    transform: none;
+  }
+
+  &.actif.etat-DISPONIBLE {
+    border-color: var(--olive);
+    background: var(--olive);
+    color: var(--sur-accent);
+  }
+
+  &.actif.etat-MAINTENANCE {
+    border-color: #b08a3e;
+    background: #b08a3e;
+    color: #fff;
+  }
+
+  &.actif.etat-INDISPONIBLE {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+  }
+}
+
+.actions-ligne {
+  white-space: nowrap;
+  text-align: right;
+
+  button + button {
+    margin-left: 0.35rem;
+  }
+}
+
+.bouton-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  vertical-align: middle;
+}
+
+.ligne-calendrier td {
+  background: var(--surface-attenuee);
+}
+
+.calendrier li {
+  margin: 0.2rem 0;
+}
+
+/* ---------- Calendrier de la semaine ---------- */
+.navigation-semaine {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+
+  strong {
+    margin-left: 0.5rem;
+    color: var(--titre);
+  }
+}
+
+.planning {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1.3fr) repeat(var(--nb-jours), minmax(6.5rem, 1fr));
+  overflow-x: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+
+  > div {
+    min-height: 3rem;
+    padding: 0.4rem;
+    border-bottom: 1px solid var(--bordure);
+    border-left: 1px solid var(--bordure);
+  }
+}
+
+.entete-planning {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--surface-attenuee);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  text-align: center;
+  text-transform: capitalize;
+  color: var(--titre);
+
+  small {
+    font-weight: 400;
+    color: var(--texte-secondaire);
+    text-transform: none;
+  }
+
+  &.coin {
+    border-left: 0 !important;
+    text-align: left;
+  }
+
+  &.aujourdhui {
+    background: var(--accent-doux);
+    color: var(--olive);
+  }
+}
+
+.nom-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-left: 0 !important;
+  font-size: var(--taille-sm);
+  color: var(--titre);
+
+  &.hors-service {
+    color: var(--danger);
+  }
+}
+
+.case {
+  &.aujourdhui {
+    background: rgba(96, 119, 67, 0.05);
+  }
+
+  // Ressource indisponible : hachures, elle ne peut pas être planifiée.
+  &.hors-service {
+    background: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(168, 67, 47, 0.07) 6px 12px);
+  }
+}
+
+.tournee-case {
+  display: block;
+  padding: 0.3rem 0.45rem;
+  border-left: 3px solid var(--sauge);
+  border-radius: var(--rayon-sm);
+  background: var(--accent-doux);
+  font-size: var(--taille-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--titre);
+
+  small {
+    display: block;
+    font-weight: 400;
+    color: var(--texte-secondaire);
+  }
+
+  &.statut-EN_COURS {
+    border-left-color: var(--olive);
+    background: rgba(96, 119, 67, 0.22);
+  }
+
+  &.statut-TERMINEE {
+    border-left-color: var(--tan);
+    background: rgba(195, 174, 131, 0.25);
+    opacity: 0.85;
+  }
+}
+
+.etat-case {
+  display: block;
+  font-size: var(--taille-xs);
+  font-style: italic;
+  color: var(--danger);
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+
+  .tournee-case,
+  .etat-case {
+    display: inline-block;
+  }
+}
+
+/* ---------- Confirmation ---------- */
+.avertissement {
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--rayon);
+  background: var(--danger-doux);
+  color: var(--danger);
+  font-size: var(--taille-sm);
+}
+
+.recapitulatif {
+  margin: 0.6rem 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--bordure);
+    text-transform: capitalize;
+  }
 }

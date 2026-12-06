@@ -126,6 +126,12 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
   `DISPONIBLE` (→ `AFFECTE`), puis envoie une `Notification` à chaque
   agriculteur concerné. `demarrer()` bascule aussi les récoltes liées en
   `EN_COURS`. `terminer()`/`annuler()` libèrent les ressources.
+- **Responsable logistique** (« Ressources ») : inventaire filtrable par
+  type (ouvriers saisonniers, tracteurs, bennes, matériel), attributs propres
+  à chaque type (capacité d'une benne, immatriculation, nature et quantité du
+  matériel), état modifiable en un clic (en marche / maintenance / hors
+  service) avec avertissement et notification des tournées à venir
+  concernées, et calendrier hebdomadaire ressources × jours.
 - **Chef d'équipe** (« Mes tournées ») : démarre sa tournée le jour prévu,
   enregistre l'avancement et les quantités au fil de l'eau, signale l'état de
   chaque verger (`EN_COURS_RECOLTE` / `PROBLEME_SIGNALE`, route limitée à sa

@@ -56,6 +56,13 @@ public interface TourneeRepository extends MongoRepository<Tournee, String> {
     List<Tournee> findByRessourcesAffecteesRessourceIdOrderByDateTourneeAsc(String ressourceId);
 
     /**
+     * Tournées d'une ressource à partir d'un jour : égalité sur ressourceId puis intervalle
+     * sur dateTournee, servi par l'index ressource_date_idx dans l'ordre ESR.
+     */
+    List<Tournee> findByRessourcesAffecteesRessourceIdAndDateTourneeGreaterThanEqualOrderByDateTourneeAsc(
+            String ressourceId, Instant depuis);
+
+    /**
      * Égalité sur ressourcesAffectees.ressourceId puis plage sur dateTournee :
      * servie par l'index multikey existant {ressourcesAffectees.ressourceId:1,
      * dateTournee:1} (même préfixe que le calendrier d'une ressource). Le

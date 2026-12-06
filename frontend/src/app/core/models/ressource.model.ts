@@ -38,6 +38,18 @@ export interface DisponibiliteRessource {
   disponible: boolean;
   motif?: string;
   tourneeId?: string;
+  attributsSpecifiques?: Record<string, unknown>;
+}
+
+export interface UpdateRessourceRequest {
+  libelle: string;
+  attributsSpecifiques?: Record<string, unknown>;
+}
+
+/** Réponse d'un changement de statut : tournées à venir qui comptent encore sur la ressource. */
+export interface ChangementStatutRessource {
+  ressource: Ressource;
+  tourneesImpactees: { id: string; dateTournee: string; statut: StatutTournee }[];
 }
 
 /** Calendrier d'une ressource : une entrée par tournée où elle est affectée. */

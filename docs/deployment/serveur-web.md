@@ -119,6 +119,37 @@ en boucle). `proxy_ignore_headers Cache-Control Expires;` sur cette seule locati
 nginx de décider uniquement via `proxy_cache_valid`, sans changer l'en-tête réellement
 renvoyé au client.
 
+## Piège nginx rencontré : SNI envoyé vers le backend via un `upstream` nommé
+
+```nginx
+proxy_pass ${BACKEND_SCHEME}://backend;   # "backend" = nom de l'upstream, pas un hostname
+proxy_ssl_server_name on;
+proxy_ssl_name ${BACKEND_HOST};            # sans cette ligne : 502 systématique en mode Render
+```
+
+`proxy_ssl_server_name on;` envoie en SNI la valeur de `$proxy_host` — qui vaut le **nom
+littéral écrit dans `proxy_pass`** (ici `backend`, le nom du bloc `upstream` de
+`global.conf.template`), pas l'adresse réelle `${BACKEND_HOST}:${BACKEND_PORT}` qu'il
+contient. En mode Render, ça envoyait donc le SNI `backend` à l'edge Render (routage par SNI
+sur `*.onrender.com`), qui ne reconnaît pas ce nom → handshake TLS cassé → `502 Bad Gateway`
+sur toute route proxifiée, y compris `/api/auth/login` (symptôme constaté : connexion
+impossible avec un 502, alors que le backend était bien `Live` sur Render). `proxy_ssl_name`
+force le SNI réel indépendamment du nom de l'`upstream`, sans renoncer à celui-ci ni à
+`keepalive` (point #20). En mode local (`BACKEND_SCHEME=http`), cette directive est inerte :
+aucun TLS n'est négocié vers `backend:8083`.
+
+**Limite connue, assumée** : `${BACKEND_HOST}`/`${BACKEND_PORT}` ne sont résolus par nginx
+qu'**une seule fois**, au démarrage du conteneur (`envsubst` à l'entrypoint, résolution DNS de
+l'adresse de l'`upstream` ensuite mise en cache par nginx pour la durée de son process). Si
+l'IP derrière l'edge Render change après coup (rotation d'infrastructure côté Render), le
+backend reste joignable par son hostname mais le `502` peut réapparaître côté frontend tant
+que nginx n'a pas refait cette résolution. **Solution immédiate** : redémarrer (`Restart`)
+le service `oliveconnect-frontend` sur le Dashboard Render — nginx redémarre et resout
+`BACKEND_HOST` à nouveau. Solution plus robuste mais non retenue ici : `resolver` + variable
+dans `proxy_pass` (force une résolution DNS périodique au lieu d'un `upstream` statique), au
+prix du `keepalive` vers le backend (point #20) — un `upstream` est nécessaire pour `keepalive`,
+un `proxy_pass` basé sur une variable résolue dynamiquement ne le permet pas.
+
 ## IP réelle derrière Render (mode `render` uniquement)
 
 ```nginx

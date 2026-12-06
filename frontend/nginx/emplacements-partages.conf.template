@@ -70,6 +70,13 @@ location ~ /\. {
 location = /actuator/health {
     proxy_pass ${BACKEND_SCHEME}://backend;
     proxy_ssl_server_name on;
+    # proxy_ssl_name : $proxy_host (SNI par défaut de proxy_ssl_server_name) vaut le nom
+    # littéral écrit dans proxy_pass ("backend", le nom de l'upstream), pas l'adresse réelle
+    # à l'intérieur de l'upstream (${BACKEND_HOST}) — piège documenté dans
+    # docs/deployment/serveur-web.md. Sans cette ligne, en mode Render, le SNI envoyé serait
+    # "backend" au lieu du vrai hostname du backend, que l'edge Render (routage par SNI,
+    # *.onrender.com) ne reconnaît pas -> 502.
+    proxy_ssl_name ${BACKEND_HOST};
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header X-Frame-Options;
     proxy_http_version 1.1;
@@ -113,6 +120,7 @@ location ^~ /api/auth/ {
     limit_req zone=zone_auth burst=5 nodelay;
     proxy_pass ${BACKEND_SCHEME}://backend;
     proxy_ssl_server_name on;
+    proxy_ssl_name ${BACKEND_HOST};
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header X-Frame-Options;
     proxy_http_version 1.1;
@@ -141,6 +149,7 @@ location = /api/vergers/public/carte {
     limit_req zone=zone_api burst=20 nodelay;
     proxy_pass ${BACKEND_SCHEME}://backend;
     proxy_ssl_server_name on;
+    proxy_ssl_name ${BACKEND_HOST};
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header X-Frame-Options;
     proxy_http_version 1.1;
@@ -155,6 +164,7 @@ location ^~ /api/ {
     limit_req zone=zone_api burst=20 nodelay;
     proxy_pass ${BACKEND_SCHEME}://backend;
     proxy_ssl_server_name on;
+    proxy_ssl_name ${BACKEND_HOST};
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header X-Frame-Options;
     proxy_http_version 1.1;

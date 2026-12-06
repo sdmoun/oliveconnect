@@ -12,8 +12,8 @@ public class Pressoir {
 
     private String nom;
     private GeoJsonPoint localisation;
-    private double capaciteTotale;
-    private double capaciteDisponible;
+    /** Kilogrammes d'olives que le pressoir peut recevoir par jour (le compteur du jour est dans chargesPressoir). */
+    private double capaciteJournaliere;
     private String responsablePressoirId;
 
     public Pressoir() {
@@ -43,20 +43,12 @@ public class Pressoir {
         this.localisation = localisation;
     }
 
-    public double getCapaciteTotale() {
-        return capaciteTotale;
+    public double getCapaciteJournaliere() {
+        return capaciteJournaliere;
     }
 
-    public void setCapaciteTotale(double capaciteTotale) {
-        this.capaciteTotale = capaciteTotale;
-    }
-
-    public double getCapaciteDisponible() {
-        return capaciteDisponible;
-    }
-
-    public void setCapaciteDisponible(double capaciteDisponible) {
-        this.capaciteDisponible = capaciteDisponible;
+    public void setCapaciteJournaliere(double capaciteJournaliere) {
+        this.capaciteJournaliere = capaciteJournaliere;
     }
 
     public String getResponsablePressoirId() {

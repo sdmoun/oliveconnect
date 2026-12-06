@@ -1,5 +1,6 @@
 package com.oliveconnect.pressoir.controller;
 
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.pressoir.dto.CreatePressoirRequest;
 import com.oliveconnect.pressoir.dto.CreateReceptionRequest;
 import com.oliveconnect.pressoir.dto.PressoirResponse;
@@ -15,8 +16,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -39,17 +43,25 @@ public class PressoirController {
     @PreAuthorize("hasRole('ADMINISTRATEUR')")
     public ResponseEntity<PressoirResponse> create(@Valid @RequestBody CreatePressoirRequest request) {
         Pressoir created = pressoirService.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(PressoirResponse.from(created));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(PressoirResponse.from(created, FuseauMetier.jour(Instant.now()), 0));
     }
 
+    /** Pressoirs et leur charge pour le jour demandé (aujourd'hui, fuseau métier, par défaut). */
     @GetMapping
-    public List<PressoirResponse> findAll() {
-        return pressoirService.findAll().stream().map(PressoirResponse::from).toList();
+    public List<PressoirResponse> findAll(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate jour) {
+        return pressoirService.vuesDuJour(jourOuAujourdhui(jour));
     }
 
     @GetMapping("/{id}")
-    public PressoirResponse findById(@PathVariable String id) {
-        return PressoirResponse.from(pressoirService.findById(id));
+    public PressoirResponse findById(@PathVariable String id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate jour) {
+        return pressoirService.vueDuJour(id, jourOuAujourdhui(jour));
+    }
+
+    private static LocalDate jourOuAujourdhui(LocalDate jour) {
+        return jour != null ? jour : FuseauMetier.jour(Instant.now());
     }
 
     @PostMapping("/{id}/receptions")

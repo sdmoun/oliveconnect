@@ -1,91 +1,224 @@
 <section class="page">
-  <h1>Réceptions au pressoir</h1>
-
-  @if (estResponsablePressoir()) {
-    @if (pressoirs()[0]; as monPressoir) {
-      <p class="mon-pressoir">
-        Pressoir : <strong>{{ monPressoir.nom }}</strong>
-        ({{ monPressoir.capaciteDisponible }} / {{ monPressoir.capaciteTotale }} kg)
-      </p>
-    }
-  } @else if (pressoirs().length === 0) {
-    <p class="vide">Aucun pressoir enregistré.</p>
-  } @else {
-    <div class="selecteur-pressoir">
-      @for (pressoir of pressoirs(); track pressoir.id) {
-        <button
-          type="button"
-          [class.actif]="pressoirSelectionne() === pressoir.id"
-          (click)="selectionnerPressoir(pressoir.id)"
-        >
-          {{ pressoir.nom }} ({{ pressoir.capaciteDisponible }} / {{ pressoir.capaciteTotale }} kg)
-        </button>
-      }
+  <header class="entete-formulaire">
+    <span class="pastille-formulaire"><app-icone nom="pressoir" [taille]="24" /></span>
+    <div>
+      <h1>Réceptions au pressoir</h1>
+      <p>Pesez chaque benne à son arrivée : la capacité du pressoir et l’historique se mettent à jour.</p>
     </div>
+  </header>
+
+  @if (!estResponsablePressoir()) {
+    @if (pressoirs().length === 0) {
+      <p class="vide">Aucun pressoir enregistré.</p>
+    } @else if (pressoirs().length > 1) {
+      <!-- Plusieurs pressoirs : recherche par nom, filtre « de la place aujourd'hui », tri par place libre -->
+      <section class="recherche-pressoirs" aria-label="Choix du pressoir">
+        <div class="barre-recherche">
+          <label class="champ-recherche">
+            <span class="visuellement-cache">Rechercher un pressoir</span>
+            <app-icone nom="pressoir" [taille]="18" />
+            <input
+              class="saisie-recherche"
+              type="search"
+              placeholder="Rechercher un pressoir par nom…"
+              [value]="recherche()"
+              (input)="recherche.set($any($event.target).value)"
+            />
+          </label>
+          <label class="case">
+            <input type="checkbox" [checked]="seulementAvecPlace()" (change)="seulementAvecPlace.set($any($event.target).checked)" />
+            Avec de la place aujourd’hui
+          </label>
+          <span class="compte" aria-live="polite">
+            {{ pressoirsFiltres().length }} / {{ pressoirs().length }} pressoir{{ pressoirs().length > 1 ? 's' : '' }}
+          </span>
+        </div>
+
+        @if (pressoirsFiltres().length === 0) {
+          <p class="vide">Aucun pressoir ne correspond à « {{ recherche() }} ».</p>
+        } @else {
+          <div class="cartes-pressoirs">
+            @for (p of pressoirsFiltres(); track p.id) {
+              <button
+                type="button"
+                class="carte-pressoir"
+                [class.actif]="pressoirSelectionne() === p.id"
+                [class.plein]="p.capaciteRestanteDuJour <= 0"
+                [attr.aria-pressed]="pressoirSelectionne() === p.id"
+                (click)="selectionnerPressoir(p.id)"
+              >
+                <span class="nom">{{ p.nom }}</span>
+                <span class="mini-jauge" aria-hidden="true">
+                  <span [style.width.%]="tauxOccupation(p) * 100"></span>
+                </span>
+                <span class="place">
+                  @if (p.capaciteRestanteDuJour > 0) {
+                    <strong>{{ p.capaciteRestanteDuJour | number: '1.0-0' : 'fr-FR' }} kg</strong> libres aujourd’hui
+                  } @else {
+                    <strong>Complet</strong> aujourd’hui
+                  }
+                </span>
+                <span class="capacite-jour">Capacité : {{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
   }
 
   @if (erreur() && !pressoirSelectionne()) {
     <p class="erreur" role="alert">{{ erreur() }}</p>
   }
 
-  @if (pressoirSelectionne()) {
-    <form class="formulaire" [formGroup]="form" (ngSubmit)="enregistrer()">
+  @if (pressoir(); as p) {
+    <!-- Tableau de bord du pressoir : capacité, total reçu, répartition par qualité -->
+    <div class="indicateurs">
+      <article class="indicateur capacite" [class.sature]="sature()">
+        <span class="libelle">Capacité aujourd’hui · {{ p.nom }}</span>
+        <span class="valeur">{{ p.capaciteRestanteDuJour | number: '1.0-0' : 'fr-FR' }} kg <small>libres</small></span>
+        <div
+          class="jauge"
+          role="meter"
+          aria-label="Occupation du pressoir"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="occupation() * 100 | number: '1.0-0'"
+        >
+          <span class="remplissage" [style.width.%]="occupation() * 100"></span>
+        </div>
+        <span class="detail">
+          {{ p.poidsRecuDuJour | number: '1.0-0' : 'fr-FR' }} kg reçus sur {{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour
+          @if (p.capaciteRestanteDuJour <= 0) {
+            — complet pour aujourd’hui
+          } @else if (sature()) {
+            — bientôt complet
+          }
+        </span>
+      </article>
+
+      <article class="indicateur">
+        <span class="libelle">Olives reçues (historique)</span>
+        <span class="valeur">{{ totalRecu() | number: '1.0-0' : 'fr-FR' }} kg</span>
+        <span class="detail">
+          {{ receptions().length }} benne{{ receptions().length > 1 ? 's' : '' }} pesée{{ receptions().length > 1 ? 's' : '' }},
+          dont {{ bennesDuJour() }} aujourd’hui
+        </span>
+      </article>
+
+      <article class="indicateur">
+        <span class="libelle">Répartition par qualité</span>
+        <div class="repartition" aria-hidden="true">
+          @for (q of repartitionQualite(); track q.qualite) {
+            <span [class]="'segment qualite-' + q.qualite" [style.flex-grow]="q.poids"></span>
+          }
+        </div>
+        <ul class="legende-qualite">
+          @for (q of repartitionQualite(); track q.qualite) {
+            <li>
+              <span [class]="'puce qualite-' + q.qualite"></span>
+              {{ labelsQualite[q.qualite] }} <strong>{{ q.part * 100 | number: '1.0-0' }} %</strong>
+            </li>
+          }
+        </ul>
+      </article>
+    </div>
+
+    <form class="formulaire" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
       <label for="tourneeId">Tournée</label>
       <select id="tourneeId" formControlName="tourneeId">
-        <option value="" disabled selected>Choisir une tournée</option>
-        @for (tournee of tournees(); track tournee.id) {
-          <option [value]="tournee.id">
-            {{ tournee.dateTournee | date: 'short' }} — {{ tournee.chefEquipeNom }} ({{ tournee.statut }})
+        <option value="" disabled>Choisir une tournée</option>
+        @for (t of tournees(); track t.id) {
+          <option [value]="t.id">
+            {{ t.dateTournee | date: 'EEEE d MMMM' : '+0100' : 'fr-FR' }} — {{ t.chefEquipeNom }} ({{ labelsStatut[t.statut] }})
           </option>
         }
       </select>
       @if (tournees().length === 0) {
-        <p class="vide">Aucune tournée en cours ou terminée pour le moment.</p>
+        <p class="aide">Aucune tournée en cours ou terminée pour le moment.</p>
+      }
+
+      @if (tourneeChoisie(); as t) {
+        <p class="resume-tournee">
+          <app-icone nom="tournee" [taille]="16" />
+          Attendu : <strong>{{ t.poidsAttendu | number: '1.0-0' : 'fr-FR' }} kg</strong>
+          · déjà reçu ici : <strong>{{ poidsDejaRecu() | number: '1.0-0' : 'fr-FR' }} kg</strong>
+          · {{ t.bennes.length }} benne{{ t.bennes.length > 1 ? 's' : '' }} affectée{{ t.bennes.length > 1 ? 's' : '' }}
+        </p>
       }
 
       <label for="benneRessourceId">Benne</label>
       <select id="benneRessourceId" formControlName="benneRessourceId">
-        <option value="" disabled selected>Choisir une benne</option>
-        @for (benne of bennes(); track benne.id) {
-          <option [value]="benne.id">{{ benne.libelle }}</option>
+        <option value="" disabled>{{ tourneeChoisie() ? 'Choisir une benne' : 'Choisissez d’abord une tournée' }}</option>
+        @for (b of bennesAReceptionner(); track b.id) {
+          <option [value]="b.id">{{ b.libelle }}</option>
         }
       </select>
+      @if (tourneeChoisie() && bennesAReceptionner().length === 0) {
+        <p class="aide">Toutes les bennes de cette tournée ont déjà été pesées.</p>
+      }
 
-      <label for="poids">Poids (kg)</label>
-      <input id="poids" type="number" formControlName="poids" />
+      <label for="poids">Poids pesé (kg)</label>
+      <input id="poids" type="number" min="1" step="1" inputmode="decimal" formControlName="poids" placeholder="ex. 850" />
+      <p class="aide">
+        Capacité restante aujourd’hui : {{ p.capaciteRestanteDuJour | number: '1.0-0' : 'fr-FR' }} kg
+        sur {{ p.capaciteJournaliere | number: '1.0-0' : 'fr-FR' }} kg/jour.
+      </p>
 
-      <label for="qualite">Qualité</label>
-      <select id="qualite" formControlName="qualite">
-        @for (qualite of qualites; track qualite) {
-          <option [value]="qualite">{{ qualite }}</option>
-        }
-      </select>
+      <fieldset class="choix-qualite">
+        <legend>Qualité des olives</legend>
+        <div class="options-qualite">
+          @for (q of qualites; track q) {
+            <label [class]="'option-qualite qualite-' + q" [class.choisie]="form.controls.qualite.value === q">
+              <input type="radio" name="qualite" [value]="q" [checked]="form.controls.qualite.value === q" (change)="choisirQualite(q)" />
+              <span class="puce"></span>
+              {{ labelsQualite[q] }}
+            </label>
+          }
+        </div>
+      </fieldset>
 
       @if (erreur()) {
         <p class="erreur" role="alert">{{ erreur() }}</p>
       }
 
-      <button type="submit">Enregistrer la réception</button>
+      <button type="submit" [disabled]="envoiEnCours()">
+        {{ envoiEnCours() ? 'Enregistrement…' : 'Enregistrer la réception' }}
+      </button>
     </form>
 
-    <h2>Historique</h2>
-    <table class="tableau">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Poids</th>
-          <th>Qualité</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (reception of receptions(); track reception.id) {
+    <h2>Historique des réceptions</h2>
+    @if (receptions().length === 0) {
+      <p class="vide">Aucune benne reçue pour le moment.</p>
+    } @else {
+      <table class="tableau">
+        <thead>
           <tr>
-            <td>{{ reception.dateReception | date: 'short' }}</td>
-            <td>{{ reception.poids }} kg</td>
-            <td>{{ reception.qualite }}</td>
+            <th>Date</th>
+            <th>Tournée</th>
+            <th>Benne</th>
+            <th class="nombre">Poids</th>
+            <th>Qualité</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (r of receptions(); track r.id) {
+            <tr>
+              <td>{{ r.dateReception | date: "d MMM y 'à' HH:mm" : '+0100' : 'fr-FR' }}</td>
+              <td>
+                @if (tourneesParId().get(r.tourneeId); as t) {
+                  {{ t.dateTournee | date: 'd MMM' : '+0100' : 'fr-FR' }} · {{ t.chefEquipeNom }}
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ libelleBenne(r) }}</td>
+              <td class="nombre">{{ r.poids | number: '1.0-0' : 'fr-FR' }} kg</td>
+              <td><span [class]="'badge qualite-' + r.qualite">{{ labelsQualite[r.qualite] }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
   }
 </section>

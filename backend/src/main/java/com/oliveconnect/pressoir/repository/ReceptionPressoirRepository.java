@@ -10,4 +10,6 @@ public interface ReceptionPressoirRepository extends MongoRepository<ReceptionPr
     List<ReceptionPressoir> findByPressoirIdOrderByDateReceptionDesc(String pressoirId);
 
     List<ReceptionPressoir> findByTourneeId(String tourneeId);
+
+    boolean existsByTourneeIdAndBenneRessourceId(String tourneeId, String benneRessourceId);
 }

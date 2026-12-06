@@ -8,7 +8,8 @@ public record PressoirImportDto(
         String nom,
         Double longitude,
         Double latitude,
-        Double capaciteTotale
+        /** Capacité nominale en kg/jour, appliquée à la création du pressoir. */
+        Double capaciteJournaliere
 ) {
     public List<String> erreursConformite() {
         List<String> erreurs = new ArrayList<>();
@@ -25,10 +26,10 @@ public record PressoirImportDto(
         } else if (latitude < -90 || latitude > 90) {
             erreurs.add("latitude hors limites [-90, 90]");
         }
-        if (capaciteTotale == null) {
-            erreurs.add("capaciteTotale obligatoire");
-        } else if (capaciteTotale <= 0) {
-            erreurs.add("capaciteTotale doit être positive");
+        if (capaciteJournaliere == null) {
+            erreurs.add("capaciteJournaliere obligatoire");
+        } else if (capaciteJournaliere <= 0) {
+            erreurs.add("capaciteJournaliere doit être positive");
         }
         return erreurs;
     }

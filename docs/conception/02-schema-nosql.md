@@ -21,6 +21,7 @@ natifs, pour rester compatibles avec les projections légères et les index.
 | 8 | `ressources` | métier | centaines, stable |
 | 9 | `pressoirs` | référentiel | quelques unités |
 | 10 | `receptionsPressoir` | métier, forte écriture | plusieurs/tournée |
+| 10 bis | `chargesPressoir` | compteur pré-calculé (motif Computed) | un document par pressoir et par jour |
 | 11 | `notifications` | métier, volatile | forte écriture, TTL |
 | 12 | `donneesMeteo` | **time series** | très forte écriture |
 | 13 | `donneesCapteurMaturite` | **time series** | très forte écriture |
@@ -410,10 +411,66 @@ circulaire : les parcelles copient un **instantané dénormalisé**
     s'appuyer sur une lecture applicative.
 
 ### 2.8 `pressoirs`
-Référentiel minuscule (quelques unités). `capaciteDisponible` est un champ
-mis à jour fréquemment par incrément atomique (`$inc`) plutôt que recalculé,
-pour éviter les lectures-avant-écriture concurrentes.
+```json
+{ "_id": ObjectId, "nom": "Pressoir Sfax Centre", "localisation": GeoJSON Point,
+  "capaciteJournaliere": 5000, "responsablePressoirId": ObjectId }
+```
+Référentiel minuscule (quelques unités). La capacité d'un pressoir est
+**journalière** (kg qu'il peut recevoir par jour) : elle ne diminue pas au fil
+des réceptions, c'est le compteur du jour (`chargesPressoir`, §2.8 bis) qui
+progresse. `capaciteJournaliere` est fixée par le référentiel à la création,
+puis mise à jour par la donnée dynamique `capacite-pressoirs.json` (ex.
+capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
+- **Migration** (`DatabaseBootstrap.migrerCapaciteJournalierePressoirs`) :
+  l'ancien modèle (`capaciteTotale` + `capaciteDisponible` décrémentée) est
+  converti par un `updateMany` avec `$rename` (capaciteTotale →
+  capaciteJournaliere) et `$unset` (capaciteDisponible). Idempotente.
 - **Index** : aucun nécessaire au-delà de `_id`.
+
+### 2.8 bis `chargesPressoir`
+```json
+{ "_id": ObjectId, "pressoirId": "…", "jour": "2026-12-06", "poidsRecu": 350.0 }
+```
+- **Motif Computed** (pré-calcul) : la somme des poids reçus par un pressoir
+  dans la journée est tenue à jour à chaque réception (`$inc`) au lieu d'être
+  recalculée en sommant `receptionsPressoir` à chaque lecture. Lecture d'un
+  seul document par pressoir pour l'écran, et surtout **contrôle atomique** :
+  - **Pourquoi pas un simple champ dans `pressoirs`** : il faudrait le remettre
+    à zéro chaque jour (tâche planifiée, risque d'oubli ou de course avec une
+    réception à minuit). Un document par jour repart naturellement de zéro, et
+    l'historique des charges est conservé.
+  - **Pourquoi pas une agrégation sur `receptionsPressoir`** : un `$sum` lu
+    puis comparé à la capacité laisse deux réceptions simultanées passer le
+    contrôle toutes les deux. L'atomicité MongoDB porte sur **un** document :
+    il faut que la condition et l'incrément visent le même.
+- **Réservation** (`PressoirService.reserverCapacite`) :
+  1. `updateOne({pressoirId, jour}, {$setOnInsert: {poidsRecu: 0}}, {upsert: true})`
+     crée le compteur au premier passage de la journée. Si deux réceptions le
+     créent en même temps, l'index unique fait échouer la seconde insertion
+     (`DuplicateKeyException`, ignorée : le document existe).
+  2. `updateOne({pressoirId, jour, poidsRecu: {$lte: capacite − poids}}, {$inc: {poidsRecu: poids}})` :
+     condition et incrément en une seule opération. Si la capacité du jour
+     serait dépassée, aucun document ne correspond (`matchedCount = 0`), rien
+     n'est modifié et la réception est refusée (409). Test de concurrence :
+     20 réservations de 100 kg en parallèle sur 1 000 kg/jour → exactement 10
+     acceptées.
+- `jour` : date au fuseau métier Africa/Tunis, au format ISO `aaaa-mm-jj`
+  (comparable et lisible ; une pesée à 00 h 30 compte pour le jour qui
+  commence, pas pour la veille en UTC).
+- **Index** : `{pressoirId: 1, jour: 1}` **unique** — sert l'upsert, le
+  contrôle conditionnel (égalité sur les deux champs) et garantit un seul
+  compteur par pressoir et par jour. La lecture de l'écran
+  (`findByJourAndPressoirIdIn`) filtre `jour` par égalité et `pressoirId` par
+  `$in` sur quelques pressoirs ; la collection reste minuscule (pressoirs ×
+  jours de saison).
+- **Réconciliation** (`DatabaseBootstrap.reconstruireChargesPressoir`, au
+  démarrage) : pipeline `$group` sur `receptionsPressoir` par (pressoirId,
+  `$dateToString` au fuseau Africa/Tunis) avec `$sum` des poids, puis `$merge`
+  dans `chargesPressoir` sur `{pressoirId, jour}` (`whenMatched: "replace"`).
+  Idempotente ; elle reconstruit les compteurs depuis la source de vérité
+  (les réceptions) et répare un compteur qui aurait divergé. `$merge` exige
+  l'index unique sur les champs de `on`, d'où son exécution après la création
+  des index.
 
 ### 2.9 `receptionsPressoir`
 ```json
@@ -432,6 +489,18 @@ pour éviter les lectures-avant-écriture concurrentes.
 - **Validateur `$jsonSchema`** : `tourneeId`, `pressoirId`, `benneRessourceId`,
   `poids`, `qualite`, `dateReception` obligatoires ; `poids` strictement
   positif ; `qualite` restreinte à l'énumération `QualiteOlive`.
+- **Règle « une pesée par benne et par tournée »**
+  (`ReceptionPressoirService.enregistrer`) : `existsByTourneeIdAndBenneRessourceId`
+  avant le décrément de capacité, servi par l'index `{tourneeId: 1}` (au plus
+  quelques réceptions par tournée, la benne est filtrée parmi elles). Sans cette
+  règle, une benne saisie deux fois serait comptée deux fois (capacité et
+  historique faussés).
+- **Écran Réceptions** : `GET /api/tournees/recevables` renvoie pour chaque
+  tournée EN_COURS/TERMINEE ses bennes (`{id, libelle}`) et le `poidsAttendu`
+  (somme des `quantiteRecoltee` si saisies, sinon `quantiteEstimee`). Les
+  libellés et les quantités viennent de deux lectures groupées (`$in` sur
+  `ressources` et `recoltes`), sans N+1. Le formulaire ne propose donc que les
+  bennes de la tournée choisie qui n'ont pas encore été pesées.
 
 ### 2.10 `notifications`
 ```json

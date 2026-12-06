@@ -10,12 +10,13 @@ export class PressoirService {
 
   constructor(private readonly http: HttpClient) {}
 
-  findAll(): Observable<Pressoir[]> {
-    return this.http.get<Pressoir[]>(this.baseUrl);
+  /** Pressoirs et leur charge du jour demandé (aaaa-mm-jj) ; aujourd'hui si omis. */
+  findAll(jour?: string): Observable<Pressoir[]> {
+    return this.http.get<Pressoir[]>(this.baseUrl, { params: jour ? { jour } : {} });
   }
 
-  findById(id: string): Observable<Pressoir> {
-    return this.http.get<Pressoir>(`${this.baseUrl}/${id}`);
+  findById(id: string, jour?: string): Observable<Pressoir> {
+    return this.http.get<Pressoir>(`${this.baseUrl}/${id}`, { params: jour ? { jour } : {} });
   }
 
   receptionsDuPressoir(pressoirId: string): Observable<ReceptionPressoir[]> {

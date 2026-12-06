@@ -226,8 +226,12 @@ classDiagram
       +String id
       +String nom
       +GeoPoint localisation
-      +double capaciteTotale
-      +double capaciteDisponible
+      +double capaciteJournaliere
+    }
+    class ChargePressoir {
+      +String id
+      +Date jour
+      +double poidsRecu
     }
     class ReceptionPressoir {
       +String id
@@ -245,6 +249,7 @@ classDiagram
     ResponsablePressoir "1" --> "1" Pressoir : gère
     Tournee "1" --> "0..*" ReceptionPressoir : livre
     Pressoir "1" --> "0..*" ReceptionPressoir : enregistre
+    Pressoir "1" --> "0..*" ChargePressoir : charge du jour
     ReceptionPressoir --> QualiteOlive : qualite
 
     %% ===================== NOTIFICATIONS =====================

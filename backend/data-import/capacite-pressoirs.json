@@ -1,4 +1,4 @@
 [
-  { "nom": "Pressoir Sfax Centre", "capaciteDisponible": 4200 },
-  { "nom": "Pressoir Sfax Sud", "capaciteDisponible": 3500 }
+  { "nom": "Pressoir Sfax Centre", "capaciteJournaliere": 4200 },
+  { "nom": "Pressoir Sfax Sud", "capaciteJournaliere": 3500 }
 ]

@@ -1,38 +1,348 @@
 // Formulaire, tableau, messages : styles communs (styles.scss).
-.page h2 {
-  margin-top: 2rem;
+// Couleurs de qualité tirées de la palette : extra = olive, courante = tan, lampante = sauge grisée.
+.qualite-EXTRA {
+  --qualite: var(--olive);
 }
 
-.mon-pressoir {
-  margin: -0.5rem 0 1.25rem;
-  color: var(--texte-secondaire);
+.qualite-COURANTE {
+  --qualite: var(--tan);
 }
 
-/* Choix du pressoir (administrateur) : boutons segmentés */
-.selecteur-pressoir {
+.qualite-LAMPANTE {
+  --qualite: #8a8f7d;
+}
+
+/* Recherche des pressoirs (administrateur, plusieurs pressoirs) */
+.recherche-pressoirs {
+  margin-bottom: 1.5rem;
+}
+
+.barre-recherche {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  margin-bottom: 0.9rem;
 
-  button {
+  .compte {
+    margin-left: auto;
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+}
+
+.champ-recherche {
+  position: relative;
+  display: flex;
+  flex: 1 1 20rem;
+  align-items: center;
+  max-width: 28rem;
+
+  app-icone {
+    position: absolute;
+    left: 0.9rem;
+    color: var(--sauge);
+    pointer-events: none;
+  }
+
+  // Classe en plus : le style global des champs (input:not(...)…) est plus spécifique
+  // qu'un simple « .champ-recherche input » et écraserait la marge réservée à l'icône.
+  input.saisie-recherche[type='search'] {
+    padding-left: 2.6rem;
+    border-radius: 999px;
     background: var(--surface);
-    border-color: var(--bordure-forte);
-    color: var(--texte);
+  }
+}
 
-    &:hover:not(:disabled) {
-      background: var(--surface-attenuee);
-      border-color: var(--bordure-forte);
+.cartes-pressoirs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+// Carte cliquable : on neutralise l'apparence du bouton principal global.
+.carte-pressoir {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  color: var(--texte);
+  text-align: left;
+  font-weight: 400;
+  box-shadow: var(--ombre);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: var(--sauge);
+    transform: translateY(-2px);
+    box-shadow: var(--ombre-haute);
+  }
+
+  &.actif {
+    border-color: var(--olive);
+    background: var(--degrade-sauge);
+    box-shadow: 0 0 0 3px var(--accent-doux);
+  }
+
+  .nom {
+    font-size: var(--taille-base);
+    font-weight: 600;
+    color: var(--titre);
+  }
+
+  .capacite-jour {
+    margin-top: -0.25rem;
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+
+  .place {
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
+
+    strong {
+      color: var(--olive);
+    }
+  }
+
+  .mini-jauge {
+    display: block;
+    height: 0.4rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(195, 174, 131, 0.3);
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--sauge), var(--olive));
+    }
+  }
+
+  &.plein {
+    .mini-jauge span {
+      background: linear-gradient(90deg, var(--tan), var(--danger));
     }
 
-    &.actif {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--sur-accent);
+    .place strong {
+      color: var(--danger);
     }
   }
 }
 
+/* Indicateurs du pressoir */
+.indicateurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.indicateur {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--degrade-tan);
+  box-shadow: var(--ombre);
+
+  &.capacite {
+    background: var(--degrade-sauge);
+  }
+
+  .libelle {
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texte-secondaire);
+  }
+
+  .valeur {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--titre);
+    font-variant-numeric: tabular-nums;
+
+    small {
+      font-size: var(--taille-sm);
+      font-weight: 500;
+      color: var(--texte-secondaire);
+    }
+  }
+
+  .detail {
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+}
+
+.jauge {
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(195, 174, 131, 0.3);
+
+  .remplissage {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--sauge), var(--olive));
+    transition: width 0.5s ease;
+  }
+}
+
+.indicateur.sature {
+  .remplissage {
+    background: linear-gradient(90deg, var(--tan), var(--danger));
+  }
+
+  .detail {
+    color: var(--danger);
+    font-weight: 600;
+  }
+}
+
+.repartition {
+  display: flex;
+  gap: 2px;
+  height: 0.6rem;
+  margin: 0.35rem 0 0.2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(195, 174, 131, 0.3);
+
+  .segment {
+    flex-basis: 0;
+    background: var(--qualite);
+    transition: flex-grow 0.5s ease;
+  }
+}
+
+.legende-qualite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  strong {
+    color: var(--texte);
+  }
+}
+
+.puce {
+  display: inline-block;
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--qualite);
+}
+
+/* Formulaire */
+.formulaire {
+  margin-bottom: 2rem;
+}
+
+.resume-tournee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--rayon);
+  background: var(--info-doux);
+  color: var(--titre);
+  font-size: var(--taille-sm);
+}
+
+.choix-qualite {
+  margin-top: 0.5rem;
+}
+
+.options-qualite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// Qualité : pastilles cliquables (boutons radio natifs, accessibles au clavier).
+.option-qualite {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 !important;
+  padding: 0.45rem 0.95rem;
+  border: 1.5px solid var(--bordure-forte);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.15s ease;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: var(--qualite);
+    transform: translateY(-1px);
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px var(--focus);
+  }
+
+  &.choisie {
+    border-color: var(--qualite);
+    background: color-mix(in srgb, var(--qualite) 18%, var(--surface));
+    color: var(--titre);
+    font-weight: 600;
+  }
+}
+
+/* Historique */
+h2 {
+  margin: 0 0 0.75rem;
+}
+
 .tableau {
-  margin-top: 0.75rem;
+  .nombre {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge {
+    background: color-mix(in srgb, var(--qualite) 20%, var(--surface));
+    color: var(--titre);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--qualite) 55%, transparent);
+  }
 }

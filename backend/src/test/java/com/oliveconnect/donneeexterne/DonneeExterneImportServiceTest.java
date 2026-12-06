@@ -123,25 +123,31 @@ class DonneeExterneImportServiceTest {
     }
 
     @Test
-    void importCapacitePressoirs_metAJourCapaciteDisponibleDuPressoirExistant() throws IOException {
+    void importCapacitePressoirs_metAJourCapaciteJournaliereDuPressoirExistant() throws IOException {
         String nomPressoir = "Pressoir-test-" + UUID.randomUUID();
         ecrireFichier("pressoirs.json", """
-                [ { "nom": "%s", "longitude": 10.76, "latitude": 34.74, "capaciteTotale": 1000 } ]
+                [ { "nom": "%s", "longitude": 10.76, "latitude": 34.74, "capaciteJournaliere": 1000 } ]
                 """.formatted(nomPressoir));
         ResultatImport creation = importService.importerPressoirs();
         assertEquals(1, creation.crees());
-        assertEquals(1000.0, pressoirRepository.findByNom(nomPressoir).orElseThrow().getCapaciteDisponible());
+        assertEquals(1000.0, pressoirRepository.findByNom(nomPressoir).orElseThrow().getCapaciteJournaliere());
 
         ecrireFichier("capacite-pressoirs.json", """
-                [ { "nom": "%s", "capaciteDisponible": 750 } ]
+                [ { "nom": "%s", "capaciteJournaliere": 750 } ]
                 """.formatted(nomPressoir));
         ResultatImport majCapacite = importService.importerCapacitePressoirs();
 
         assertEquals(1, majCapacite.misAJour());
         assertTrue(majCapacite.rejets().isEmpty());
         Pressoir apres = pressoirRepository.findByNom(nomPressoir).orElseThrow();
-        assertEquals(750.0, apres.getCapaciteDisponible());
-        assertEquals(1000.0, apres.getCapaciteTotale(), "la capacité totale (référentiel) n'est pas affectée par la donnée dynamique");
+        assertEquals(750.0, apres.getCapaciteJournaliere(), "la donnée dynamique fixe la capacité du jour (ex. maintenance)");
+
+        // Réimporter le référentiel ne doit pas écraser la capacité courante.
+        ecrireFichier("pressoirs.json", """
+                [ { "nom": "%s", "longitude": 10.76, "latitude": 34.74, "capaciteJournaliere": 1000 } ]
+                """.formatted(nomPressoir));
+        importService.importerPressoirs();
+        assertEquals(750.0, pressoirRepository.findByNom(nomPressoir).orElseThrow().getCapaciteJournaliere());
     }
 
     @Test

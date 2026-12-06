@@ -1,6 +1,7 @@
 package com.oliveconnect.config;
 
 import com.oliveconnect.alerte.entity.AlerteVerger;
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.donneeexterne.entity.DonneeCapteurMaturite;
 import com.oliveconnect.donneeexterne.entity.DonneeMeteo;
 import com.oliveconnect.notification.entity.Notification;
@@ -68,6 +69,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
     public void afterSingletonsInstantiated() {
         migrerStatutsRessourceObsoletes();
         migrerStatutCompteManquant();
+        migrerCapaciteJournalierePressoirs();
         creerCollectionsTimeSeries();
         nettoyerDoublonsMesures();
         supprimerIndexObsoletes();
@@ -76,6 +78,7 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
         appliquerValidateursSchema();
         migrerParcellesEmbarquees();
         retirerRecoltesAnnuleesDesTournees();
+        reconstruireChargesPressoir();
     }
 
     // ------------------------------------------------------------------
@@ -364,6 +367,51 @@ public class DatabaseBootstrap implements SmartInitializingSingleton {
      * updateMany($pull) sur les tournées PLANIFIEE, un updateMany($unset) sur les
      * récoltes. Idempotente : rejouée, elle ne modifie plus rien.
      */
+    // ------------------------------------------------------------------
+    // Capacité des pressoirs : journalière (compteur par jour dans chargesPressoir)
+    // ------------------------------------------------------------------
+
+    /**
+     * Les pressoirs avaient une capacité totale (capaciteTotale) et un stock restant
+     * décrémenté à chaque réception (capaciteDisponible). La capacité est désormais
+     * journalière : capaciteTotale devient capaciteJournaliere ($rename) et
+     * capaciteDisponible disparaît ($unset), remplacée par le compteur du jour.
+     * Idempotente : sans document portant capaciteTotale, elle ne modifie plus rien.
+     */
+    void migrerCapaciteJournalierePressoirs() {
+        long modifies = mongoTemplate.updateMulti(
+                new Query(Criteria.where("capaciteTotale").exists(true)),
+                new Update().rename("capaciteTotale", "capaciteJournaliere").unset("capaciteDisponible"),
+                "pressoirs").getModifiedCount();
+        if (modifies > 0) {
+            log.info("{} pressoir(s) migré(s) vers une capacité journalière", modifies);
+        }
+    }
+
+    /**
+     * Réconciliation des compteurs journaliers (motif Computed) à partir de la source de
+     * vérité, receptionsPressoir : un seul pipeline d'agrégation côté serveur —
+     * $group par (pressoirId, jour au fuseau Africa/Tunis) avec $sum des poids, puis
+     * $merge dans chargesPressoir sur la clé {pressoirId, jour} (servie par l'index
+     * unique). whenMatched: "replace" rend l'opération idempotente : rejouée, elle
+     * réécrit les mêmes valeurs. Elle répare aussi un compteur qui aurait divergé
+     * (ex. réception refusée après l'incrément). Doit suivre creerIndexDeclares :
+     * $merge exige un index unique sur les champs de « on ».
+     */
+    void reconstruireChargesPressoir() {
+        List<Document> pipeline = List.of(
+                new Document("$group", new Document("_id", new Document("pressoirId", "$pressoirId")
+                        .append("jour", new Document("$dateToString", new Document("format", "%Y-%m-%d")
+                                .append("date", "$dateReception").append("timezone", FuseauMetier.ZONE.getId()))))
+                        .append("poidsRecu", new Document("$sum", "$poids"))),
+                new Document("$project", new Document("_id", 0)
+                        .append("pressoirId", "$_id.pressoirId").append("jour", "$_id.jour").append("poidsRecu", 1)),
+                new Document("$merge", new Document("into", "chargesPressoir")
+                        .append("on", List.of("pressoirId", "jour"))
+                        .append("whenMatched", "replace").append("whenNotMatched", "insert")));
+        mongoTemplate.getCollection("receptionsPressoir").aggregate(pipeline).toCollection();
+    }
+
     void retirerRecoltesAnnuleesDesTournees() {
         Query annuleesRattachees = new Query(Criteria.where("statut").is("ANNULEE").and("tourneeId").ne(null));
         annuleesRattachees.fields().include("_id");

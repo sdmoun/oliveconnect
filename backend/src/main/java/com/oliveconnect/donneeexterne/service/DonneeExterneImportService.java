@@ -224,13 +224,12 @@ public class DonneeExterneImportService {
                 Pressoir pressoir = existant.orElseGet(Pressoir::new);
                 pressoir.setNom(element.nom());
                 pressoir.setLocalisation(new GeoJsonPoint(element.longitude(), element.latitude()));
-                pressoir.setCapaciteTotale(element.capaciteTotale());
                 if (existant.isEmpty()) {
-                    // Pressoir nouvellement créé : capacité disponible = capacité totale.
-                    // Un pressoir déjà existant garde sa capacité disponible courante —
+                    // Pressoir nouvellement créé : capacité journalière nominale du référentiel.
+                    // Un pressoir déjà existant garde sa capacité journalière courante —
                     // c'est capacite-pressoirs.json (donnée dynamique) qui la fait évoluer,
                     // jamais une réimportation du référentiel.
-                    pressoir.setCapaciteDisponible(element.capaciteTotale());
+                    pressoir.setCapaciteJournaliere(element.capaciteJournaliere());
                 }
                 pressoirRepository.save(pressoir);
                 if (existant.isPresent()) {
@@ -292,7 +291,7 @@ public class DonneeExterneImportService {
         }
     }
 
-    /** Donnée dynamique : met à jour la capacité disponible d'un pressoir déjà référencé, n'en crée jamais. */
+    /** Donnée dynamique : met à jour la capacité journalière d'un pressoir déjà référencé, n'en crée jamais. */
     public ResultatImport importerCapacitePressoirs() {
         File fichier = dataDir.resolve("capacite-pressoirs.json").toFile();
         if (!fichier.exists()) {
@@ -311,16 +310,13 @@ public class DonneeExterneImportService {
                         : Optional.empty();
                 if (erreurs.isEmpty() && pressoir.isEmpty()) {
                     erreurs.add("pressoir inconnu: " + element.nom());
-                } else if (pressoir.isPresent() && element.capaciteDisponible() > pressoir.get().getCapaciteTotale()) {
-                    erreurs.add("capaciteDisponible (" + element.capaciteDisponible()
-                            + ") dépasse capaciteTotale (" + pressoir.get().getCapaciteTotale() + ")");
                 }
                 if (!erreurs.isEmpty()) {
                     rejeter(rejets, "Capacité pressoir", element.nom(), erreurs);
                     continue;
                 }
                 Pressoir trouve = pressoir.orElseThrow();
-                trouve.setCapaciteDisponible(element.capaciteDisponible());
+                trouve.setCapaciteJournaliere(element.capaciteJournaliere());
                 pressoirRepository.save(trouve);
                 misAJour++;
             }

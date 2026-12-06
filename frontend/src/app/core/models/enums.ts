@@ -35,6 +35,12 @@ export type StatutRessource = 'DISPONIBLE' | 'MAINTENANCE' | 'INDISPONIBLE';
 
 export type QualiteOlive = 'EXTRA' | 'COURANTE' | 'LAMPANTE';
 
+export const LABELS_QUALITE_OLIVE: Record<QualiteOlive, string> = {
+  EXTRA: 'Extra',
+  COURANTE: 'Courante',
+  LAMPANTE: 'Lampante',
+};
+
 export type StatutCompte = 'EN_ATTENTE' | 'VALIDE' | 'REFUSE';
 
 export const LABELS_STATUT_COMPTE: Record<StatutCompte, string> = {

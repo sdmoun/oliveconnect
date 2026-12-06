@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Positive;
 public record CreatePressoirRequest(
         @NotBlank String nom,
         @NotNull @Valid GeoPointDto localisation,
-        @Positive double capaciteTotale,
+        @Positive double capaciteJournaliere,
         String responsablePressoirId
 ) {
 }

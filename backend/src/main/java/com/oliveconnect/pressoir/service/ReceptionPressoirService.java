@@ -5,6 +5,7 @@ import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.common.exception.BusinessRuleException;
 import com.oliveconnect.common.exception.ResourceNotFoundException;
+import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.pressoir.dto.CreateReceptionRequest;
 import com.oliveconnect.pressoir.entity.ReceptionPressoir;
 import com.oliveconnect.pressoir.repository.ReceptionPressoirRepository;
@@ -71,8 +72,16 @@ public class ReceptionPressoirService {
             throw new BusinessRuleException(
                     "La benne " + request.benneRessourceId() + " n'est pas affectée à la tournée " + request.tourneeId());
         }
+        // Une benne est pesée une seule fois par tournée : sinon son poids serait compté
+        // deux fois (capacité du pressoir et historique faussés). Requête servie par
+        // l'index sur tourneeId (quelques réceptions par tournée au plus).
+        if (receptionRepository.existsByTourneeIdAndBenneRessourceId(request.tourneeId(), request.benneRessourceId())) {
+            throw new BusinessRuleException("Cette benne a déjà été réceptionnée pour cette tournée");
+        }
 
-        pressoirService.decrementerCapacite(pressoirId, request.poids());
+        // Capacité JOURNALIÈRE : la réception compte pour le jour de sa pesée (fuseau métier).
+        Instant maintenant = Instant.now();
+        pressoirService.reserverCapacite(pressoirId, FuseauMetier.jour(maintenant), request.poids());
 
         ReceptionPressoir reception = new ReceptionPressoir();
         reception.setPressoirId(pressoirId);
@@ -81,7 +90,7 @@ public class ReceptionPressoirService {
         reception.setPoids(request.poids());
         reception.setQualite(request.qualite());
         reception.setResponsablePressoirId(responsablePressoirId);
-        reception.setDateReception(Instant.now());
+        reception.setDateReception(maintenant);
         return receptionRepository.save(reception);
     }
 

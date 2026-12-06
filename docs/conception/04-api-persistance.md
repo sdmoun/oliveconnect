@@ -30,8 +30,9 @@ une équipe de 3 étudiants.
 - **`MongoTemplate` + `Aggregation` (API Java)** pour :
   - le job planifié (`@Scheduled`) qui recalcule `statistiquesAgregees`
     (règle R7) via un pipeline `$group` + `$merge` ;
-  - les mises à jour atomiques (`$inc` sur `capaciteDisponible` d'un
-    pressoir).
+  - les mises à jour atomiques conditionnelles (`$inc` sur le compteur
+    `chargesPressoir.poidsRecu` du jour, avec la condition de capacité dans
+    le filtre) et la réconciliation des compteurs (`$group` + `$merge`).
 - **Validation de schéma** : Bean Validation (`@NotNull`, `@Min`…) côté DTO
   (frontière Controller), doublée d'un validateur MongoDB `$jsonSchema`
   (`validationAction: "error"`, cours diapo 5 et 35) sur `recoltes`,
@@ -124,10 +125,10 @@ de la ressource (`findByNom`/`findByLibelle` sur le repository). Un
 élément déjà présent est **mis à jour**, jamais recréé en double ; un
 élément absent est créé. Les champs **opérationnels**, non portés par le
 référentiel externe, ne sont jamais écrasés par une réimportation :
-`capaciteDisponible`/`responsablePressoirId` d'un pressoir existant,
+`capaciteJournaliere`/`responsablePressoirId` d'un pressoir existant,
 `statut`/`responsableLogistiqueId` d'une ressource existante — seule
 `capacite-pressoirs.json` (donnée dynamique, par construction) fait
-évoluer `capaciteDisponible`, et seulement sur un pressoir déjà connu
+évoluer `capaciteJournaliere`, et seulement sur un pressoir déjà connu
 (un nom inconnu dans ce fichier est rejeté, pas créé).
 
 **Journal** : chaque import loggue le nombre d'éléments créés, mis à jour

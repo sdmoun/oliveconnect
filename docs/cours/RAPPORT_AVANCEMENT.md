@@ -87,7 +87,7 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
 | `recolte` | déclarations de récolte | cycle de statuts complet (voir §3.3) |
 | `ressource` | ouvriers/tracteurs/bennes/matériel | collection unique + discriminant `type`, `disponibilites` embarquées |
 | `tournee` | tournées de collecte | orchestre `recolte` + `ressource`, `AffectationRessource` embarquée |
-| `pressoir` | pressoirs + réceptions | décrément atomique de `capaciteDisponible` via `MongoTemplate` |
+| `pressoir` | pressoirs + réceptions + charges du jour | capacité journalière : `$inc` conditionnel atomique sur `chargesPressoir` via `MongoTemplate` |
 | `notification` | notifications utilisateur | index TTL (purge auto à 90 jours) |
 | `donneeexterne` | météo + capteurs de maturité | **collections time series** MongoDB + job d'import planifié |
 | `statistique` | tableau de bord | vue matérialisée recalculée par pipeline d'agrégation `$lookup`/`$group` |
@@ -126,9 +126,12 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
   `DISPONIBLE` (→ `AFFECTE`), puis envoie une `Notification` à chaque
   agriculteur concerné. `demarrer()` bascule aussi les récoltes liées en
   `EN_COURS`. `terminer()`/`annuler()` libèrent les ressources.
-- **Pressoir** : `decrementerCapacite` fait un `$inc` atomique sur
-  `capaciteDisponible` (pas de lecture-modification-écriture), et lève une
-  erreur métier si la benne dépasse la capacité restante.
+- **Pressoir** : la capacité est journalière (`capaciteJournaliere`).
+  `reserverCapacite` incrémente le compteur du jour (`chargesPressoir`, un
+  document par pressoir et par jour, motif Computed) par un `updateOne` dont le
+  filtre contient la condition de capacité : contrôle et incrément atomiques,
+  erreur métier (409) si la benne dépasse la capacité restante du jour. Une
+  benne n'est pesée qu'une fois par tournée.
 - **Tableau de bord** (`StatistiqueAggregationService`) : tourne toutes les
   30 min par défaut (`oliveconnect.statistiques.cron`), exécute deux
   pipelines d'agrégation MongoDB réels (`$lookup` + `$group`) sur
@@ -145,7 +148,7 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
     naturelle (nom de variété/pressoir, libellé de ressource) : un
     élément déjà présent est mis à jour, jamais dupliqué ;
   - une **donnée dynamique** (`capacite-pressoirs.json`) qui met à jour la
-    capacité disponible d'un pressoir déjà référencé ;
+    capacité journalière d'un pressoir déjà référencé (ex. maintenance) ;
   - les flux déjà en place (`meteo.json`, `capteurs-maturite.json`).
 
   Chaque élément est contrôlé (champs obligatoires, valeurs positives,

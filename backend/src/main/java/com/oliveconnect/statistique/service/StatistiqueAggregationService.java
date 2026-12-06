@@ -73,8 +73,11 @@ public class StatistiqueAggregationService {
      * pas de {@code @DBRef}), mais le {@code _id} des collections référencées
      * reste un {@code ObjectId} natif Mongo — {@code $lookup} compare les
      * valeurs BSON telles quelles, donc une comparaison string/ObjectId ne
-     * matche jamais. D'où la conversion explicite par {@code $toObjectId}
-     * avant chaque {@code $lookup}.</p>
+     * matche jamais. D'où la conversion explicite en ObjectId avant chaque
+     * {@code $lookup}, par {@code $convert} avec {@code onError: null} plutôt que
+     * {@code $toObjectId} : un seul identifiant invalide faisait échouer toute
+     * l'agrégation (ConversionFailure). Désormais ce document ne trouve
+     * simplement rien au {@code $lookup} et l'{@code $unwind} l'écarte.</p>
      */
     private void recalculerRendementEtDelaiParVerger(String periode, Instant debut, Instant fin) {
         Aggregation pipeline = Aggregation.newAggregation(
@@ -82,8 +85,8 @@ public class StatistiqueAggregationService {
                         .and("dateModification").gte(debut).lt(fin)),
                 Aggregation.stage("""
                         { $addFields: {
-                            vergerObjectId: { $toObjectId: '$vergerId' },
-                            tourneeObjectId: { $toObjectId: '$tourneeId' }
+                            vergerObjectId: { $convert: { input: '$vergerId', to: 'objectId', onError: null, onNull: null } },
+                            tourneeObjectId: { $convert: { input: '$tourneeId', to: 'objectId', onError: null, onNull: null } }
                         } }
                         """),
                 Aggregation.lookup("vergers", "vergerObjectId", "_id", "vergerDoc"),
@@ -140,14 +143,14 @@ public class StatistiqueAggregationService {
      * moyen des bennes au pressoir, tous vergers confondus, borné à la période sur
      * {@code dateReception} — sinon ce taux moyenne l'historique complet des
      * réceptions à chaque exécution, quelle que soit la période visée par le
-     * tableau de bord (cf. docs/A_FAIRE.md). Même conversion {@code $toObjectId}
+     * tableau de bord (cf. docs/A_FAIRE.md). Même conversion tolérante ($convert)
      * que ci-dessus, pour la même raison (benneRessourceId est un String,
      * ressources._id un ObjectId).
      */
     private void recalculerTauxRemplissageBennesGlobal(String periode, Instant debut, Instant fin) {
         Aggregation pipeline = Aggregation.newAggregation(
                 Aggregation.match(Criteria.where("dateReception").gte(debut).lt(fin)),
-                Aggregation.stage("{ $addFields: { benneObjectId: { $toObjectId: '$benneRessourceId' } } }"),
+                Aggregation.stage("{ $addFields: { benneObjectId: { $convert: { input: '$benneRessourceId', to: 'objectId', onError: null, onNull: null } } } }"),
                 Aggregation.lookup("ressources", "benneObjectId", "_id", "benneDoc"),
                 Aggregation.unwind("benneDoc"),
                 Aggregation.stage("""

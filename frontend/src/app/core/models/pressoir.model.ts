@@ -5,9 +5,13 @@ export interface Pressoir {
   id: string;
   nom: string;
   localisation: GeoPoint;
-  capaciteTotale: number;
-  capaciteDisponible: number;
+  /** Kilogrammes que le pressoir peut recevoir par jour. */
+  capaciteJournaliere: number;
   responsablePressoirId?: string;
+  /** Jour de la charge ci-dessous (aaaa-mm-jj, aujourd'hui par défaut). */
+  jour: string;
+  poidsRecuDuJour: number;
+  capaciteRestanteDuJour: number;
 }
 
 export interface ReceptionPressoir {

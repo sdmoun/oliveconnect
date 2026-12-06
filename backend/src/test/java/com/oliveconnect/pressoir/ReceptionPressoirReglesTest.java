@@ -18,6 +18,8 @@ import com.oliveconnect.tournee.repository.TourneeRepository;
 import com.oliveconnect.utilisateur.entity.ProfilUtilisateur;
 import com.oliveconnect.utilisateur.entity.Utilisateur;
 import com.oliveconnect.utilisateur.repository.UtilisateurRepository;
+import com.oliveconnect.common.util.FuseauMetier;
+import com.oliveconnect.pressoir.service.PressoirService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,6 +31,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,6 +59,8 @@ class ReceptionPressoirReglesTest {
     private UtilisateurRepository utilisateurRepository;
     @Autowired
     private PressoirRepository pressoirRepository;
+    @Autowired
+    private PressoirService pressoirService;
     @Autowired
     private RessourceRepository ressourceRepository;
     @Autowired
@@ -110,7 +115,7 @@ class ReceptionPressoirReglesTest {
     }
 
     @Test
-    void reception_tourneeEnCoursEtBenneAffectee_capaciteDecrementee() throws Exception {
+    void reception_tourneeEnCoursEtBenneAffectee_chargeDuJourIncrementee() throws Exception {
         Pressoir pressoir = creerPressoir(1000.0);
         Utilisateur responsable = creerResponsablePressoir(pressoir.getId());
         Ressource benne = creerBenne();
@@ -119,8 +124,9 @@ class ReceptionPressoirReglesTest {
         perform(pressoir.getId(), responsable, tournee.getId(), benne.getId(), 150.0)
                 .andExpect(status().isCreated());
 
-        Pressoir apres = pressoirRepository.findById(pressoir.getId()).orElseThrow();
-        assertEquals(850.0, apres.getCapaciteDisponible(), 0.001);
+        LocalDate aujourdhui = FuseauMetier.jour(Instant.now());
+        assertEquals(150.0, pressoirService.poidsRecu(pressoir.getId(), aujourdhui), 0.001);
+        assertEquals(850.0, pressoirService.vueDuJour(pressoir.getId(), aujourdhui).capaciteRestanteDuJour(), 0.001);
     }
 
     @Test
@@ -148,8 +154,7 @@ class ReceptionPressoirReglesTest {
         Pressoir pressoir = new Pressoir();
         pressoir.setNom("Pressoir-" + UUID.randomUUID());
         pressoir.setLocalisation(new GeoJsonPoint(10.5, 34.7));
-        pressoir.setCapaciteTotale(capacite);
-        pressoir.setCapaciteDisponible(capacite);
+        pressoir.setCapaciteJournaliere(capacite);
         return pressoirRepository.save(pressoir);
     }
 

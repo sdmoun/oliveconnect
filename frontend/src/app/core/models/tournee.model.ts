@@ -93,9 +93,12 @@ export interface TourneeDetail {
  * liste déroulante « Tournée » de l'écran Réceptions au pressoir (RESPONSABLE_PRESSOIR n'a
  * pas accès à TourneeDetail, voir GET /api/tournees/recevables côté backend).
  */
+/** Tournée recevable au pressoir : ses bennes et le poids attendu (récolté si saisi, sinon estimé). */
 export interface TourneeRecevable {
   id: string;
   dateTournee: string;
   chefEquipeNom: string;
   statut: StatutTournee;
+  bennes: { id: string; libelle: string }[];
+  poidsAttendu: number;
 }

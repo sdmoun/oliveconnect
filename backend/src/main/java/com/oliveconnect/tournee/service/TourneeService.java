@@ -51,6 +51,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -393,14 +394,54 @@ public class TourneeService {
     private static final Set<StatutTournee> STATUTS_RECEVABLES_PRESSOIR =
             Set.of(StatutTournee.EN_COURS, StatutTournee.TERMINEE);
 
+    /**
+     * Trois lectures groupées ($in), quel que soit le nombre de tournées : chefs d'équipe,
+     * ressources affectées (libellés des bennes) et récoltes (poids attendu) — pas de N+1.
+     */
     public List<TourneeRecevableResponse> findRecevables() {
         List<Tournee> tournees = tourneeRepository.findByStatutIn(STATUTS_RECEVABLES_PRESSOIR);
         Set<String> chefIds = tournees.stream().map(Tournee::getChefEquipeId).collect(Collectors.toSet());
         Map<String, Utilisateur> utilisateursParId = utilisateurService.findAllById(chefIds).stream()
                 .collect(Collectors.toMap(Utilisateur::getId, Function.identity()));
+
+        Set<String> benneIds = tournees.stream()
+                .flatMap(t -> t.getRessourcesAffectees().stream())
+                .filter(a -> a.getType() == TypeRessource.BENNE)
+                .map(AffectationRessource::getRessourceId)
+                .collect(Collectors.toSet());
+        Map<String, Ressource> bennesParId = ressourceService.findAllById(benneIds).stream()
+                .collect(Collectors.toMap(Ressource::getId, Function.identity()));
+
+        Set<String> recolteIds = tournees.stream()
+                .flatMap(t -> t.getRecolteIds().stream())
+                .collect(Collectors.toSet());
+        Map<String, Recolte> recoltesParId = recolteService.findAllById(recolteIds).stream()
+                .collect(Collectors.toMap(Recolte::getId, Function.identity()));
+
         return tournees.stream()
-                .map(t -> TourneeRecevableResponse.from(t, nomComplet(utilisateursParId, t.getChefEquipeId())))
+                .map(t -> TourneeRecevableResponse.from(t, nomComplet(utilisateursParId, t.getChefEquipeId()),
+                        bennesDe(t, bennesParId), poidsAttendu(t, recoltesParId)))
                 .toList();
+    }
+
+    private static List<TourneeRecevableResponse.BenneTournee> bennesDe(Tournee tournee,
+                                                                        Map<String, Ressource> bennesParId) {
+        return tournee.getRessourcesAffectees().stream()
+                .filter(a -> a.getType() == TypeRessource.BENNE)
+                .map(a -> {
+                    Ressource benne = bennesParId.get(a.getRessourceId());
+                    return new TourneeRecevableResponse.BenneTournee(a.getRessourceId(),
+                            benne != null ? benne.getLibelle() : a.getRessourceId());
+                })
+                .toList();
+    }
+
+    private static double poidsAttendu(Tournee tournee, Map<String, Recolte> recoltesParId) {
+        return tournee.getRecolteIds().stream()
+                .map(recoltesParId::get)
+                .filter(Objects::nonNull)
+                .mapToDouble(r -> r.getQuantiteRecoltee() != null ? r.getQuantiteRecoltee() : r.getQuantiteEstimee())
+                .sum();
     }
 
     public List<Tournee> findByChefEquipe(String chefEquipeId) {

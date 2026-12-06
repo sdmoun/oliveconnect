@@ -174,8 +174,7 @@ class StatistiqueAggregationServiceTest {
         Pressoir pressoir = new Pressoir();
         pressoir.setNom("Pressoir-" + UUID.randomUUID());
         pressoir.setLocalisation(new GeoJsonPoint(10.5, 34.7));
-        pressoir.setCapaciteTotale(1000.0);
-        pressoir.setCapaciteDisponible(1000.0);
+        pressoir.setCapaciteJournaliere(1000.0);
         Pressoir pressoirSauvegarde = pressoirRepository.save(pressoir);
 
         ReceptionPressoir reception = new ReceptionPressoir();

@@ -17,6 +17,7 @@ classDiagram
       +String motDePasseHash
       +String telephone
       +boolean actif
+      +StatutCompte statutCompte
       +Date dateCreation
     }
     class Agriculteur {
@@ -46,6 +47,13 @@ classDiagram
       ADMINISTRATEUR
     }
     Utilisateur --> RoleUtilisateur : role
+    class StatutCompte {
+      <<enumeration>>
+      EN_ATTENTE
+      VALIDE
+      REFUSE
+    }
+    Utilisateur --> StatutCompte : statutCompte
 
     %% ===================== VERGERS =====================
     class Verger {
@@ -252,6 +260,8 @@ classDiagram
     ResponsablePressoir "1" --> "1" Pressoir : gère
     Tournee "1" --> "0..*" ReceptionPressoir : livre
     Pressoir "1" --> "0..*" ReceptionPressoir : enregistre
+    ReceptionPressoir "0..*" --> "1" Ressource : benne pesée
+    ResponsablePressoir "1" --> "0..*" ReceptionPressoir : pèse
     Pressoir "1" --> "0..*" ChargePressoir : charge du jour
     ReceptionPressoir --> QualiteOlive : qualite
 
@@ -288,8 +298,10 @@ classDiagram
       +TypeStatistique type
       +String cibleId
       +String periode
+      +Date calculeLe
       +double quantiteRecoltee
       +double quantiteEstimee
+      +int nbRecoltes
       +double rendementMoyen
       +double delaiMoyenCollecteHeures
       +int nbTourneesTerminees

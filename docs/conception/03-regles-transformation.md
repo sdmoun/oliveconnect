@@ -88,8 +88,10 @@ toute donnée du diagramme qui est un **résultat calculé** par agrégation sur
 plusieurs collections (`StatistiqueAgregee`, dérivée de `Recolte` +
 `Tournee` + `ReceptionPressoir`), on ne modélise pas de requête
 d'agrégation à la volée : la classe devient une collection distincte,
-remplie par un job planifié (pipeline `$group`/`$merge`). Le tableau de bord
-lit uniquement cette collection pré-calculée.
+remplie par un job planifié (agrégations `$match` → `$lookup` → `$facet`
+avec des `$group`, résultats écrits par upsert). Le tableau de bord lit
+uniquement cette collection pré-calculée. Ses trois formes de documents
+(verger, pressoir, global) suivent le motif polymorphe (schéma §2.12).
 
 ## R8 — Flux externes à très forte fréquence → collections time series
 `DonneeMeteo` et `DonneeCapteurMaturite` proviennent de systèmes externes

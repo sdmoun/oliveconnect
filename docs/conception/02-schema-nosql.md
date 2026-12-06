@@ -41,10 +41,17 @@ collection** avec un champ discriminant `role`, et un sous-document
   "motDePasseHash": "...", "telephone": "...",
   "role": "AGRICULTEUR",
   "actif": true,
+  "statutCompte": "VALIDE",
   "dateCreation": ISODate,
-  "profil": { "cin": "...", "adresse": "..." }
+  "profil": { "cin": "...", "adresse": "...", "pressoirId": "…" }
 }
 ```
+- `statutCompte` (`EN_ATTENTE` / `VALIDE` / `REFUSE`) : un agriculteur qui
+  s'inscrit crée une demande `EN_ATTENTE`, que l'administrateur valide ou
+  refuse ; les comptes créés par l'administrateur sont `VALIDE` d'emblée. La
+  file des demandes (`findByRoleAndStatutCompte`) filtre par égalité sur
+  `role`, servi par l'index `{role: 1}`.
+- `profil.pressoirId` n'existe que pour un RESPONSABLE_PRESSOIR (son pressoir).
 - **Index** : `{email: 1}` unique (authentification) ; `{role: 1}` (liste des
   utilisateurs par rôle, `GET /utilisateurs?role=...`) ;
   `{"profil.pressoirId": 1}` **unique partiel** (`un_compte_par_pressoir`,
@@ -61,6 +68,10 @@ collection** avec un champ discriminant `role`, et un sous-document
   (quelques centaines de comptes).
 
 ### 2.2 `varietesOlive`
+```json
+{ "_id": ObjectId, "nom": "Chemlali", "typeHuile": "Extra vierge",
+  "periodeMaturiteTypique": "Octobre-Décembre" }
+```
 Référentiel simple, chargé par le flux externe (III.2). Pas de référence
 circulaire : les parcelles copient un **instantané dénormalisé**
 `{ varieteId, nom }` plutôt qu'une jointure à chaque lecture.
@@ -182,7 +193,9 @@ circulaire : les parcelles copient un **instantané dénormalisé**
 - `vergerSnapshot` dénormalise nom + localisation pour afficher la carte des
   alertes sans jointure.
 - **Index** : `{statut: 1, dateSignalement: -1}` (file de traitement) ;
-  `{geolocalisation: "2dsphere"}` ; `{vergerId: 1}`.
+  `{geolocalisation: "2dsphere"}` ; `{agriculteurId: 1}` (« mes signalements »,
+  `findByAgriculteurId`). Pas d'index sur `vergerId` : aucune requête ne
+  filtre dessus ; l'ancien `vergerId_1` est supprimé au démarrage (R11).
 - **Solution proposée selon le type** (`GET /api/alertes/solutions`,
   RESPONSABLE_COLLECTE/ADMINISTRATEUR ; règle dans `AlerteSolutionService`) :
   `MATURITE_OPTIMALE` → planifier la récolte ; `RAVAGEUR` → récolte
@@ -628,7 +641,15 @@ habituelle) qui s'applique.
   n'est pas stocké dans cette collection.
 
 ### 2.11 `donneesMeteo` / `donneesCapteurMaturite`
-Déclarées comme **collections time series** MongoDB natives :
+```json
+{ "_id": ObjectId, "vergerId": "…", "date": ISODate,
+  "temperature": 21.5, "pluviometrieMm": 0.0, "humidite": 64 }
+{ "_id": ObjectId, "vergerId": "…", "date": ISODate,
+  "niveauMaturiteMesure": 0.82, "capteurId": "CAPT-ALIBEY-01" }
+```
+Déclarées comme **collections time series** MongoDB natives, toutes deux avec
+`timeField: "date"`, `metaField: "vergerId"`, `granularity: "hours"`
+(`@TimeSeries` sur les entités) :
 ```js
 db.createCollection("donneesMeteo", {
   timeseries: { timeField: "date", metaField: "vergerId", granularity: "hours" }

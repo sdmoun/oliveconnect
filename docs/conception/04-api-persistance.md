@@ -25,20 +25,23 @@ une équipe de 3 étudiants.
 - **Requêtes dérivées** pour les cas simples :
   `findByAgriculteurIdAndStatut(String agriculteurId, StatutVerger statut)`
   sur `VergerRepository`.
-- **`@Query` avec opérateurs géospatiaux** pour la carte interactive :
-  `@Query("{ 'localisation': { $nearSphere: { $geometry: ?0, $maxDistance: ?1 } } }")`.
+- **Requête géospatiale dérivée** pour la carte interactive :
+  `findByLocalisationNear(Point point, Distance distance)` sur
+  `VergerRepository` (Spring Data la traduit en `$nearSphere` sur l'index
+  `2dsphere` de `localisation`, distance en kilomètres).
 - **`MongoTemplate` + `Aggregation` (API Java)** pour :
   - le job planifié (`@Scheduled`) qui recalcule `statistiquesAgregees`
-    (règle R7) via un pipeline `$group` + `$merge` ;
+    (règle R7) via deux agrégations terminées par un `$facet`, écrites par
+    upsert ;
   - les mises à jour atomiques conditionnelles (`$inc` sur le compteur
     `chargesPressoir.poidsRecu` du jour, avec la condition de capacité dans
     le filtre) et la réconciliation des compteurs (`$group` + `$merge`).
 - **Validation de schéma** : Bean Validation (`@NotNull`, `@Min`…) côté DTO
   (frontière Controller), doublée d'un validateur MongoDB `$jsonSchema`
   (`validationAction: "error"`, cours diapo 5 et 35) sur `recoltes`,
-  `receptionsPressoir` et `vergers` — appliqué au démarrage par
-  `SchemaValidationConfig` (via `collMod`/`create` selon que la collection
-  existe déjà), pour garantir l'intégrité même en cas d'écriture hors API
+  `receptionsPressoir`, `vergers` et `parcelles` — appliqué au démarrage par
+  `DatabaseBootstrap.appliquerValidateursSchema` (via `collMod`/`create` selon
+  que la collection existe déjà ; vérifié par `SchemaValidationIntegrationTest`), pour garantir l'intégrité même en cas d'écriture hors API
   (import des flux externes, section III.2).
 - **Index déclaratifs** : annotations `@Indexed`, `@GeoSpatialIndexed`,
   `@CompoundIndex` sur les entités, appliqués au démarrage
@@ -239,3 +242,159 @@ Controller  →  Service  →  Repository (Spring Data MongoDB)  →  Entity (@D
   `@Document`), une référence est un champ `String`/`ObjectId` résolu
   explicitement dans le Service (pas de `@DBRef` automatique, pour garder
   la maîtrise des projections et des performances de lecture).
+
+## Annexe — référence complète des endpoints
+
+Générée depuis les contrôleurs (`@*Mapping` et `@PreAuthorize`, annotation de méthode sinon de classe).
+`ConceptionCoherenceTest` vérifie que chaque endpoint du code figure ici. Abréviations des rôles :
+AGRI, COLLECTE, CHEF, LOGISTIQUE, PRESSOIR, ADMIN ; « authentifié » = tout compte connecté ;
+« public » = ouvert sans compte par `SecurityConfig` (`/api/auth/**`, `GET /api/vergers/public/**`).
+
+### alerte
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/alertes` | AGRI | `AlerteVergerController.signaler` |
+| `GET /api/alertes` | COLLECTE, CHEF, ADMIN | `AlerteVergerController.findAll` |
+| `GET /api/alertes/{id}/recoltes-en-attente` | COLLECTE, ADMIN | `AlerteVergerController.recoltesEnAttente` |
+| `GET /api/alertes/solutions` | COLLECTE, ADMIN | `AlerteVergerController.solutions` |
+| `POST /api/alertes/{id}/inviter-declaration` | COLLECTE, ADMIN | `AlerteVergerController.inviterDeclaration` |
+| `GET /api/alertes/mes-signalements` | AGRI | `AlerteVergerController.mesSignalements` |
+| `GET /api/alertes/{id}` | authentifié | `AlerteVergerController.findById` |
+| `PATCH /api/alertes/{id}/traiter` | COLLECTE, ADMIN | `AlerteVergerController.traiter` |
+
+### auth
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/auth/login` | public | `AuthController.login` |
+| `POST /api/auth/inscription` | public | `AuthController.inscription` |
+
+### donneeexterne
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `GET /api/donnees-externes/meteo/{vergerId}` | authentifié | `DonneeExterneController.meteoParVerger` |
+| `GET /api/donnees-externes/meteo/{vergerId}/recentes` | authentifié | `DonneeExterneController.meteoRecente` |
+| `GET /api/donnees-externes/meteo/{vergerId}/derniere` | authentifié | `DonneeExterneController.derniereMeteo` |
+| `GET /api/donnees-externes/maturite/{vergerId}` | authentifié | `DonneeExterneController.maturiteParVerger` |
+| `GET /api/donnees-externes/maturite/{vergerId}/recentes` | authentifié | `DonneeExterneController.maturiteRecente` |
+| `GET /api/donnees-externes/maturite/{vergerId}/derniere` | authentifié | `DonneeExterneController.derniereMaturite` |
+| `GET /api/donnees-externes/verger/{vergerId}/detail` | authentifié | `DonneeExterneController.detailVerger` |
+| `GET /api/donnees-externes/imports` | ADMIN | `DonneeExterneController.dernierImport` |
+| `POST /api/donnees-externes/importer` | ADMIN | `DonneeExterneController.declencherImportManuel` |
+
+### notification
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `GET /api/notifications` | authentifié | `NotificationController.mesNotifications` |
+| `GET /api/notifications/non-lues/count` | authentifié | `NotificationController.compterNonLues` |
+| `PATCH /api/notifications/lues` | authentifié | `NotificationController.marquerToutesLues` |
+| `PATCH /api/notifications/{id}/lue` | authentifié | `NotificationController.marquerLue` |
+
+### pressoir
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/pressoirs` | ADMIN | `PressoirController.create` |
+| `GET /api/pressoirs` | authentifié | `PressoirController.findAll` |
+| `GET /api/pressoirs/{id}` | authentifié | `PressoirController.findById` |
+| `GET /api/pressoirs/{id}/capacites` | authentifié | `PressoirController.capacites` |
+| `PUT /api/pressoirs/{id}/capacites/{jour}` | PRESSOIR, ADMIN | `PressoirController.annoncerCapacite` |
+| `DELETE /api/pressoirs/{id}/capacites/{jour}` | PRESSOIR, ADMIN | `PressoirController.retablirCapacite` |
+| `POST /api/pressoirs/{id}/receptions` | PRESSOIR, ADMIN | `PressoirController.enregistrerReception` |
+| `GET /api/pressoirs/{id}/receptions` | PRESSOIR, COLLECTE, ADMIN | `PressoirController.receptionsPressoir` |
+| `GET /api/pressoirs/receptions/par-tournee/{tourneeId}` | PRESSOIR, COLLECTE, ADMIN | `PressoirController.receptionsParTournee` |
+
+### recolte
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/recoltes` | AGRI | `RecolteController.declarer` |
+| `GET /api/recoltes` | COLLECTE, ADMIN | `RecolteController.findAll` |
+| `GET /api/recoltes/mes-recoltes` | AGRI | `RecolteController.mesRecoltes` |
+| `GET /api/recoltes/{id}` | authentifié | `RecolteController.findById` |
+| `PUT /api/recoltes/{id}` | AGRI | `RecolteController.modifier` |
+| `PATCH /api/recoltes/{id}/annuler` | AGRI | `RecolteController.annuler` |
+| `PATCH /api/recoltes/{id}/valider` | COLLECTE, ADMIN | `RecolteController.valider` |
+
+### ressource
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/ressources` | LOGISTIQUE, ADMIN | `RessourceController.create` |
+| `GET /api/ressources` | LOGISTIQUE, COLLECTE, ADMIN | `RessourceController.findAll` |
+| `GET /api/ressources/disponibles` | LOGISTIQUE, COLLECTE, ADMIN | `RessourceController.disponibles` |
+| `GET /api/ressources/disponibilite` | LOGISTIQUE, COLLECTE, ADMIN | `RessourceController.disponibilite` |
+| `GET /api/ressources/bennes-disponibles` | PRESSOIR, ADMIN | `RessourceController.bennesDisponibles` |
+| `GET /api/ressources/{id}` | LOGISTIQUE, COLLECTE, ADMIN | `RessourceController.findById` |
+| `GET /api/ressources/{id}/calendrier` | LOGISTIQUE, COLLECTE, ADMIN | `RessourceController.calendrier` |
+| `PUT /api/ressources/{id}` | LOGISTIQUE, ADMIN | `RessourceController.modifier` |
+| `PATCH /api/ressources/{id}/statut` | LOGISTIQUE, ADMIN | `RessourceController.changerStatut` |
+
+### statistique
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `GET /api/statistiques` | COLLECTE, PRESSOIR, ADMIN | `StatistiqueController.tableauDeBord` |
+| `GET /api/statistiques/verger/{vergerId}` | COLLECTE, ADMIN | `StatistiqueController.historiqueVerger` |
+| `POST /api/statistiques/recalculer` | ADMIN | `StatistiqueController.recalculerManuellement` |
+
+### tournee
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/tournees` | COLLECTE, ADMIN | `TourneeController.planifier` |
+| `GET /api/tournees` | COLLECTE, LOGISTIQUE, ADMIN | `TourneeController.findAll` |
+| `GET /api/tournees/mes-tournees` | CHEF | `TourneeController.mesTournees` |
+| `GET /api/tournees/recevables` | PRESSOIR, ADMIN | `TourneeController.recevables` |
+| `GET /api/tournees/{id}/details` | COLLECTE, LOGISTIQUE, ADMIN | `TourneeController.details` |
+| `PUT /api/tournees/{id}` | COLLECTE, ADMIN | `TourneeController.modifier` |
+| `GET /api/tournees/{id}` | authentifié | `TourneeController.findById` |
+| `PATCH /api/tournees/{id}/demarrer` | CHEF, ADMIN | `TourneeController.demarrer` |
+| `PATCH /api/tournees/{id}/avancement` | CHEF, ADMIN | `TourneeController.mettreAJourAvancement` |
+| `PATCH /api/tournees/{id}/vergers/{vergerId}/statut` | CHEF, ADMIN | `TourneeController.mettreAJourStatutVerger` |
+| `PATCH /api/tournees/{id}/terminer` | CHEF, ADMIN | `TourneeController.terminer` |
+| `PATCH /api/tournees/{id}/annuler` | COLLECTE, ADMIN | `TourneeController.annuler` |
+
+### utilisateur
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/utilisateurs` | ADMIN | `UtilisateurController.create` |
+| `GET /api/utilisateurs` | ADMIN, COLLECTE, LOGISTIQUE | `UtilisateurController.findAll` |
+| `GET /api/utilisateurs/demandes-en-attente` | ADMIN | `UtilisateurController.demandesEnAttente` |
+| `PATCH /api/utilisateurs/{id}/valider` | ADMIN | `UtilisateurController.valider` |
+| `PATCH /api/utilisateurs/{id}/refuser` | ADMIN | `UtilisateurController.refuser` |
+| `GET /api/utilisateurs/moi` | authentifié | `UtilisateurController.moi` |
+| `PUT /api/utilisateurs/moi` | authentifié | `UtilisateurController.updateMoi` |
+| `PATCH /api/utilisateurs/moi/mot-de-passe` | authentifié | `UtilisateurController.changerMonMotDePasse` |
+| `GET /api/utilisateurs/{id}` | ADMIN | `UtilisateurController.findById` |
+| `PUT /api/utilisateurs/{id}` | ADMIN | `UtilisateurController.update` |
+| `PATCH /api/utilisateurs/{id}/desactiver` | ADMIN | `UtilisateurController.desactiver` |
+| `PATCH /api/utilisateurs/{id}/activer` | ADMIN | `UtilisateurController.activer` |
+| `PATCH /api/utilisateurs/{id}/mot-de-passe` | ADMIN | `UtilisateurController.reinitialiserMotDePasse` |
+
+### variete
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `GET /api/varietes-olive` | authentifié | `VarieteOliveController.findAll` |
+| `GET /api/varietes-olive/{id}` | authentifié | `VarieteOliveController.findById` |
+| `POST /api/varietes-olive` | ADMIN, LOGISTIQUE | `VarieteOliveController.create` |
+| `PUT /api/varietes-olive/{id}` | ADMIN, LOGISTIQUE | `VarieteOliveController.update` |
+| `DELETE /api/varietes-olive/{id}` | ADMIN | `VarieteOliveController.delete` |
+
+### verger
+
+| Endpoint | Rôles | Méthode |
+|---|---|---|
+| `POST /api/vergers` | AGRI, COLLECTE, ADMIN | `VergerController.create` |
+| `GET /api/vergers` | authentifié | `VergerController.findAll` |
+| `GET /api/vergers/public/carte` | public | `VergerController.cartePublique` |
+| `GET /api/vergers/proches` | authentifié | `VergerController.proches` |
+| `GET /api/vergers/{id}` | authentifié | `VergerController.findById` |
+| `GET /api/vergers/{id}/parcelles` | authentifié | `VergerController.parcelles` |
+| `PATCH /api/vergers/{id}/statut` | COLLECTE, ADMIN | `VergerController.updateStatut` |
+| `PATCH /api/vergers/{id}/maturite` | AGRI, COLLECTE, ADMIN | `VergerController.updateMaturite` |

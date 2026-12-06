@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { LABELS_STATUT_TOURNEE, StatutTournee } from '../../../core/models/enums';
-import { TourneeDetail } from '../../../core/models/tournee.model';
+import { LABELS_STATUT_RESSOURCE, LABELS_STATUT_TOURNEE, LABELS_TYPE_RESSOURCE, StatutTournee } from '../../../core/models/enums';
+import { RessourceDetail, TourneeDetail } from '../../../core/models/tournee.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { TourneeService } from '../../../core/services/tournee.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
@@ -28,14 +28,53 @@ export class ListeTournees implements OnInit {
   /** Mêmes rôles que PUT et PATCH /annuler côté backend (@PreAuthorize). */
   readonly peutAnnuler = computed(() => this.authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'ADMINISTRATEUR']));
 
+  readonly labelsStatutRessource = LABELS_STATUT_RESSOURCE;
+  readonly labelsTypeRessource = LABELS_TYPE_RESSOURCE;
+
+  /**
+   * Tournées planifiées qui comptent sur une ressource tombée en panne depuis : chargées
+   * indépendamment des filtres, pour que l'alerte reste visible quoi qu'on affiche.
+   */
+  readonly aRemplacer = signal<TourneeDetail[]>([]);
+
   constructor(private readonly tourneeService: TourneeService) {}
 
   ngOnInit(): void {
     this.charger();
   }
 
+  ressourcesEnPanne(tournee: TourneeDetail): RessourceDetail[] {
+    return tournee.ressources.filter((r) => r.statut != null && r.statut !== 'DISPONIBLE');
+  }
+
+  /** Une panne ne concerne que les tournées encore à exécuter : l'historique reste tel qu'il a été réalisé. */
+  estEnPanne(tournee: TourneeDetail, ressource: RessourceDetail): boolean {
+    return (
+      (tournee.statut === 'PLANIFIEE' || tournee.statut === 'EN_COURS') &&
+      ressource.statut != null &&
+      ressource.statut !== 'DISPONIBLE'
+    );
+  }
+
+  aUneRessourceEnPanne(tournee: TourneeDetail): boolean {
+    return tournee.statut === 'PLANIFIEE' && this.ressourcesEnPanne(tournee).length > 0;
+  }
+
+  private chargerTourneesARemplacer(): void {
+    this.tourneeService.findAll({ statut: 'PLANIFIEE' }).subscribe({
+      next: (tournees) => this.aRemplacer.set(tournees.filter((t) => this.aUneRessourceEnPanne(t))),
+      error: () => this.aRemplacer.set([]),
+    });
+  }
+
+  afficherARemplacer(): void {
+    this.statutFiltre.set('PLANIFIEE');
+    this.charger();
+  }
+
   charger(): void {
     this.erreur.set(null);
+    this.chargerTourneesARemplacer();
     this.tourneeService
       .findAll({
         statut: this.statutFiltre() || undefined,

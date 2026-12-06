@@ -3,10 +3,14 @@ package com.oliveconnect.ressource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oliveconnect.common.enums.RoleUtilisateur;
+import com.oliveconnect.common.enums.StatutRecolte;
 import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.enums.TypeRecolte;
 import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.notification.repository.NotificationRepository;
+import com.oliveconnect.recolte.entity.Recolte;
+import com.oliveconnect.recolte.repository.RecolteRepository;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
 import com.oliveconnect.security.CustomUserDetails;
@@ -32,8 +36,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -60,6 +66,8 @@ class ResponsableLogistiqueTest {
     private RessourceRepository ressourceRepository;
     @Autowired
     private TourneeRepository tourneeRepository;
+    @Autowired
+    private RecolteRepository recolteRepository;
     @Autowired
     private NotificationRepository notificationRepository;
     @Autowired
@@ -114,6 +122,7 @@ class ResponsableLogistiqueTest {
         Utilisateur logistique = creerUtilisateur(RoleUtilisateur.RESPONSABLE_LOGISTIQUE);
         Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
         Utilisateur chef = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Utilisateur autreResponsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
         Ressource tracteur = creerRessource(TypeRessource.TRACTEUR);
         Tournee aVenir = creerTournee(responsable.getId(), chef.getId(), tracteur.getId(),
                 Instant.now().plus(3, ChronoUnit.DAYS), StatutTournee.PLANIFIEE);
@@ -129,7 +138,8 @@ class ResponsableLogistiqueTest {
         JsonNode impactees = objectMapper.readTree(reponse).get("tourneesImpactees");
         assertEquals(1, impactees.size(), "seule la tournée à venir compte, pas la tournée passée");
         assertEquals(aVenir.getId(), impactees.get(0).get("id").asText());
-        for (Utilisateur destinataire : List.of(responsable, chef)) {
+        // Tous les responsables de collecte (pas seulement celui qui a planifié) et le chef.
+        for (Utilisateur destinataire : List.of(responsable, autreResponsable, chef)) {
             assertTrue(notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc(destinataire.getId()).stream()
                     .anyMatch(n -> n.getTypeEvenement().equals("RESSOURCE_INDISPONIBLE")
                             && n.getMessage().contains(tracteur.getLibelle())));
@@ -140,6 +150,50 @@ class ResponsableLogistiqueTest {
                         .param("statut", "DISPONIBLE").header("Authorization", "Bearer " + token(logistique)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tourneesImpactees.length()").value(0));
+    }
+
+    @Test
+    void tourneePlanifiee_garderUneRessourceEnPanne_refuse_laRemplacer_accepte() throws Exception {
+        Utilisateur responsable = creerUtilisateur(RoleUtilisateur.RESPONSABLE_COLLECTE);
+        Utilisateur chef = creerUtilisateur(RoleUtilisateur.CHEF_EQUIPE);
+        Ressource benneEnPanne = creerRessource(TypeRessource.BENNE);
+        Ressource benneDeRemplacement = creerRessource(TypeRessource.BENNE);
+        Recolte recolte = new Recolte();
+        recolte.setVergerId("verger-" + UUID.randomUUID());
+        recolte.setAgriculteurId("agriculteur-" + UUID.randomUUID());
+        recolte.setType(TypeRecolte.PLANIFIEE);
+        recolte.setStatut(StatutRecolte.PLANIFIEE);
+        recolte.setDateSouhaitee(Instant.now());
+        recolte.setQuantiteEstimee(100.0);
+        recolte.setDateCreation(Instant.now());
+        recolte.setDateModification(Instant.now());
+        recolte = recolteRepository.save(recolte);
+        Instant date = Instant.now().plus(4, ChronoUnit.DAYS);
+        Tournee tournee = creerTournee(responsable.getId(), chef.getId(), benneEnPanne.getId(), date, StatutTournee.PLANIFIEE);
+        tournee.getRessourcesAffectees().get(0).setType(TypeRessource.BENNE);
+        tournee.setRecolteIds(new ArrayList<>(List.of(recolte.getId())));
+        tourneeRepository.save(tournee);
+
+        mockMvc.perform(patch("/api/ressources/{id}/statut", benneEnPanne.getId()).param("statut", "INDISPONIBLE")
+                        .header("Authorization", "Bearer " + token(creerUtilisateur(RoleUtilisateur.RESPONSABLE_LOGISTIQUE))))
+                .andExpect(status().isOk());
+
+        // L'écran Tournées voit la panne.
+        mockMvc.perform(get("/api/tournees/{id}/details", tournee.getId()).header("Authorization", "Bearer " + token(responsable)))
+                .andExpect(jsonPath("$.ressources[0].statut").value("INDISPONIBLE"));
+
+        String corps = "{\"chefEquipeId\":\"%s\",\"recolteIds\":[\"%s\"],\"ressources\":[{\"ressourceId\":\"%s\",\"creneauDebut\":\"%s\",\"creneauFin\":\"%s\"}]}";
+        mockMvc.perform(put("/api/tournees/{id}", tournee.getId()).header("Authorization", "Bearer " + token(responsable))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corps.formatted(chef.getId(), recolte.getId(), benneEnPanne.getId(), date, date.plusSeconds(3600))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("remplacement")));
+        mockMvc.perform(put("/api/tournees/{id}", tournee.getId()).header("Authorization", "Bearer " + token(responsable))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corps.formatted(chef.getId(), recolte.getId(), benneDeRemplacement.getId(), date, date.plusSeconds(3600))))
+                .andExpect(status().isOk());
+        assertEquals(benneDeRemplacement.getId(),
+                tourneeRepository.findById(tournee.getId()).orElseThrow().getRessourcesAffectees().get(0).getRessourceId());
     }
 
     @Test

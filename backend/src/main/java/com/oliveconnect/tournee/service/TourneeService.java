@@ -2,6 +2,7 @@ package com.oliveconnect.tournee.service;
 
 import com.oliveconnect.common.enums.RoleUtilisateur;
 import com.oliveconnect.common.enums.StatutRecolte;
+import com.oliveconnect.common.enums.StatutRessource;
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.common.enums.StatutVerger;
 import com.oliveconnect.common.enums.TypeRessource;
@@ -247,6 +248,13 @@ public class TourneeService {
                 throw new BusinessRuleException("La ressource " + ressource.getLibelle()
                         + " est affectée plusieurs fois dans la même tournée");
             }
+            // Une ressource tombée en panne depuis la planification doit être remplacée :
+            // garder la tournée telle quelle la rendrait inexécutable le jour venu.
+            if (ressource.getStatut() != StatutRessource.DISPONIBLE) {
+                throw new BusinessRuleException("La ressource " + ressource.getLibelle() + " est "
+                        + (ressource.getStatut() == StatutRessource.MAINTENANCE ? "en maintenance" : "hors service")
+                        + " : retirez-la et choisissez une ressource de remplacement");
+            }
             // Une ressource déjà dans cette tournée la garde ; seule une ressource ajoutée est re-vérifiée.
             if (!ressourcesActuelles.contains(ressource.getId())
                     && !ressourceService.estDisponible(ressource.getId(), jourTournee)) {
@@ -397,7 +405,8 @@ public class TourneeService {
                 .map(affectation -> {
                     Ressource ressource = ressourcesParId.get(affectation.getRessourceId());
                     String libelle = ressource != null ? ressource.getLibelle() : affectation.getRessourceId();
-                    return new RessourceDetailDto(affectation.getRessourceId(), affectation.getType(), libelle);
+                    return new RessourceDetailDto(affectation.getRessourceId(), affectation.getType(), libelle,
+                            ressource != null ? ressource.getStatut() : null);
                 })
                 .toList();
 

@@ -76,6 +76,10 @@ export class PlanifierTournee implements OnInit {
 
   readonly recolteIdsChoisies = signal<Set<string>>(new Set());
   readonly ressourceIdsChoisies = signal<Set<string>>(new Set());
+  /** Ressources encore cochées mais tombées en panne : le serveur refusera tant qu'elles ne sont pas remplacées. */
+  readonly ressourcesEnPanneChoisies = computed(() =>
+    this.ressources().filter((r) => r.statut !== 'DISPONIBLE' && this.ressourceIdsChoisies().has(r.id)),
+  );
 
   readonly ressourcesParType = computed(() =>
     ORDRE_TYPES.map((type) => ({ type, ressources: this.ressources().filter((r) => r.type === type) })).filter(

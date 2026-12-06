@@ -98,6 +98,12 @@ vérifiées *avant* la première écriture, donc rien à annuler).
 | `GET /api/ressources/disponibilite?date=` | LOGISTIQUE, COLLECTE, ADMIN | inventaire à une date, avec le motif d'indisponibilité |
 | `GET /api/tournees?du=&au=` | COLLECTE, LOGISTIQUE, ADMIN | calendrier de la semaine (ressources × jours) |
 
+**Ressource en panne dans une tournée planifiée** : `GET /api/tournees`
+renvoie l'état actuel de chaque ressource affectée (`ressources[].statut`),
+ce qui permet à l'écran Tournées d'afficher les tournées à corriger ;
+`PUT /api/tournees/{id}` refuse (409) de conserver une ressource en
+maintenance ou hors service : il faut la retirer et en choisir une autre.
+
 Le responsable de collecte consulte l'écran Ressources sans pouvoir le
 modifier : les boutons d'état et de modification n'apparaissent que pour les
 rôles autorisés par les `@PreAuthorize` ci-dessus.

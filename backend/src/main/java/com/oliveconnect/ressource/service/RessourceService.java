@@ -186,19 +186,37 @@ public class RessourceService {
         return new ChangementStatut(sauvegardee, impactees);
     }
 
+    /**
+     * Remplacer une ressource dans une tournée planifiée est le travail de la coopérative :
+     * TOUS les responsables de collecte actifs sont prévenus (comme pour une alerte
+     * terrain), pas seulement celui qui a planifié — il peut être absent. Chaque chef
+     * d'équipe concerné est prévenu pour sa propre tournée.
+     */
     private void notifierTourneesImpactees(Ressource ressource, List<Tournee> impactees) {
-        String etat = ressource.getStatut() == StatutRessource.MAINTENANCE ? "en maintenance" : "hors service";
-        Map<String, List<String>> joursParDestinataire = new java.util.LinkedHashMap<>();
-        for (Tournee tournee : impactees) {
-            String jour = FuseauMetier.formaterJour(tournee.getDateTournee());
-            for (String destinataire : new java.util.LinkedHashSet<>(
-                    List.of(tournee.getResponsableCollecteId(), tournee.getChefEquipeId()))) {
-                joursParDestinataire.computeIfAbsent(destinataire, d -> new java.util.ArrayList<>()).add(jour);
-            }
+        if (impactees.isEmpty()) {
+            return;
         }
-        joursParDestinataire.forEach((destinataire, jours) -> notificationService.envoyer(destinataire,
-                "RESSOURCE_INDISPONIBLE", ressource.getLibelle() + " est " + etat
-                        + " : elle est affectée à la tournée du " + String.join(", ", jours)
-                        + ". Pensez à la remplacer."));
+        String etat = ressource.getStatut() == StatutRessource.MAINTENANCE ? "en maintenance" : "hors service";
+        List<String> planifiees = impactees.stream().filter(t -> t.getStatut() == StatutTournee.PLANIFIEE)
+                .map(t -> FuseauMetier.formaterJour(t.getDateTournee())).toList();
+        List<String> enCours = impactees.stream().filter(t -> t.getStatut() == StatutTournee.EN_COURS)
+                .map(t -> FuseauMetier.formaterJour(t.getDateTournee())).toList();
+        StringBuilder message = new StringBuilder(ressource.getLibelle()).append(" est ").append(etat).append('.');
+        if (!planifiees.isEmpty()) {
+            message.append(" À remplacer dans ").append(planifiees.size() > 1 ? "les tournées planifiées du " : "la tournée planifiée du ")
+                    .append(String.join(", ", planifiees)).append(" (écran Tournées → Modifier).");
+        }
+        if (!enCours.isEmpty()) {
+            message.append(" Elle est aussi mobilisée sur la tournée en cours du ").append(String.join(", ", enCours)).append('.');
+        }
+        notificationService.notifierResponsablesCollecte("RESSOURCE_INDISPONIBLE", message.toString());
+
+        impactees.stream().map(Tournee::getChefEquipeId).distinct().forEach(chefId -> {
+            List<String> jours = impactees.stream().filter(t -> chefId.equals(t.getChefEquipeId()))
+                    .map(t -> FuseauMetier.formaterJour(t.getDateTournee())).toList();
+            notificationService.envoyer(chefId, "RESSOURCE_INDISPONIBLE", ressource.getLibelle() + " est " + etat
+                    + " : elle était prévue pour votre tournée du " + String.join(", ", jours)
+                    + ". Le responsable de collecte va la remplacer.");
+        });
     }
 }

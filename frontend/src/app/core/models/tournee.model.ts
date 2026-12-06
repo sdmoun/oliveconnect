@@ -1,4 +1,4 @@
-import { StatutTournee, StatutVerger, TypeRessource } from './enums';
+import { StatutRessource, StatutTournee, StatutVerger, TypeRessource } from './enums';
 import { GeoPoint } from './geo.model';
 
 export interface AffectationRessource {
@@ -76,6 +76,8 @@ export interface RessourceDetail {
   ressourceId: string;
   type: TypeRessource;
   libelle: string;
+  /** État physique actuel : autre que DISPONIBLE = en panne (à remplacer si la tournée est planifiée). */
+  statut: StatutRessource | null;
 }
 
 /** Vue enrichie d'une tournée pour l'écran « Tournées » : un seul appel, pas de GET séparé par ressource annexe. */

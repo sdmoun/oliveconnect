@@ -23,6 +23,35 @@
     </label>
   </div>
 
+  <!-- Ressource tombée en panne après la planification : la tournée doit être corrigée -->
+  @if (aRemplacer().length > 0) {
+    <div class="alerte-panne" role="alert">
+      <span class="icone-alerte" aria-hidden="true">🛠️</span>
+      <div>
+        <strong>
+          {{ aRemplacer().length }} tournée{{ aRemplacer().length > 1 ? 's' : '' }} planifiée{{ aRemplacer().length > 1 ? 's' : '' }}
+          avec une ressource en panne
+        </strong>
+        <ul>
+          @for (t of aRemplacer(); track t.id) {
+            <li>
+              {{ t.dateTournee | date: 'EEEE d MMMM' : '+0100' : 'fr-FR' }} :
+              @for (r of ressourcesEnPanne(t); track r.ressourceId; let dernier = $last) {
+                {{ r.libelle }} ({{ labelsStatutRessource[r.statut!].toLowerCase() }}){{ dernier ? '' : ', ' }}
+              }
+              @if (peutAnnuler()) {
+                — <a [routerLink]="['/tournees', t.id, 'modifier']">remplacer</a>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+      @if (statutFiltre() !== 'PLANIFIEE') {
+        <button type="button" class="bouton-secondaire" (click)="afficherARemplacer()">Voir les tournées planifiées</button>
+      }
+    </div>
+  }
+
   @if (erreur()) {
     <p class="erreur" role="alert">{{ erreur() }}</p>
   }
@@ -33,14 +62,14 @@
 
   <div class="liste">
     @for (tournee of tournees(); track tournee.id) {
-      <article class="carte">
+      <article class="carte" [class.a-corriger]="aUneRessourceEnPanne(tournee)">
         <div class="entete-carte">
           <h2>{{ tournee.dateTournee | date: 'mediumDate' }}</h2>
           <span [class]="'badge badge-' + tournee.statut">{{ labelsStatut[tournee.statut] }}</span>
         </div>
 
         <p>Chef d'équipe : {{ tournee.chefEquipeNom }}</p>
-        <p>Avancement : {{ (tournee.avancement * 100) | number: '1.0-0' }}% — {{ tournee.quantiteTotaleRecoltee }} kg récoltés</p>
+        <p>Avancement : {{ (tournee.avancement * 100) | number: '1.0-0' }}% — {{ tournee.quantiteTotaleRecoltee | number: '1.0-1' : 'fr-FR' }} kg récoltés</p>
 
         <div class="bloc">
           <h3>Récoltes</h3>
@@ -61,14 +90,21 @@
           }
           <ul>
             @for (ressource of tournee.ressources; track ressource.ressourceId) {
-              <li>{{ ressource.type }} — {{ ressource.libelle }}</li>
+              <li [class.en-panne]="estEnPanne(tournee, ressource)">
+                {{ labelsTypeRessource[ressource.type] }} — {{ ressource.libelle }}
+                @if (estEnPanne(tournee, ressource)) {
+                  <span class="badge badge-panne">{{ labelsStatutRessource[ressource.statut!] }}</span>
+                }
+              </li>
             }
           </ul>
         </div>
 
         @if (peutAnnuler() && tournee.statut === 'PLANIFIEE') {
           <div class="actions-carte">
-            <a class="btn" [routerLink]="['/tournees', tournee.id, 'modifier']">Modifier</a>
+            <a class="btn" [class.urgent]="aUneRessourceEnPanne(tournee)" [routerLink]="['/tournees', tournee.id, 'modifier']">
+              {{ aUneRessourceEnPanne(tournee) ? 'Remplacer la ressource' : 'Modifier' }}
+            </a>
             <button type="button" class="danger" (click)="annuler(tournee)">Annuler la tournée</button>
           </div>
         }

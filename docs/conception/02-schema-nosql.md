@@ -364,8 +364,12 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   Un attribut d'un autre type est refusé (400) : pas de `capaciteKg` sur un ouvrier.
 - **Passage en maintenance / hors service** : toujours accepté (une panne
   ne se planifie pas), mais les tournées `PLANIFIEE`/`EN_COURS` à partir
-  d'aujourd'hui qui contiennent encore la ressource sont renvoyées et leurs
-  responsable de collecte et chef d'équipe notifiés (`RESSOURCE_INDISPONIBLE`).
+  d'aujourd'hui qui contiennent encore la ressource sont renvoyées ; tous les
+  responsables de collecte actifs et le chef d'équipe de chaque tournée sont
+  notifiés (`RESSOURCE_INDISPONIBLE`). Une tournée `PLANIFIEE` ne peut plus
+  être enregistrée tant qu'elle garde une ressource en panne
+  (`TourneeService.modifier` refuse, 409) : l'écran Tournées signale ces
+  tournées et propose « Remplacer la ressource ».
   Requête `{ "ressourcesAffectees.ressourceId": id, dateTournee: {$gte: aujourdhui} }` :
   égalité puis intervalle, servie dans l'ordre ESR par l'index
   `{ressourcesAffectees.ressourceId: 1, dateTournee: 1}`.
@@ -565,7 +569,7 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
   | `TOURNEE_ANNULEE` | `TourneeService.annuler` ; `modifier` (tournée confiée à un autre chef) | agriculteur ; chef d'équipe |
   | `TOURNEE_ASSIGNEE` | `TourneeService.planifier`, `modifier` (nouveau chef) | chef d'équipe |
   | `TOURNEE_MODIFIEE` | `TourneeService.modifier` (vergers ajoutés/retirés) | chef d'équipe |
-  | `RESSOURCE_INDISPONIBLE` | `RessourceService.changerStatut` (maintenance / hors service) | responsable de collecte et chef d'équipe des tournées à venir concernées |
+  | `RESSOURCE_INDISPONIBLE` | `RessourceService.changerStatut` (maintenance / hors service, ressource encore affectée à des tournées à venir) | responsables de collecte actifs (tournées à corriger) ; chef d'équipe de chaque tournée concernée |
   | `PROBLEME_TERRAIN` | `TourneeService.mettreAJourStatutVerger` (PROBLEME_SIGNALE, avec motif) | responsables de collecte actifs ; agriculteur du verger |
   | `REPRISE_RECOLTE` | `TourneeService.mettreAJourStatutVerger` (retour en EN_COURS_RECOLTE après un problème) | responsables de collecte actifs |
   | `INVITATION_RECOLTE` | `AlerteVergerService.inviterDeclaration` (alerte sans demande de récolte) | agriculteur |

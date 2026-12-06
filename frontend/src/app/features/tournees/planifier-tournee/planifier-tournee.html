@@ -68,10 +68,23 @@
           {{ nombreDisponibles() }} ressource(s) disponible(s) sur {{ ressources().length }} à cette date.
           Les ressources grisées sont déjà prises ou hors d’usage ce jour-là.
         </p>
+        @if (ressourcesEnPanneChoisies().length > 0) {
+          <p class="alerte-panne" role="alert">
+            🛠️ En panne :
+            @for (r of ressourcesEnPanneChoisies(); track r.id; let dernier = $last) {
+              <strong>{{ r.libelle }}</strong>{{ dernier ? '' : ', ' }}
+            }
+            — décochez-la et choisissez une ressource de remplacement du même type.
+          </p>
+        }
         @for (groupe of ressourcesParType(); track groupe.type) {
           <p class="groupe">{{ labelsType[groupe.type] }}</p>
           @for (ressource of groupe.ressources; track ressource.id) {
-            <label class="case" [class.indisponible]="!ressource.disponible">
+            <label
+              class="case"
+              [class.indisponible]="!ressource.disponible"
+              [class.en-panne]="ressource.statut !== 'DISPONIBLE' && ressourceIdsChoisies().has(ressource.id)"
+            >
               <input
                 type="checkbox"
                 [checked]="ressourceIdsChoisies().has(ressource.id)"

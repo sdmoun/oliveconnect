@@ -104,3 +104,27 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.actions-carte {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+
+  > * {
+    flex: 1;
+    margin-top: 0;
+  }
+}
+
+.bouton-lien {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--accent-color);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+}

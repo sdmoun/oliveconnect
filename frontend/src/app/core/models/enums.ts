@@ -89,6 +89,20 @@ export const LABELS_STATUT_RECOLTE: Record<StatutRecolte, string> = {
   ANNULEE: 'Annulée',
 };
 
+export const LABELS_TYPE_RESSOURCE: Record<TypeRessource, string> = {
+  BENNE: 'Benne',
+  TRACTEUR: 'Tracteur',
+  OUVRIER: 'Ouvrier',
+  MATERIEL: 'Matériel',
+};
+
+/** État physique de la ressource (indépendant de la date ; la disponibilité à une date se calcule). */
+export const LABELS_STATUT_RESSOURCE: Record<StatutRessource, string> = {
+  DISPONIBLE: 'En état de marche',
+  MAINTENANCE: 'En maintenance',
+  INDISPONIBLE: 'Hors service',
+};
+
 export const LABELS_STATUT_TOURNEE: Record<StatutTournee, string> = {
   PLANIFIEE: 'Planifiée',
   EN_COURS: 'En cours',

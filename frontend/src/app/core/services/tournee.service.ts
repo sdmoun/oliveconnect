@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { StatutTournee } from '../models/enums';
 import {
   AvancementRequest,
+  ModifierTourneeRequest,
   PlanifierTourneeRequest,
   TerminerTourneeRequest,
   Tournee,
@@ -51,6 +52,15 @@ export class TourneeService {
 
   terminer(id: string, request: TerminerTourneeRequest): Observable<Tournee> {
     return this.http.patch<Tournee>(`${this.baseUrl}/${id}/terminer`, request);
+  }
+
+  /** Écran « Modifier la tournée » : composition actuelle, déjà enrichie. */
+  details(id: string): Observable<TourneeDetail> {
+    return this.http.get<TourneeDetail>(`${this.baseUrl}/${id}/details`);
+  }
+
+  modifier(id: string, request: ModifierTourneeRequest): Observable<Tournee> {
+    return this.http.put<Tournee>(`${this.baseUrl}/${id}`, request);
   }
 
   annuler(id: string): Observable<Tournee> {

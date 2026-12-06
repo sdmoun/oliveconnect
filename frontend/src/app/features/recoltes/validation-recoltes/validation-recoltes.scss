@@ -39,6 +39,25 @@
     color: var(--text-color);
   }
 
+  .badge-type {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(85, 107, 47, 0.12);
+    color: var(--accent-color);
+    font-size: 0.75rem;
+
+    &.urgente {
+      background: rgba(168, 67, 47, 0.12);
+      color: var(--danger-color);
+    }
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
   .commentaire {
     font-style: italic;
   }

@@ -54,6 +54,66 @@
     margin: 0;
   }
 
+  .aide,
+  .resume {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin: -0.35rem 0 0;
+  }
+
+  .resume {
+    margin: 0 0 0.25rem;
+  }
+
+  .groupe {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .case.indisponible {
+    color: var(--text-muted);
+
+    input:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  .motif {
+    font-size: 0.8rem;
+    font-style: italic;
+  }
+
+  .etiquette {
+    margin-left: 0.3rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(85, 107, 47, 0.12);
+    color: var(--accent-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  input[type='date']:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .lien-secondaire {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
   .avertissement-pluie {
     color: var(--danger-color);
     font-weight: 600;

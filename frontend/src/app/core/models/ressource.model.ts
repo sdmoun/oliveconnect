@@ -26,6 +26,20 @@ export interface RessourceBenne {
   libelle: string;
 }
 
+/**
+ * Disponibilité d'une ressource à une date précise (GET /api/ressources/disponibilite) :
+ * motif renseigné seulement si elle est indisponible ce jour-là.
+ */
+export interface DisponibiliteRessource {
+  id: string;
+  type: TypeRessource;
+  libelle: string;
+  statut: StatutRessource;
+  disponible: boolean;
+  motif?: string;
+  tourneeId?: string;
+}
+
 /** Calendrier d'une ressource : une entrée par tournée où elle est affectée. */
 export interface CalendrierRessourceEntry {
   tourneeId: string;

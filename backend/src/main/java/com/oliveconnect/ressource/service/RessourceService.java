@@ -8,13 +8,18 @@ import com.oliveconnect.common.util.FuseauMetier;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.repository.RessourceRepository;
+import com.oliveconnect.tournee.entity.AffectationRessource;
+import com.oliveconnect.tournee.entity.Tournee;
 import com.oliveconnect.tournee.repository.TourneeRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.StreamSupport;
 
@@ -77,7 +82,56 @@ public class RessourceService {
         List<Ressource> candidats = type != null
                 ? ressourceRepository.findByTypeAndStatut(type, StatutRessource.DISPONIBLE)
                 : ressourceRepository.findByStatut(StatutRessource.DISPONIBLE);
-        return candidats.stream().filter(ressource -> estDisponible(ressource, date)).toList();
+        Map<String, Tournee> occupees = tourneesOccupantParRessource(date, null);
+        return candidats.stream().filter(ressource -> !occupees.containsKey(ressource.getId())).toList();
+    }
+
+    /**
+     * Toutes les ressources avec leur disponibilité exacte au jour demandé, et le motif
+     * quand elles ne le sont pas (écran « Ressources » à une date choisie, écran
+     * « Planifier / Modifier une tournée »). Deux requêtes au total, quel que soit le
+     * nombre de ressources : la liste des ressources, et les tournées occupantes du jour.
+     *
+     * @param tourneeExclue tournée en cours de modification : ses propres ressources
+     *                      ne doivent pas apparaître comme « déjà prises » par elle-même.
+     */
+    public List<DisponibiliteRessource> disponibilite(LocalDate date, String tourneeExclue) {
+        Map<String, Tournee> occupees = tourneesOccupantParRessource(date, tourneeExclue);
+        return ressourceRepository.findAll().stream()
+                .sorted(Comparator.comparing(Ressource::getType).thenComparing(Ressource::getLibelle))
+                .map(ressource -> {
+                    if (ressource.getStatut() == StatutRessource.MAINTENANCE) {
+                        return new DisponibiliteRessource(ressource, false, "En maintenance", null);
+                    }
+                    if (ressource.getStatut() == StatutRessource.INDISPONIBLE) {
+                        return new DisponibiliteRessource(ressource, false, "Indisponible (hors service)", null);
+                    }
+                    Tournee tournee = occupees.get(ressource.getId());
+                    if (tournee != null) {
+                        String motif = tournee.getStatut() == StatutTournee.EN_COURS
+                                ? "Mobilisée sur une tournée en cours ce jour-là"
+                                : "Déjà affectée à une autre tournée ce jour-là";
+                        return new DisponibiliteRessource(ressource, false, motif, tournee.getId());
+                    }
+                    return new DisponibiliteRessource(ressource, true, null, null);
+                })
+                .toList();
+    }
+
+    /** ressourceId → tournée (PLANIFIEE ou EN_COURS) qui l'occupe ce jour-là, en une seule requête. */
+    private Map<String, Tournee> tourneesOccupantParRessource(LocalDate date, String tourneeExclue) {
+        Instant debutJour = date.atStartOfDay(FuseauMetier.ZONE).toInstant();
+        Instant finJour = date.plusDays(1).atStartOfDay(FuseauMetier.ZONE).toInstant();
+        Map<String, Tournee> occupees = new HashMap<>();
+        for (Tournee tournee : tourneeRepository.findOccupantesDuJour(STATUTS_OCCUPANTS, debutJour, finJour)) {
+            if (tournee.getId().equals(tourneeExclue)) {
+                continue;
+            }
+            for (AffectationRessource affectation : tournee.getRessourcesAffectees()) {
+                occupees.putIfAbsent(affectation.getRessourceId(), tournee);
+            }
+        }
+        return occupees;
     }
 
     public boolean estDisponible(String ressourceId, LocalDate date) {

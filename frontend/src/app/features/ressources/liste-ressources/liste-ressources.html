@@ -8,65 +8,99 @@
 
   @if (afficherFormulaire()) {
     <form class="formulaire-inline" [formGroup]="form" (ngSubmit)="ajouter()">
-      <select formControlName="type">
+      <select formControlName="type" aria-label="Type de ressource">
         @for (type of types; track type) {
-          <option [value]="type">{{ type }}</option>
+          <option [value]="type">{{ labelsType[type] }}</option>
         }
       </select>
-      <input type="text" placeholder="Libellé (ex: Tracteur 3)" formControlName="libelle" />
+      <input type="text" placeholder="Libellé (ex: Tracteur 3)" formControlName="libelle" aria-label="Libellé" />
       <button type="submit">Ajouter</button>
     </form>
-    @if (erreur()) {
-      <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  <div class="filtres">
+    <label>
+      Disponibilité le
+      <input type="date" [value]="date()" (change)="surChangementDate($event)" />
+    </label>
+    <label>
+      Afficher
+      <select (change)="surChangementFiltre($event)">
+        <option value="toutes">Toutes les ressources</option>
+        <option value="disponibles">Seulement les disponibles</option>
+        <option value="indisponibles">Seulement les indisponibles</option>
+      </select>
+    </label>
+    @if (date()) {
+      <p class="resume">
+        {{ date() === aujourdhui ? 'Aujourd’hui' : 'Le ' + (date() + 'T12:00:00' | date: 'EEEE d MMMM y' : '' : 'fr-FR') }} :
+        <strong>{{ nombreDisponibles() }}</strong> disponible(s) sur {{ ressources().length }}.
+      </p>
     }
-  }
+  </div>
 
-  @if (ressources().length === 0) {
-    <p class="vide">Aucune ressource enregistrée.</p>
-  }
-
-  <table class="tableau">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Libellé</th>
-        <th>Statut</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (ressource of ressources(); track ressource.id) {
+  @if (!date()) {
+    <p class="vide">Choisissez une date pour voir la disponibilité des ressources.</p>
+  } @else if (chargement()) {
+    <p class="vide">Chargement…</p>
+  } @else if (ressourcesFiltrees().length === 0) {
+    <p class="vide">Aucune ressource pour ces critères.</p>
+  } @else {
+    <table class="tableau">
+      <thead>
         <tr>
-          <td>{{ ressource.type }}</td>
-          <td>{{ ressource.libelle }}</td>
-          <td><span class="badge">{{ ressource.statut }}</span></td>
-          <td>
-            <button type="button" (click)="voirCalendrier(ressource)">
-              {{ calendrierRessourceId() === ressource.id ? 'Masquer' : 'Calendrier' }}
-            </button>
-          </td>
+          <th>Type</th>
+          <th>Libellé</th>
+          <th>État</th>
+          <th>À cette date</th>
+          <th>Actions</th>
         </tr>
-        @if (calendrierRessourceId() === ressource.id) {
+      </thead>
+      <tbody>
+        @for (ressource of ressourcesFiltrees(); track ressource.id) {
           <tr>
-            <td colspan="4">
-              @if (calendrierEntrees().length === 0) {
-                <p>Aucune tournée planifiée pour cette ressource.</p>
+            <td>{{ labelsType[ressource.type] }}</td>
+            <td>{{ ressource.libelle }}</td>
+            <td>{{ labelsStatut[ressource.statut] }}</td>
+            <td>
+              @if (ressource.disponible) {
+                <span class="badge badge-libre">Disponible</span>
               } @else {
-                <ul class="calendrier">
-                  @for (entree of calendrierEntrees(); track entree.tourneeId) {
-                    <li>
-                      {{ entree.dateTournee | date: 'dd/MM/yyyy' }} — {{ entree.statutTournee }}
-                      @if (entree.creneauDebut && entree.creneauFin) {
-                        ({{ entree.creneauDebut | date: 'HH:mm' }} - {{ entree.creneauFin | date: 'HH:mm' }})
-                      }
-                    </li>
-                  }
-                </ul>
+                <span class="badge badge-prise">Indisponible</span>
+                <span class="motif">{{ ressource.motif }}</span>
               }
             </td>
+            <td>
+              <button type="button" (click)="voirCalendrier(ressource)">
+                {{ calendrierRessourceId() === ressource.id ? 'Masquer' : 'Calendrier' }}
+              </button>
+            </td>
           </tr>
+          @if (calendrierRessourceId() === ressource.id) {
+            <tr>
+              <td colspan="5">
+                @if (calendrierEntrees().length === 0) {
+                  <p>Aucune tournée planifiée pour cette ressource.</p>
+                } @else {
+                  <ul class="calendrier">
+                    @for (entree of calendrierEntrees(); track entree.tourneeId) {
+                      <li>
+                        {{ entree.dateTournee | date: 'dd/MM/yyyy' : '+0100' }} — {{ entree.statutTournee }}
+                        @if (entree.creneauDebut && entree.creneauFin) {
+                          ({{ entree.creneauDebut | date: 'HH:mm' : '+0100' }} - {{ entree.creneauFin | date: 'HH:mm' : '+0100' }})
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </td>
+            </tr>
+          }
         }
-      }
-    </tbody>
-  </table>
+      </tbody>
+    </table>
+  }
 </section>

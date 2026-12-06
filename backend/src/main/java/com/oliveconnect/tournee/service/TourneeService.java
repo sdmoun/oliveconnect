@@ -21,6 +21,7 @@ import com.oliveconnect.security.CurrentUserProvider;
 import com.oliveconnect.statistique.service.StatistiqueAggregationService;
 import com.oliveconnect.tournee.dto.AffectationRequest;
 import com.oliveconnect.tournee.dto.AvancementRequest;
+import com.oliveconnect.tournee.dto.ModifierTourneeRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
 import com.oliveconnect.tournee.dto.QuantiteRecolteeDto;
 import com.oliveconnect.tournee.dto.RecolteDetailDto;
@@ -48,6 +49,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -177,6 +179,98 @@ public class TourneeService {
         }
     }
 
+    /**
+     * Modification d'une tournée encore PLANIFIEE : ajout / retrait de récoltes et de
+     * ressources, changement de chef d'équipe. La requête porte la composition voulue ;
+     * on en déduit les différences avec la composition actuelle.
+     *
+     * Pas de @Transactional (comme demarrer/terminer) : toutes les règles sont vérifiées
+     * AVANT la première écriture (statut, récoltes ajoutées VALIDEE, ressources ajoutées
+     * disponibles ce jour-là, au moins une BENNE). Une requête refusée ne modifie donc rien.
+     */
+    public Tournee modifier(String id, ModifierTourneeRequest request) {
+        Tournee tournee = findById(id);
+        if (tournee.getStatut() != StatutTournee.PLANIFIEE) {
+            throw new BusinessRuleException("Seule une tournée PLANIFIEE peut être modifiée");
+        }
+        LocalDate jourTournee = tournee.getDateTournee().atZone(FuseauMetier.ZONE).toLocalDate();
+        String dateFormatee = FuseauMetier.formaterJour(tournee.getDateTournee());
+
+        // --- 1. Vérifications, sans aucune écriture ---------------------------------
+        Set<String> recoltesActuelles = new LinkedHashSet<>(tournee.getRecolteIds());
+        Set<String> recoltesVoulues = new LinkedHashSet<>(request.recolteIds());
+        List<String> recoltesAjoutees = recoltesVoulues.stream().filter(r -> !recoltesActuelles.contains(r)).toList();
+        List<String> recoltesRetirees = recoltesActuelles.stream().filter(r -> !recoltesVoulues.contains(r)).toList();
+
+        Map<String, Recolte> ajouteesParId = recolteService.findAllById(recoltesAjoutees).stream()
+                .collect(Collectors.toMap(Recolte::getId, Function.identity()));
+        for (String recolteId : recoltesAjoutees) {
+            Recolte recolte = ajouteesParId.get(recolteId);
+            if (recolte == null) {
+                throw ResourceNotFoundException.of("Recolte", recolteId);
+            }
+            if (recolte.getStatut() != StatutRecolte.VALIDEE) {
+                throw new BusinessRuleException("Seule une récolte VALIDEE peut être ajoutée à une tournée");
+            }
+        }
+
+        List<AffectationRequest> affectationsVoulues = request.ressources() != null ? request.ressources() : List.of();
+        Map<String, Ressource> ressourcesParId = ressourceService.findAllById(
+                        affectationsVoulues.stream().map(AffectationRequest::ressourceId).toList()).stream()
+                .collect(Collectors.toMap(Ressource::getId, Function.identity()));
+        verifierAuMoinsUneBenne(ressourcesParId.values());
+        Set<String> ressourcesActuelles = tournee.getRessourcesAffectees().stream()
+                .map(AffectationRessource::getRessourceId).collect(Collectors.toSet());
+        Set<String> dejaVues = new HashSet<>();
+        List<AffectationRessource> nouvellesAffectations = new ArrayList<>();
+        for (AffectationRequest affectation : affectationsVoulues) {
+            Ressource ressource = ressourcesParId.get(affectation.ressourceId());
+            if (ressource == null) {
+                throw ResourceNotFoundException.of("Ressource", affectation.ressourceId());
+            }
+            if (!dejaVues.add(ressource.getId())) {
+                throw new BusinessRuleException("La ressource " + ressource.getLibelle()
+                        + " est affectée plusieurs fois dans la même tournée");
+            }
+            // Une ressource déjà dans cette tournée la garde ; seule une ressource ajoutée est re-vérifiée.
+            if (!ressourcesActuelles.contains(ressource.getId())
+                    && !ressourceService.estDisponible(ressource.getId(), jourTournee)) {
+                throw new BusinessRuleException("La ressource " + ressource.getLibelle()
+                        + " n'est pas disponible le " + dateFormatee);
+            }
+            nouvellesAffectations.add(new AffectationRessource(ressource.getId(), ressource.getType(),
+                    affectation.creneauDebut(), affectation.creneauFin()));
+        }
+
+        // --- 2. Écritures ----------------------------------------------------------
+        List<Recolte> retirees = recoltesRetirees.stream().map(recolteService::retirerDeTournee).toList();
+        List<Recolte> ajoutees = recoltesAjoutees.stream()
+                .map(recolteId -> recolteService.affecterATournee(recolteId, tournee.getId()))
+                .toList();
+        tournee.setChefEquipeId(request.chefEquipeId());
+        tournee.setRecolteIds(new ArrayList<>(recoltesVoulues));
+        tournee.setRessourcesAffectees(nouvellesAffectations);
+        Tournee sauvegardee = tourneeRepository.save(tournee);
+
+        // --- 3. Notifications aux agriculteurs concernés ---------------------------
+        List<Recolte> concernees = new ArrayList<>(retirees);
+        concernees.addAll(ajoutees);
+        Map<String, String> nomsVergers = nomsVergers(concernees);
+        ajoutees.forEach(recolte -> notificationService.envoyer(recolte.getAgriculteurId(), "RECOLTE_PLANIFIEE",
+                "Votre récolte du verger « " + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
+                        + " » est planifiée le " + dateFormatee));
+        retirees.forEach(recolte -> notificationService.envoyer(recolte.getAgriculteurId(), "RECOLTE_RETIREE",
+                "Votre récolte du verger « " + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
+                        + " » a été retirée de la tournée du " + dateFormatee
+                        + ". Elle reste validée et sera replanifiée."));
+        return sauvegardee;
+    }
+
+    /** Écran « Modifier la tournée » : une seule tournée, enrichie comme sur l'écran « Tournées ». */
+    public TourneeDetailResponse findDetailById(String id) {
+        return enrichir(List.of(findById(id))).get(0);
+    }
+
     public Tournee findById(String id) {
         return tourneeRepository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Tournee", id));
     }
@@ -272,7 +366,8 @@ public class TourneeService {
                 .toList();
 
         return new TourneeDetailResponse(
-                tournee.getId(), tournee.getDateTournee(), nomComplet(utilisateursParId, tournee.getChefEquipeId()),
+                tournee.getId(), tournee.getDateTournee(), tournee.getChefEquipeId(),
+                nomComplet(utilisateursParId, tournee.getChefEquipeId()),
                 tournee.getStatut(), recoltes, ressources, tournee.getAvancement(), tournee.getQuantiteTotaleRecoltee(),
                 tournee.getDateDebut(), tournee.getDateFin()
         );

@@ -11,6 +11,7 @@ const ICONES_EVENEMENT: Record<string, string> = {
   // Reçues par l'agriculteur
   RECOLTE_VALIDEE: '👍',
   RECOLTE_PLANIFIEE: '📅',
+  RECOLTE_RETIREE: '➖',
   RECOLTE_EN_COURS: '🚜',
   RECOLTE_TERMINEE: '🫒',
   TOURNEE_ANNULEE: '↩️',

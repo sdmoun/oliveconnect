@@ -6,6 +6,7 @@ import { TypeRessource } from '../models/enums';
 import {
   CalendrierRessourceEntry,
   CreateRessourceRequest,
+  DisponibiliteRessource,
   Ressource,
   RessourceBenne,
 } from '../models/ressource.model';
@@ -27,6 +28,16 @@ export class RessourceService {
     const params: Record<string, string> = { date: filtres.date };
     if (filtres.type) params['type'] = filtres.type;
     return this.http.get<Ressource[]>(`${this.baseUrl}/disponibles`, { params });
+  }
+
+  /**
+   * Toutes les ressources et leur disponibilité au jour donné (YYYY-MM-DD), avec le motif
+   * si elles sont prises. tourneeExclue : tournée en cours de modification.
+   */
+  disponibilite(date: string, tourneeExclue?: string): Observable<DisponibiliteRessource[]> {
+    const params: Record<string, string> = { date };
+    if (tourneeExclue) params['tourneeExclue'] = tourneeExclue;
+    return this.http.get<DisponibiliteRessource[]>(`${this.baseUrl}/disponibilite`, { params });
   }
 
   /** Liste déroulante « Benne » de l'écran Réceptions au pressoir — statut DISPONIBLE filtré côté serveur. */

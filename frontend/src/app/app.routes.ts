@@ -86,6 +86,12 @@ export const routes: Routes = [
     canActivate: [roleGuard(['RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])],
   },
   {
+    // Même écran que la planification, en mode modification (rôles = @PreAuthorize de PUT /api/tournees/{id}).
+    path: 'tournees/:id/modifier',
+    component: PlanifierTournee,
+    canActivate: [roleGuard(['RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])],
+  },
+  {
     path: 'tournees/mes-tournees',
     component: MesTournees,
     canActivate: [roleGuard(['CHEF_EQUIPE'])],

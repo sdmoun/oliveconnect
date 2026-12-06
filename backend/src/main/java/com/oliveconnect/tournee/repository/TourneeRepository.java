@@ -15,6 +15,16 @@ public interface TourneeRepository extends MongoRepository<Tournee, String> {
     List<Tournee> findByStatut(StatutTournee statut);
 
     /**
+     * Tournées qui occupent des ressources un jour donné : égalité ($in) sur statut,
+     * puis plage [debut, fin[ sur dateTournee — préfixe exact de l'index
+     * {statut: 1, dateTournee: 1} dans l'ordre de la règle ESR (Equality puis Range).
+     * $gte/$lt explicites : une tournée à minuit pile appartient bien à ce jour
+     * (le « Between » dérivé de Spring Data exclut les bornes).
+     */
+    @Query("{ 'statut': { '$in': ?0 }, 'dateTournee': { '$gte': ?1, '$lt': ?2 } }")
+    List<Tournee> findOccupantesDuJour(Collection<StatutTournee> statuts, Instant debut, Instant fin);
+
+    /**
      * Retire une récolte annulée d'une tournée encore PLANIFIEE : un seul
      * updateOne($pull) atomique, ciblé par _id, sans relire ni réécrire la tournée.
      * Idempotent : rejoué, il ne modifie plus rien.

@@ -14,6 +14,7 @@ import java.util.List;
 public record TourneeDetailResponse(
         String id,
         Instant dateTournee,
+        String chefEquipeId,
         String chefEquipeNom,
         StatutTournee statut,
         List<RecolteDetailDto> recoltes,

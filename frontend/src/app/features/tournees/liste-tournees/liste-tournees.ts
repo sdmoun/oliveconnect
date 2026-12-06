@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { LABELS_STATUT_TOURNEE, StatutTournee } from '../../../core/models/enums';
 import { TourneeDetail } from '../../../core/models/tournee.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -7,7 +8,7 @@ import { TourneeService } from '../../../core/services/tournee.service';
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, RouterLink],
   selector: 'app-liste-tournees',
   styleUrl: './liste-tournees.scss',
   templateUrl: './liste-tournees.html',
@@ -24,6 +25,7 @@ export class ListeTournees implements OnInit {
   readonly labelsStatut = LABELS_STATUT_TOURNEE;
   readonly statuts: StatutTournee[] = ['PLANIFIEE', 'EN_COURS', 'TERMINEE', 'ANNULEE'];
 
+  /** Mêmes rôles que PUT et PATCH /annuler côté backend (@PreAuthorize). */
   readonly peutAnnuler = computed(() => this.authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'ADMINISTRATEUR']));
 
   constructor(private readonly tourneeService: TourneeService) {}

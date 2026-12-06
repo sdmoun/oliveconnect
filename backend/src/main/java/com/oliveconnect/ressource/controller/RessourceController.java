@@ -5,6 +5,7 @@ import com.oliveconnect.common.enums.TypeRessource;
 import com.oliveconnect.ressource.dto.CalendrierRessourceResponse;
 import com.oliveconnect.ressource.dto.CreateRessourceRequest;
 import com.oliveconnect.ressource.dto.RessourceBenneResponse;
+import com.oliveconnect.ressource.dto.DisponibiliteRessourceResponse;
 import com.oliveconnect.ressource.dto.RessourceResponse;
 import com.oliveconnect.ressource.entity.Ressource;
 import com.oliveconnect.ressource.service.RessourceService;
@@ -52,6 +53,20 @@ public class RessourceController {
             @RequestParam(required = false) TypeRessource type,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ressourceService.findDisponibles(type, date).stream().map(RessourceResponse::from).toList();
+    }
+
+    /**
+     * Toutes les ressources avec leur disponibilité au jour choisi et le motif
+     * d'indisponibilité. tourneeExclue : tournée en cours de modification, dont les
+     * propres ressources restent sélectionnables.
+     */
+    @GetMapping("/disponibilite")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE','RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
+    public List<DisponibiliteRessourceResponse> disponibilite(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String tourneeExclue) {
+        return ressourceService.disponibilite(date, tourneeExclue).stream()
+                .map(DisponibiliteRessourceResponse::from).toList();
     }
 
     /**

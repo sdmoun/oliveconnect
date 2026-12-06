@@ -67,7 +67,10 @@
         </div>
 
         @if (peutAnnuler() && tournee.statut === 'PLANIFIEE') {
-          <button type="button" class="secondaire" (click)="annuler(tournee)">Annuler la tournée</button>
+          <div class="actions-carte">
+            <a class="bouton-lien" [routerLink]="['/tournees', tournee.id, 'modifier']">Modifier</a>
+            <button type="button" class="secondaire" (click)="annuler(tournee)">Annuler la tournée</button>
+          </div>
         }
       </article>
     }

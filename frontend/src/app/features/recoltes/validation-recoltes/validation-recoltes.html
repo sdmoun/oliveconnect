@@ -12,14 +12,49 @@
   <div class="liste">
     @for (recolte of recoltes(); track recolte.id) {
       <article class="carte">
-        <p class="type">{{ recolte.type }}</p>
-        <p>Date souhaitée : {{ recolte.dateSouhaitee | date: 'mediumDate' }}</p>
+        <p class="type">
+          {{ recolte.vergerNom }}
+          <span class="badge-type" [class.urgente]="recolte.type === 'URGENTE'">{{ labelsType[recolte.type] }}</span>
+        </p>
+        <p>Agriculteur : {{ recolte.agriculteurNom }}</p>
+        <p>Date souhaitée : {{ recolte.dateSouhaitee | date: 'EEEE d MMMM y' : '+0100' : 'fr-FR' }}</p>
         <p>Quantité estimée : {{ recolte.quantiteEstimee }} kg</p>
         @if (recolte.commentaire) {
           <p class="commentaire">« {{ recolte.commentaire }} »</p>
         }
-        <button type="button" (click)="valider(recolte)">Valider cette demande</button>
+        <button type="button" (click)="valider(recolte)" [disabled]="enCours() === recolte.id">
+          {{ enCours() === recolte.id ? 'Validation…' : 'Valider cette demande' }}
+        </button>
       </article>
     }
   </div>
+
+  <!-- Après validation : proposer de planifier tout de suite (<dialog> natif, Échap = plus tard). -->
+  <dialog
+    #dialoguePlanifier
+    class="dialogue"
+    aria-labelledby="titre-planifier"
+    aria-describedby="texte-planifier"
+    (close)="surFermetureDialogue()"
+  >
+    <h2 id="titre-planifier">Récolte validée ✓</h2>
+    <div id="texte-planifier">
+      @if (recolteValidee(); as recolte) {
+        <p>
+          La récolte du verger <strong>{{ recolte.vergerNom }}</strong> ({{ recolte.agriculteurNom }},
+          {{ recolte.quantiteEstimee }} kg) est validée. L’agriculteur a été notifié.
+        </p>
+        <p>
+          Voulez-vous la planifier dans une tournée maintenant ? La date souhaitée
+          (<strong>{{ recolte.dateSouhaitee | date: 'd MMMM y' : '+0100' : 'fr-FR' }}</strong>) sera proposée.
+        </p>
+      }
+    </div>
+    <div class="actions-dialogue">
+      <button type="button" class="bouton-secondaire" (click)="plusTard()">Plus tard</button>
+      <button type="button" class="bouton-principal" autofocus (click)="planifierMaintenant()">
+        Planifier une tournée
+      </button>
+    </div>
+  </dialog>
 </section>

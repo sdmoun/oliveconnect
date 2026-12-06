@@ -2,6 +2,7 @@ package com.oliveconnect.tournee.controller;
 
 import com.oliveconnect.common.enums.StatutTournee;
 import com.oliveconnect.tournee.dto.AvancementRequest;
+import com.oliveconnect.tournee.dto.ModifierTourneeRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
 import com.oliveconnect.tournee.dto.TerminerTourneeRequest;
 import com.oliveconnect.tournee.dto.TourneeDetailResponse;
@@ -72,6 +73,20 @@ public class TourneeController {
     @PreAuthorize("hasAnyRole('RESPONSABLE_PRESSOIR','ADMINISTRATEUR')")
     public List<TourneeRecevableResponse> recevables() {
         return tourneeService.findRecevables();
+    }
+
+    /** Écran « Modifier la tournée » : composition actuelle déjà enrichie (noms des vergers, libellés). */
+    @GetMapping("/{id}/details")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','RESPONSABLE_LOGISTIQUE','ADMINISTRATEUR')")
+    public TourneeDetailResponse details(@PathVariable String id) {
+        return tourneeService.findDetailById(id);
+    }
+
+    /** Ajout / retrait de récoltes et de ressources sur une tournée encore PLANIFIEE. */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
+    public TourneeResponse modifier(@PathVariable String id, @Valid @RequestBody ModifierTourneeRequest request) {
+        return TourneeResponse.from(tourneeService.modifier(id, request));
     }
 
     @GetMapping("/{id}")

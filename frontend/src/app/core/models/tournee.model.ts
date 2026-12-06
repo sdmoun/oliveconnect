@@ -35,6 +35,13 @@ export interface PlanifierTourneeRequest {
   ressources?: AffectationRequest[];
 }
 
+/** Nouvelle composition d'une tournée PLANIFIEE (la date n'est pas modifiable). */
+export interface ModifierTourneeRequest {
+  chefEquipeId: string;
+  recolteIds: string[];
+  ressources: AffectationRequest[];
+}
+
 export interface QuantiteRecolteeRequest {
   recolteId: string;
   quantiteRecoltee: number;
@@ -70,6 +77,7 @@ export interface RessourceDetail {
 export interface TourneeDetail {
   id: string;
   dateTournee: string;
+  chefEquipeId: string;
   chefEquipeNom: string;
   statut: StatutTournee;
   recoltes: RecolteDetail[];

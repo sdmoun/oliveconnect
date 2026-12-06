@@ -292,6 +292,18 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   HTTP depuis l'écran, qui n'a donc plus besoin d'ouvrir `GET /api/recoltes`
   (resté réservé à RESPONSABLE_COLLECTE/CHEF_EQUIPE/ADMINISTRATEUR) ni
   d'appeler séparément `/vergers`, `/utilisateurs` ou `/ressources`.
+- **Modification d'une tournée `PLANIFIEE`** (`PUT /api/tournees/{id}`,
+  RESPONSABLE_COLLECTE/ADMINISTRATEUR ; écran `/tournees/:id/modifier`) :
+  la requête porte la composition voulue (chef, `recolteIds`, ressources),
+  `TourneeService.modifier` en déduit les différences. Récolte ajoutée :
+  doit être `VALIDEE`, passe `PLANIFIEE` (+ `tourneeId`) ; récolte retirée :
+  redevient `VALIDEE`, `tourneeId` à `null` — les deux côtés de la
+  référence (§2.5) restent cohérents. Ressource ajoutée : doit être
+  disponible le jour de la tournée ; au moins une `BENNE`. La date n'est
+  pas modifiable (elle remettrait en cause toutes les disponibilités).
+  Pas de `@Transactional` : toutes les règles sont vérifiées **avant** la
+  première écriture, une requête refusée ne modifie donc rien.
+  L'agriculteur est notifié (`RECOLTE_PLANIFIEE` / `RECOLTE_RETIREE`).
 
 ### 2.7 `ressources`
 ```json
@@ -326,8 +338,9 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   `AFFECTE`, basculé par `TourneeService.planifier` et jamais reflété par
   date — une ressource mobilisée le 2/12 semblait alors indisponible pour
   *toutes* les dates, y compris le 10/12). Elle est désormais **calculée** :
-  `GET /api/ressources/disponibles?date=...` et
-  `TourneeService.planifier` considèrent une ressource disponible le jour
+  `GET /api/ressources/disponibles?date=...`,
+  `GET /api/ressources/disponibilite?date=...` et
+  `TourneeService.planifier`/`modifier` considèrent une ressource disponible le jour
   `D` si `statut = DISPONIBLE` **ET** si aucune tournée `PLANIFIEE` ou
   `EN_COURS` ce jour-là ne la contient dans `ressourcesAffectees` — requête
   à égalité sur `ressourcesAffectees.ressourceId` puis plage sur
@@ -338,6 +351,21 @@ circulaire : les parcelles copient un **instantané dénormalisé**
   aucun index supplémentaire créé pour ça). `terminer`/`annuler` n'ont plus
   besoin de « libérer » la ressource : la disponibilité se déduit
   automatiquement du nouveau statut de la tournée.
+  - **Disponibilité de toutes les ressources à une date**
+    (`GET /api/ressources/disponibilite?date=&tourneeExclue=` ; écran
+    « Ressources » à la date choisie et écran « Planifier / Modifier une
+    tournée » à la date de la tournée) : une requête **par ressource** (N+1)
+    est remplacée par **une seule** requête sur les tournées occupantes du
+    jour, `{statut: {$in: [PLANIFIEE, EN_COURS]}, dateTournee: {$gte: D,
+    $lt: D+1}}` (`TourneeRepository.findOccupantesDuJour`) : égalité (`$in`)
+    puis plage, préfixe exact de `{statut: 1, dateTournee: 1}` dans l'ordre
+    ESR (diapo 52). Les ressources affectées sont ensuite rassemblées en
+    mémoire (petit résultat : les tournées d'un seul jour). Chaque
+    ressource est renvoyée avec `disponible` et un **motif** sinon (« En
+    maintenance », « Déjà affectée à une autre tournée ce jour-là »…).
+    `tourneeExclue` : en modification, les ressources de la tournée
+    elle-même ne comptent pas comme prises. `findDisponibles` utilise la
+    même requête.
   - **Granularité jour, pas créneau** : bien qu'`AffectationRessource`
     porte `creneauDebut`/`creneauFin`, la vérification de disponibilité
     ignore les créneaux et raisonne à la journée — une ressource mobilisée
@@ -424,7 +452,8 @@ pour éviter les lectures-avant-écriture concurrentes.
   | `RECOLTE_ANNULEE` | `RecolteService.annuler` (par l'agriculteur) | responsables de collecte actifs |
   | `ALERTE_SIGNALEE` | `AlerteVergerService.signaler` | responsables de collecte actifs |
   | `RECOLTE_VALIDEE` | `RecolteService.valider` | agriculteur |
-  | `RECOLTE_PLANIFIEE` | `TourneeService.planifier` | agriculteur |
+  | `RECOLTE_PLANIFIEE` | `TourneeService.planifier`, `modifier` (récolte ajoutée) | agriculteur |
+  | `RECOLTE_RETIREE` | `TourneeService.modifier` (récolte retirée de la tournée) | agriculteur |
   | `RECOLTE_EN_COURS` | `TourneeService.demarrer` | agriculteur |
   | `RECOLTE_TERMINEE` | `TourneeService.terminer` | agriculteur |
   | `TOURNEE_ANNULEE` | `TourneeService.annuler` | agriculteur |

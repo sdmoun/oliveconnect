@@ -1,69 +1,102 @@
 <section class="page">
-  <h1>Planifier une tournée</h1>
+  <h1>{{ modeModification() ? 'Modifier la tournée' : 'Planifier une tournée' }}</h1>
 
   <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
     <label for="dateTournee">Date de la tournée</label>
     <input id="dateTournee" type="date" [attr.min]="dateMinimum" formControlName="dateTournee" />
+    @if (modeModification()) {
+      <p class="aide">La date d’une tournée existante ne peut pas être changée.</p>
+    }
 
     <label for="chefEquipeId">Chef d'équipe</label>
     <select id="chefEquipeId" formControlName="chefEquipeId">
-      <option value="" disabled selected>Choisir un chef d'équipe</option>
+      <option value="" disabled>Choisir un chef d'équipe</option>
       @for (chef of chefsEquipe(); track chef.id) {
         <option [value]="chef.id">{{ chef.prenom }} {{ chef.nom }}</option>
       }
     </select>
 
     <fieldset>
-      <legend>Récoltes validées à inclure</legend>
-      @if (recoltesValidees().length === 0) {
+      <legend>Récoltes à inclure</legend>
+      @if (recoltes().length === 0) {
         <p class="vide">Aucune récolte validée en attente de planification.</p>
       }
-      @for (recolte of recoltesValidees(); track recolte.id) {
+      @for (recolte of recoltes(); track recolte.id) {
         <label class="case">
           <input
             type="checkbox"
             [checked]="recolteIdsChoisies().has(recolte.id)"
             (change)="basculerRecolte(recolte.id)"
           />
-          {{ recolte.vergerNom }} — {{ recolte.agriculteurNom }} —
-          {{ recolte.quantiteEstimee }} kg — souhaitée le {{ recolte.dateSouhaitee | date: 'mediumDate' }}
-          @if (recolte.pluieRecente24h) {
-            <span class="avertissement-pluie" title="De la pluie a été mesurée sur ce verger dans les dernières 24h">
-              ⚠ Pluie récente
-            </span>
-          }
+          <span>
+            {{ recolte.vergerNom }} — {{ recolte.agriculteurNom }} — {{ recolte.quantiteEstimee }} kg
+            @if (recolte.dateSouhaitee) {
+              — souhaitée le {{ recolte.dateSouhaitee | date: 'd MMM y' : fuseau : 'fr-FR' }}
+            }
+            @if (recolte.dejaDansLaTournee) {
+              <span class="etiquette">dans la tournée</span>
+            }
+            @if (recolte.pluieRecente24h) {
+              <span class="avertissement-pluie" title="De la pluie a été mesurée sur ce verger dans les dernières 24h">
+                ⚠ Pluie récente
+              </span>
+            }
+          </span>
         </label>
       }
     </fieldset>
 
     <fieldset>
-      <legend>Ressources à affecter</legend>
-      @if (!form.getRawValue().dateTournee) {
-        <p class="vide">Choisissez une date pour voir les ressources disponibles ce jour-là.</p>
-      } @else if (ressourcesDisponibles().length === 0) {
-        <p class="vide">Aucune ressource disponible à cette date.</p>
-      }
-      @for (ressource of ressourcesDisponibles(); track ressource.id) {
-        <label class="case">
-          <input
-            type="checkbox"
-            [checked]="ressourceIdsChoisies().has(ressource.id)"
-            (change)="basculerRessource(ressource.id)"
-          />
-          {{ ressource.type }} — {{ ressource.libelle }}
-        </label>
+      <legend>
+        Ressources
+        @if (dateChoisie()) {
+          disponibles le {{ dateChoisie() + 'T12:00:00' | date: 'EEEE d MMMM y' : '' : 'fr-FR' }}
+        }
+      </legend>
+      @if (!dateChoisie()) {
+        <p class="vide">Choisissez une date : les ressources sont affichées selon leur disponibilité ce jour-là.</p>
+      } @else if (chargementRessources()) {
+        <p class="vide">Vérification des disponibilités…</p>
+      } @else {
+        <p class="resume">
+          {{ nombreDisponibles() }} ressource(s) disponible(s) sur {{ ressources().length }} à cette date.
+          Les ressources grisées sont déjà prises ou hors d’usage ce jour-là.
+        </p>
+        @for (groupe of ressourcesParType(); track groupe.type) {
+          <p class="groupe">{{ labelsType[groupe.type] }}</p>
+          @for (ressource of groupe.ressources; track ressource.id) {
+            <label class="case" [class.indisponible]="!ressource.disponible">
+              <input
+                type="checkbox"
+                [checked]="ressourceIdsChoisies().has(ressource.id)"
+                [disabled]="ressourceVerrouillee(ressource)"
+                (change)="basculerRessource(ressource.id)"
+              />
+              <span>
+                {{ ressource.libelle }}
+                @if (!ressource.disponible) {
+                  <span class="motif">— {{ ressource.motif }}</span>
+                }
+              </span>
+            </label>
+          }
+        }
       }
     </fieldset>
 
-    @if (succes()) {
-      <p class="info">Tournée planifiée avec succès.</p>
-    }
     @if (erreur()) {
       <p class="erreur" role="alert">{{ erreur() }}</p>
     }
 
-    <button type="submit" [disabled]="enCours()">
-      {{ enCours() ? 'Planification...' : 'Planifier la tournée' }}
-    </button>
+    <div class="actions">
+      <a class="lien-secondaire" routerLink="/tournees">Retour aux tournées</a>
+      <button type="submit" [disabled]="enCours() || !modifiable()">
+        @if (modeModification()) {
+          {{ enCours() ? 'Enregistrement...' : 'Enregistrer les modifications' }}
+        } @else {
+          {{ enCours() ? 'Planification...' : 'Planifier la tournée' }}
+        }
+      </button>
+    </div>
   </form>
 </section>

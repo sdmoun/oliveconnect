@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, OnInit, inject, signal } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { Icone } from '../../shared/icone/icone';
 import { AppNotification } from '../../core/models/notification.model';
 import { NotificationService } from '../../core/services/notification.service';
 import { messageErreurHttp } from '../../core/utils/http-erreur';
@@ -27,7 +28,7 @@ const ICONES_EVENEMENT: Record<string, string> = {
 const INTERVALLE_RAFRAICHISSEMENT_MS = 30_000;
 
 @Component({
-  imports: [CommonModule],
+  imports: [CommonModule, Icone],
   selector: 'app-notifications-menu',
   styleUrl: './notifications-menu.scss',
   templateUrl: './notifications-menu.html',

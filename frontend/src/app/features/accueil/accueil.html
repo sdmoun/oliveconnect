@@ -1,6 +1,7 @@
+<div class="page">
 <section class="hero">
   <div class="hero-contenu">
-    <span class="eyebrow">🫒 OliveConnect</span>
+    <span class="eyebrow">Coopérative oléicole</span>
     <h1>Bienvenue {{ authService.utilisateur()?.prenom }}</h1>
     <p>
       OliveConnect centralise la gestion des collectes d'olives, des vergers et
@@ -11,7 +12,7 @@
 
 <section class="raccourcis">
   <a class="carte-raccourci" routerLink="/carte">
-    <span class="icone-badge"><span class="icone">🗺️</span></span>
+    <span class="icone-badge"><app-icone nom="carte" [taille]="22" /></span>
     <div>
       <h3>Carte des vergers</h3>
       <p>Visualiser l'ensemble des vergers de la coopérative.</p>
@@ -20,21 +21,21 @@
 
   @if (authService.hasAnyRole(['AGRICULTEUR'])) {
     <a class="carte-raccourci" routerLink="/vergers">
-      <span class="icone-badge"><span class="icone">🌳</span></span>
+      <span class="icone-badge"><app-icone nom="verger" [taille]="22" /></span>
       <div>
         <h3>Mes vergers</h3>
         <p>Gérer vos parcelles et vos variétés.</p>
       </div>
     </a>
     <a class="carte-raccourci" routerLink="/recoltes/mes-recoltes">
-      <span class="icone-badge"><span class="icone">🧺</span></span>
+      <span class="icone-badge"><app-icone nom="recolte" [taille]="22" /></span>
       <div>
         <h3>Mes récoltes</h3>
         <p>Suivre l'état de vos déclarations de récolte.</p>
       </div>
     </a>
     <a class="carte-raccourci" routerLink="/alertes/signaler">
-      <span class="icone-badge"><span class="icone">⚠️</span></span>
+      <span class="icone-badge"><app-icone nom="signaler" [taille]="22" /></span>
       <div>
         <h3>Signaler une alerte</h3>
         <p>Prévenir la coopérative d'un problème sur un verger.</p>
@@ -44,14 +45,14 @@
 
   @if (authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])) {
     <a class="carte-raccourci" routerLink="/recoltes/validation">
-      <span class="icone-badge"><span class="icone">✅</span></span>
+      <span class="icone-badge"><app-icone nom="validation" [taille]="22" /></span>
       <div>
         <h3>File de collecte</h3>
         <p>Valider les récoltes déclarées par les agriculteurs.</p>
       </div>
     </a>
     <a class="carte-raccourci" routerLink="/tournees/planifier">
-      <span class="icone-badge"><span class="icone">🚚</span></span>
+      <span class="icone-badge"><app-icone nom="planifier" [taille]="22" /></span>
       <div>
         <h3>Planifier une tournée</h3>
         <p>Organiser la collecte chez les agriculteurs.</p>
@@ -61,7 +62,7 @@
 
   @if (authService.hasAnyRole(['CHEF_EQUIPE'])) {
     <a class="carte-raccourci" routerLink="/tournees/mes-tournees">
-      <span class="icone-badge"><span class="icone">📋</span></span>
+      <span class="icone-badge"><app-icone nom="tournee" [taille]="22" /></span>
       <div>
         <h3>Mes tournées</h3>
         <p>Suivre l'avancement de vos tournées assignées.</p>
@@ -71,7 +72,7 @@
 
   @if (authService.hasAnyRole(['RESPONSABLE_LOGISTIQUE', 'RESPONSABLE_COLLECTE', 'ADMINISTRATEUR'])) {
     <a class="carte-raccourci" routerLink="/ressources">
-      <span class="icone-badge"><span class="icone">🧰</span></span>
+      <span class="icone-badge"><app-icone nom="ressource" [taille]="22" /></span>
       <div>
         <h3>Ressources</h3>
         <p>Gérer les véhicules et le matériel de collecte.</p>
@@ -81,7 +82,7 @@
 
   @if (authService.hasAnyRole(['RESPONSABLE_PRESSOIR', 'ADMINISTRATEUR'])) {
     <a class="carte-raccourci" routerLink="/pressoir/receptions">
-      <span class="icone-badge"><span class="icone">🏭</span></span>
+      <span class="icone-badge"><app-icone nom="pressoir" [taille]="22" /></span>
       <div>
         <h3>Pressoir</h3>
         <p>Enregistrer les réceptions d'olives au pressoir.</p>
@@ -91,7 +92,7 @@
 
   @if (authService.hasAnyRole(['RESPONSABLE_COLLECTE', 'RESPONSABLE_PRESSOIR', 'ADMINISTRATEUR'])) {
     <a class="carte-raccourci" routerLink="/dashboard">
-      <span class="icone-badge"><span class="icone">📊</span></span>
+      <span class="icone-badge"><app-icone nom="tableau" [taille]="22" /></span>
       <div>
         <h3>Tableau de bord</h3>
         <p>Indicateurs clés de la saison en cours.</p>
@@ -101,7 +102,7 @@
 
   @if (authService.hasAnyRole(['ADMINISTRATEUR'])) {
     <a class="carte-raccourci" routerLink="/admin/comptes">
-      <span class="icone-badge"><span class="icone">👥</span></span>
+      <span class="icone-badge"><app-icone nom="comptes" [taille]="22" /></span>
       <div>
         <h3>Gestion des comptes</h3>
         <p>Créer et administrer les comptes utilisateurs.</p>
@@ -109,3 +110,4 @@
     </a>
   }
 </section>
+</div>

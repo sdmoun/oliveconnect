@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Icone } from '../../../shared/icone/icone';
 import { StatistiqueAgregee } from '../../../core/models/statistique.model';
 import { Verger } from '../../../core/models/verger.model';
 import { StatistiqueService } from '../../../core/services/statistique.service';
@@ -8,7 +9,7 @@ import { VergerService } from '../../../core/services/verger.service';
 const GLOBAL_PRESSOIRS = 'GLOBAL_PRESSOIRS';
 
 @Component({
-  imports: [CommonModule],
+  imports: [CommonModule, Icone],
   selector: 'app-tableau-de-bord',
   styleUrl: './tableau-de-bord.scss',
   templateUrl: './tableau-de-bord.html',

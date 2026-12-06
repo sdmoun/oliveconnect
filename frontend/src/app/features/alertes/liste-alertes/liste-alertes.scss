@@ -1,46 +1,21 @@
-.page {
-  padding: 1rem 1.25rem;
-
-  h1 {
-    font-size: 1.4rem;
-  }
-}
-
-.vide {
-  color: var(--text-muted);
-}
-
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: 0 0 1rem;
-}
-
-.liste {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1rem;
-}
-
+// Cartes, liste, badges, messages : styles communs (styles.scss).
 .carte {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+  display: flex;
+  flex-direction: column;
 
   p {
-    margin: 0.25rem 0;
-    font-size: 0.875rem;
-    color: var(--text-muted);
+    margin: 0.2rem 0;
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
   }
 
   .type {
     font-weight: 600;
-    color: var(--text-color);
+    color: var(--texte);
   }
 
   .date {
-    font-size: 0.75rem;
+    font-size: var(--taille-xs);
   }
 }
 
@@ -48,9 +23,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
 
   h2 {
-    font-size: 1rem;
     margin: 0;
   }
 }
@@ -58,24 +34,12 @@
 .actions {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
 
   button {
     flex: 1;
-    padding: 0.5rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.8rem;
-
-    &.secondaire {
-      background: transparent;
-      border: 1px solid var(--border-color);
-      color: var(--text-color);
-    }
+    padding-inline: 0.5rem;
   }
 }
 
@@ -83,7 +47,7 @@
   margin-top: 0.75rem;
   padding: 0.7rem 0.8rem;
   border-radius: 0.6rem;
-  border-left: 4px solid var(--accent-color);
+  border-left: 4px solid var(--accent);
   background: rgba(85, 107, 47, 0.07);
 
   p {
@@ -92,13 +56,13 @@
 
   .titre-solution {
     font-weight: 700;
-    color: var(--text-color);
+    color: var(--texte);
   }
 
   .recommandation {
     font-size: 0.82rem;
     line-height: 1.45;
-    color: var(--text-color);
+    color: var(--texte);
   }
 
   .contact {
@@ -106,48 +70,49 @@
   }
 
   &.solution-RAVAGEUR {
-    border-left-color: #b9770e;
-    background: rgba(185, 119, 14, 0.08);
+    border-left-color: var(--avertissement);
+    background: var(--avertissement-doux);
   }
 
   &.solution-PLUIE {
-    border-left-color: #2e6f9e;
-    background: rgba(46, 111, 158, 0.08);
+    border-left-color: var(--info);
+    background: var(--info-doux);
   }
 
   &.solution-AUTRE {
-    border-left-color: var(--border-color);
+    border-left-color: var(--bordure);
     background: rgba(120, 120, 120, 0.06);
   }
 }
 
 .ligne-recolte {
+  // Texte puis bouton empilés : la carte est trop étroite pour les mettre côte à côte.
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0.4rem 0;
-  padding-top: 0.4rem;
-  border-top: 1px dashed var(--border-color);
-  font-size: 0.78rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--bordure);
+  font-size: var(--taille-xs);
 
   button,
   .bouton-lien {
     flex: none;
     padding: 0.3rem 0.6rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--accent-color);
-    background: var(--accent-color);
-    color: #fff;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--sur-accent);
     font-weight: 600;
-    font-size: 0.75rem;
+    font-size: var(--taille-xs);
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
 
     &.secondaire {
       background: transparent;
-      color: var(--accent-color);
+      color: var(--accent);
     }
 
     &:disabled {
@@ -161,9 +126,9 @@
   width: 100%;
   margin-top: 0.5rem;
   padding: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   border: none;
-  background: var(--accent-color);
+  background: var(--accent);
   color: #fff;
   font-weight: 600;
   font-size: 0.8rem;

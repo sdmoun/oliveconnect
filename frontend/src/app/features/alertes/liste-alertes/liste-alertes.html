@@ -14,7 +14,7 @@
       <article class="carte" [class.ouverte]="estOuverte(alerte)">
         <div class="entete-carte">
           <h2>{{ alerte.vergerNom }}</h2>
-          <span class="badge">{{ labelsStatut[alerte.statut] }}</span>
+          <span [class]="'badge badge-' + alerte.statut">{{ labelsStatut[alerte.statut] }}</span>
         </div>
         <p class="type">{{ icones[alerte.type] }} {{ labelsType[alerte.type] }}</p>
         <p>{{ alerte.description }}</p>

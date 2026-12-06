@@ -7,7 +7,7 @@
     aria-controls="panneau-notifications"
     [attr.aria-label]="nonLues() > 0 ? 'Notifications, ' + nonLues() + ' non lue(s)' : 'Notifications'"
   >
-    <span aria-hidden="true">🔔</span>
+    <app-icone nom="cloche" [taille]="20" />
     @if (nonLues() > 0) {
       <span class="compteur" aria-hidden="true">{{ nonLues() > 9 ? '9+' : nonLues() }}</span>
     }

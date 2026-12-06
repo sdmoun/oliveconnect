@@ -1,61 +1,35 @@
-.page {
-  padding: 1rem 1.25rem;
-
-  h1 {
-    font-size: 1.4rem;
-  }
-}
-
-.vide {
-  color: var(--text-muted);
-}
-
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: 0 0 1rem;
-}
-
-.liste {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1rem;
-}
-
+// Cartes, liste, messages : styles communs (styles.scss).
 .carte {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+  display: flex;
+  flex-direction: column;
 
   p {
-    margin: 0.25rem 0;
-    font-size: 0.875rem;
-    color: var(--text-muted);
+    margin: 0.2rem 0;
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
   }
 
   .type {
+    margin-bottom: 0.4rem;
+    font-size: var(--taille-base);
     font-weight: 600;
-    color: var(--text-color);
+    color: var(--texte);
   }
 
   .badge-type {
     margin-left: 0.4rem;
-    padding: 0.05rem 0.5rem;
+    padding: 0.1rem 0.55rem;
     border-radius: 999px;
-    background: rgba(85, 107, 47, 0.12);
-    color: var(--accent-color);
-    font-size: 0.75rem;
+    background: var(--accent-doux);
+    color: var(--accent-survol);
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    vertical-align: middle;
 
     &.urgente {
-      background: rgba(168, 67, 47, 0.12);
-      color: var(--danger-color);
+      background: var(--danger-doux);
+      color: var(--danger);
     }
-  }
-
-  button:disabled {
-    opacity: 0.6;
-    cursor: progress;
   }
 
   .commentaire {
@@ -63,14 +37,11 @@
   }
 
   button {
-    margin-top: 0.6rem;
+    margin-top: auto;
     width: 100%;
-    padding: 0.5rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
+  }
+
+  p:last-of-type {
+    margin-bottom: 0.9rem;
   }
 }

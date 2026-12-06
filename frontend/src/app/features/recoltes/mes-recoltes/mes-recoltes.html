@@ -1,7 +1,7 @@
 <section class="page">
   <header class="entete">
     <h1>Mes récoltes</h1>
-    <a routerLink="/recoltes/declarer" class="bouton">+ Déclarer une récolte</a>
+    <a routerLink="/recoltes/declarer" class="btn">+ Déclarer une récolte</a>
   </header>
 
   @if (message()) {
@@ -39,6 +39,7 @@
             <td class="actions">
               <button
                 type="button"
+                class="secondaire"
                 (click)="basculerDetails(recolte)"
                 [attr.aria-expanded]="recolteDepliee() === recolte.id"
                 [attr.aria-controls]="'details-' + recolte.id"

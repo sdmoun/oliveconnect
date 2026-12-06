@@ -1,81 +1,30 @@
-.page {
-  max-width: 32rem;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
-
-  h1 {
-    font-size: 1.4rem;
-  }
-}
-
+// Champs, fieldset, cases à cocher, messages : styles communs (styles.scss).
 .formulaire {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-
-  label {
-    font-weight: 600;
-    font-size: 0.875rem;
-  }
-
-  select,
-  input[type='date'] {
-    padding: 0.6rem 0.75rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-color);
-  }
+  max-width: 44rem;
 
   fieldset {
-    border: 1px solid var(--border-color);
-    border-radius: 0.5rem;
-    padding: 0.75rem;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-
-    legend {
-      font-weight: 600;
-      font-size: 0.85rem;
-      padding: 0 0.3rem;
-    }
-  }
-
-  .case {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 400;
-    font-size: 0.875rem;
-  }
-
-  .vide {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    margin: 0;
-  }
-
-  .aide,
-  .resume {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    margin: -0.35rem 0 0;
+    gap: 0.1rem;
   }
 
   .resume {
-    margin: 0 0 0.25rem;
+    margin: 0 0 0.35rem;
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
   }
 
   .groupe {
-    margin: 0.5rem 0 0;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    margin: 0.6rem 0 0.1rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--text-muted);
+    color: var(--texte-secondaire);
   }
 
   .case.indisponible {
-    color: var(--text-muted);
+    color: var(--texte-secondaire);
 
     input:disabled {
       cursor: not-allowed;
@@ -83,23 +32,25 @@
   }
 
   .motif {
-    font-size: 0.8rem;
+    font-size: var(--taille-xs);
     font-style: italic;
   }
 
   .etiquette {
     margin-left: 0.3rem;
-    padding: 0.05rem 0.45rem;
+    padding: 0.05rem 0.5rem;
     border-radius: 999px;
-    background: rgba(85, 107, 47, 0.12);
-    color: var(--accent-color);
-    font-size: 0.75rem;
+    background: var(--accent-doux);
+    color: var(--accent-survol);
+    font-size: var(--taille-xs);
     font-weight: 600;
   }
 
-  input[type='date']:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
+  .avertissement-pluie {
+    margin-left: 0.3rem;
+    color: var(--avertissement);
+    font-size: var(--taille-xs);
+    font-weight: 600;
   }
 
   .actions {
@@ -110,40 +61,7 @@
   }
 
   .lien-secondaire {
-    font-size: 0.875rem;
-    color: var(--text-muted);
-  }
-
-  .avertissement-pluie {
-    color: var(--danger-color);
-    font-weight: 600;
-    font-size: 0.8rem;
-  }
-
-  button {
-    padding: 0.65rem;
-    border-radius: 0.5rem;
-    border: none;
-    font-weight: 600;
-    cursor: pointer;
-    background: var(--accent-color);
-    color: #fff;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-  }
-
-  .info {
-    color: var(--accent-color);
-    font-size: 0.85rem;
-    margin: 0;
-  }
-
-  .erreur {
-    color: var(--danger-color);
-    font-size: 0.85rem;
-    margin: 0;
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
   }
 }

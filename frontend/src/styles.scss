@@ -1,40 +1,131 @@
-:root {
-  --font-corps: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-titre: 'Playfair Display', Georgia, serif;
+// =============================================================================
+// OliveConnect — système de design commun
+// Palette « Olive Summer » (docs/design/palette de couleur.avif) :
+//   crème #eae3d0 · sauge claire #c9d8c5 · tan #c3ae83
+//   sauge #7d8f69 · olive #607743 · olive foncé #3f4d2b
+// Fond crème, cartes ivoire, bordures tan, texte et barre latérale olive foncé.
+// Les composants n'écrivent que leur mise en page propre ; boutons, champs,
+// tableaux, cartes, badges et messages viennent d'ici.
+// =============================================================================
 
-  /* Palette "Olive Summer" */
-  --olive-creme: #eae3d0;
-  --olive-sauge-clair: #c9d8c5;
-  --olive-tan: #c3ae83;
-  --olive-sauge: #7d8f69;
-  --olive-vert: #607743;
+:root {
+  color-scheme: light;
+
+  /* Palette de référence */
+  --creme: #eae3d0;
+  --sauge-clair: #c9d8c5;
+  --tan: #c3ae83;
+  --sauge: #7d8f69;
+  --olive: #607743;
   --olive-fonce: #3f4d2b;
 
-  --surface-color: #ffffff;
-  --background-color: #f8f6f0;
-  --border-color: #dde2d4;
-  --text-color: #283420;
-  --text-muted: #6b7a63;
-  --accent-color: var(--olive-vert);
-  --accent-color-fonce: var(--olive-fonce);
-  --accent-contraste: #ffffff;
-  --danger-color: #a8432f;
+  /* Typographie */
+  --police: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --taille-xs: 0.75rem;
+  --taille-sm: 0.8125rem;
+  --taille-base: 0.9375rem;
+  --taille-lg: 1.0625rem;
+  --taille-titre: 1.65rem;
+
+  /* Couleurs fonctionnelles, dérivées de la palette */
+  --fond: var(--creme);
+  --surface: #f8f5ec;
+  --surface-attenuee: #f0eadb;
+  --bordure: #dcd2b8;
+  --bordure-forte: #c8b98f;
+  --texte: #2c361f;
+  --titre: var(--olive-fonce);
+  --texte-secondaire: #5f6b4e;
+  --accent: var(--olive);
+  --accent-survol: var(--olive-fonce);
+  --accent-doux: rgba(96, 119, 67, 0.14);
+  --sur-accent: #fbf8ef;
+  --danger: #a8432f;
+  --danger-doux: rgba(168, 67, 47, 0.1);
+  --avertissement: #7a5c22;
+  --avertissement-doux: rgba(195, 174, 131, 0.35);
+  --info: var(--olive-fonce);
+  --info-doux: rgba(201, 216, 197, 0.75);
+  --focus: rgba(96, 119, 67, 0.35);
+
+  /* Barre latérale (olive foncé) */
+  --barre-fond: linear-gradient(180deg, #445331 0%, #3f4d2b 45%, #333f22 100%);
+  --barre-texte: rgba(234, 227, 208, 0.78);
+  --barre-texte-fort: var(--creme);
+  --barre-titre: var(--tan);
+  --barre-survol: rgba(234, 227, 208, 0.08);
+  --barre-separateur: rgba(234, 227, 208, 0.14);
+
+  /* Formes */
+  --rayon-sm: 0.4rem;
+  --rayon: 0.6rem;
+  --rayon-lg: 1rem;
+  --ombre: 0 1px 2px rgba(63, 77, 43, 0.06), 0 4px 14px rgba(63, 77, 43, 0.06);
+  --ombre-haute: 0 0.9rem 2.2rem rgba(63, 77, 43, 0.2);
+
+  /* Dégradés décoratifs (cartes d'accueil, indicateurs) */
+  --degrade-sauge: linear-gradient(140deg, rgba(201, 216, 197, 0.75) 0%, var(--surface) 70%);
+  --degrade-tan: linear-gradient(140deg, rgba(195, 174, 131, 0.35) 0%, var(--surface) 70%);
+
+  /* Mise en page */
+  --largeur-barre-laterale: 15.5rem;
+  --hauteur-barre-haut: 3.5rem;
+
+  /* Anciens noms, conservés comme alias (utilisés par les composants existants). */
+  --font-corps: var(--police);
+  --font-titre: var(--police);
+  --surface-color: var(--surface);
+  --background-color: var(--fond);
+  --border-color: var(--bordure);
+  --text-color: var(--texte);
+  --text-muted: var(--texte-secondaire);
+  --accent-color: var(--accent);
+  --accent-color-fonce: var(--accent-survol);
+  --accent-contraste: var(--sur-accent);
+  --danger-color: var(--danger);
+  --olive-creme: var(--creme);
+  --olive-sauge-clair: var(--sauge-clair);
+  --olive-tan: var(--tan);
+  --olive-sauge: var(--sauge);
+  --olive-vert: var(--olive);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface-color: #202a1a;
-    --background-color: #171d13;
-    --border-color: #3a4530;
-    --text-color: #eef1e6;
-    --text-muted: #aab59e;
-    --accent-color: #8fae6f;
-    --accent-color-fonce: #607743;
-    --danger-color: #ff7a63;
+    color-scheme: dark;
+    --fond: #1d2316;
+    --surface: #262e1d;
+    --surface-attenuee: #2d3622;
+    --bordure: #3a4530;
+    --bordure-forte: #4d5a3f;
+    --texte: #ece6d4;
+    --titre: var(--creme);
+    --texte-secondaire: #b4b19c;
+    --accent: #a3b88a;
+    --accent-survol: #b8c9a3;
+    --accent-doux: rgba(163, 184, 138, 0.16);
+    --sur-accent: #1d2316;
+    --danger: #e08a78;
+    --danger-doux: rgba(224, 138, 120, 0.14);
+    --avertissement: #d8c08f;
+    --avertissement-doux: rgba(195, 174, 131, 0.18);
+    --info: var(--sauge-clair);
+    --info-doux: rgba(201, 216, 197, 0.14);
+    --focus: rgba(163, 184, 138, 0.4);
+    --barre-fond: linear-gradient(180deg, #2a3320 0%, #222a19 100%);
+    --ombre: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --ombre-haute: 0 0.9rem 2.2rem rgba(0, 0, 0, 0.5);
+    --degrade-sauge: linear-gradient(140deg, rgba(125, 143, 105, 0.28) 0%, var(--surface) 70%);
+    --degrade-tan: linear-gradient(140deg, rgba(195, 174, 131, 0.18) 0%, var(--surface) 70%);
   }
 }
 
-* {
+// -----------------------------------------------------------------------------
+// Base
+// -----------------------------------------------------------------------------
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -42,42 +133,464 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  font-family: var(--font-corps);
-  background: var(--background-color);
-  color: var(--text-color);
+}
+
+body {
+  font-family: var(--police);
+  font-size: var(--taille-base);
+  line-height: 1.55;
+  background: var(--fond);
+  color: var(--texte);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
 h2,
+h3,
+h4 {
+  font-family: var(--police);
+  color: var(--titre);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: var(--taille-titre);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--taille-lg);
+  font-weight: 600;
+}
+
 h3 {
-  font-family: var(--font-titre);
+  font-size: var(--taille-base);
+  font-weight: 600;
 }
 
 a {
-  color: var(--accent-color);
+  color: var(--accent);
+  text-underline-offset: 0.15em;
 }
 
-button {
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--sauge-clair);
+  color: var(--olive-fonce);
+}
+
+// -----------------------------------------------------------------------------
+// Page : conteneur commun de tous les écrans
+// -----------------------------------------------------------------------------
+.page {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.75rem 2rem 3rem;
+
+  > h1:first-child,
+  > header h1 {
+    margin: 0 0 1.25rem;
+  }
+
+  @media (max-width: 40rem) {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+}
+
+.entete,
+.entete-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Boutons. <button> est « principal » par défaut ; .secondaire / .bouton-secondaire
+// pour une action neutre ; .danger / .bouton-danger-plein pour une action destructive.
+// -----------------------------------------------------------------------------
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.05rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--sur-accent);
   font-family: inherit;
+  font-size: var(--taille-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-survol);
+    border-color: var(--accent-survol);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &.secondaire,
+  &.bouton-secondaire,
+  &.btn-secondaire {
+    background: var(--surface);
+    border-color: var(--bordure-forte);
+    color: var(--texte);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-attenuee);
+      border-color: var(--bordure-forte);
+    }
+  }
+
+  &.danger,
+  &.bouton-danger,
+  &.btn-danger {
+    background: var(--surface);
+    border-color: var(--danger);
+    color: var(--danger);
+
+    &:hover:not(:disabled) {
+      background: var(--danger-doux);
+      border-color: var(--danger);
+    }
+  }
+
+  &.bouton-danger-plein {
+    background: #a8432f;
+    border-color: #a8432f;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: #923a28;
+      border-color: #923a28;
+    }
+  }
+
+  &.discret,
+  &.btn-discret {
+    background: transparent;
+    border-color: transparent;
+    color: var(--texte-secondaire);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-attenuee);
+      border-color: transparent;
+      color: var(--texte);
+    }
+  }
 }
 
+// -----------------------------------------------------------------------------
+// Formulaires
+// -----------------------------------------------------------------------------
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select,
+textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  color: var(--texte);
+  font-family: inherit;
+  font-size: var(--taille-base);
+  line-height: 1.4;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: var(--texte-secondaire);
+    opacity: 0.75;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--texte-secondaire);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus);
+  }
+
+  &:disabled {
+    background: var(--surface-attenuee);
+    color: var(--texte-secondaire);
+    cursor: not-allowed;
+  }
+
+  &[aria-invalid='true'],
+  &.ng-invalid.ng-touched {
+    border-color: var(--danger);
+  }
+}
+
+textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+label {
+  font-size: var(--taille-sm);
+  font-weight: 600;
+  color: var(--texte);
+}
+
+fieldset {
+  margin: 0;
+  padding: 0.9rem 1rem 1rem;
+  min-width: 0;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+
+  legend {
+    padding: 0 0.35rem;
+    font-size: var(--taille-sm);
+    font-weight: 600;
+    color: var(--texte);
+  }
+}
+
+/* Formulaire vertical d'un écran (déclarer, signaler, planifier…) */
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 40rem;
+
+  label {
+    margin-top: 0.35rem;
+  }
+
+  > button[type='submit'],
+  .actions > button[type='submit'] {
+    margin-top: 0.5rem;
+    padding: 0.65rem 1.1rem;
+    font-size: var(--taille-base);
+  }
+}
+
+/* Case à cocher + libellé sur une ligne */
+.case {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 !important;
+  padding: 0.35rem 0;
+  font-weight: 400;
+  font-size: var(--taille-sm);
+  cursor: pointer;
+
+  input {
+    margin-top: 0.15rem;
+  }
+}
+
+.aide-champ,
+.aide {
+  margin: -0.25rem 0 0;
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
+}
+
+.erreur-champ {
+  margin: -0.25rem 0 0;
+  font-size: var(--taille-xs);
+  font-weight: 500;
+  color: var(--danger);
+}
+
+// -----------------------------------------------------------------------------
+// Messages
+// -----------------------------------------------------------------------------
+.erreur,
+.info,
+.avertissement-bloc {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--rayon);
+  border-left: 3px solid currentColor;
+  font-size: var(--taille-sm);
+  line-height: 1.45;
+}
+
+.erreur {
+  background: var(--danger-doux);
+  color: var(--danger);
+}
+
+.info {
+  background: var(--accent-doux);
+  color: var(--accent-survol);
+}
+
+.avertissement-bloc {
+  background: var(--avertissement-doux);
+  color: var(--avertissement);
+}
+
+.formulaire .erreur,
+.formulaire .info {
+  margin: 0.25rem 0 0;
+}
+
+/* État vide d'une liste */
+.vide {
+  margin: 0 0 1rem;
+  padding: 1.75rem 1rem;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon-lg);
+  text-align: center;
+  font-size: var(--taille-sm);
+  color: var(--texte-secondaire);
+  background: transparent;
+}
+
+fieldset .vide,
+.carte .vide,
+td .vide {
+  padding: 0.5rem 0;
+  border: none;
+  text-align: left;
+}
+
+// -----------------------------------------------------------------------------
+// Cartes, listes, tableaux, badges
+// -----------------------------------------------------------------------------
 .carte {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-  box-shadow: 0 2px 10px rgba(63, 77, 43, 0.06);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+
+.liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 1rem;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  overflow: hidden;
+
+  th,
+  td {
+    padding: 0.7rem 0.95rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--bordure);
+    font-size: var(--taille-sm);
+  }
+
+  th {
+    background: var(--info-doux);
+    color: var(--titre);
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: color-mix(in srgb, var(--surface-attenuee) 60%, transparent);
+  }
+
+  td button {
+    padding: 0.3rem 0.65rem;
+    font-size: var(--taille-xs);
+  }
 }
 
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   padding: 0.15rem 0.6rem;
-  border-radius: 1rem;
-  font-size: 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-attenuee);
+  color: var(--texte-secondaire);
+  font-size: var(--taille-xs);
   font-weight: 600;
-  background: var(--border-color);
-  color: var(--text-color);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Filtres au-dessus d'une liste */
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
+  }
+
+  input,
+  select {
+    width: auto;
+    min-width: 11rem;
+  }
 }
 
 // Œil natif « afficher le mot de passe » de Microsoft Edge : masqué, car remplacé
@@ -94,32 +607,32 @@ input[type='password']::-ms-clear {
 .dialogue {
   width: min(28rem, calc(100vw - 2rem));
   padding: 1.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.9rem;
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: 0 1.5rem 3.5rem rgba(20, 26, 14, 0.35);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow: var(--ombre-haute);
 
   &::backdrop {
-    background: rgba(23, 29, 19, 0.55);
+    background: rgba(23, 29, 19, 0.45);
   }
 
   h2 {
     margin: 0 0 0.75rem;
-    font-size: 1.2rem;
+    font-size: var(--taille-lg);
   }
 
   p {
     margin: 0 0 0.75rem;
-    font-size: 0.9rem;
-    line-height: 1.45;
+    font-size: var(--taille-sm);
+    line-height: 1.5;
   }
 
   .avertissement {
     padding: 0.6rem 0.75rem;
-    border-left: 3px solid var(--danger-color);
-    background: rgba(168, 67, 47, 0.08);
-    border-radius: 0.3rem;
+    border-left: 3px solid var(--danger);
+    background: var(--danger-doux);
+    border-radius: var(--rayon-sm);
   }
 }
 
@@ -128,38 +641,80 @@ input[type='password']::-ms-clear {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 1.25rem;
 
-  button {
-    padding: 0.55rem 0.9rem;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    font-size: 0.875rem;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: progress;
-    }
-  }
-
-  .bouton-secondaire {
-    border: 1px solid var(--border-color);
-    background: transparent;
-    color: var(--text-color);
-  }
-
-  // Rouge fixe (pas var(--danger-color)) : en mode sombre cette variable devient un
-  // rouge clair, sur lequel le texte blanc ne serait plus assez contrasté.
   .bouton-principal {
-    border: 1px solid var(--accent-color);
-    background: var(--accent-color);
-    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--sur-accent);
   }
+}
 
-  .bouton-danger-plein {
-    border: 1px solid #a8432f;
-    background: #a8432f;
-    color: #fff;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
   }
+}
+
+/* Groupe de champs encadré à l'intérieur d'un formulaire (position, parcelles…) */
+fieldset.bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.bloc-en-erreur {
+  border-color: var(--danger);
+}
+
+// -----------------------------------------------------------------------------
+// Badges de statut (récoltes, tournées, alertes) : une teinte par étape, toujours
+// accompagnée du libellé — la couleur seule ne suffit pas (daltonisme).
+// -----------------------------------------------------------------------------
+.badge-DEMANDEE,
+.badge-NOUVELLE {
+  background: var(--avertissement-doux);
+  color: var(--avertissement);
+}
+
+.badge-VALIDEE,
+.badge-EN_COURS_TRAITEMENT {
+  background: var(--info-doux);
+  color: var(--info);
+}
+
+.badge-PLANIFIEE {
+  background: var(--olive);
+  color: #fbf8ef;
+}
+
+.badge-EN_COURS {
+  background: var(--olive-fonce);
+  color: var(--creme);
+}
+
+.badge-TERMINEE,
+.badge-TRAITEE {
+  background: var(--surface);
+  color: var(--titre);
+  box-shadow: inset 0 0 0 1px var(--bordure-forte);
+}
+
+.badge-ANNULEE,
+.badge-IGNOREE {
+  background: var(--danger-doux);
+  color: var(--danger);
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

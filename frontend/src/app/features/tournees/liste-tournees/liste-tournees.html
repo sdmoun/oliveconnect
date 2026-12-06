@@ -36,7 +36,7 @@
       <article class="carte">
         <div class="entete-carte">
           <h2>{{ tournee.dateTournee | date: 'mediumDate' }}</h2>
-          <span class="badge">{{ labelsStatut[tournee.statut] }}</span>
+          <span [class]="'badge badge-' + tournee.statut">{{ labelsStatut[tournee.statut] }}</span>
         </div>
 
         <p>Chef d'équipe : {{ tournee.chefEquipeNom }}</p>
@@ -68,8 +68,8 @@
 
         @if (peutAnnuler() && tournee.statut === 'PLANIFIEE') {
           <div class="actions-carte">
-            <a class="bouton-lien" [routerLink]="['/tournees', tournee.id, 'modifier']">Modifier</a>
-            <button type="button" class="secondaire" (click)="annuler(tournee)">Annuler la tournée</button>
+            <a class="btn" [routerLink]="['/tournees', tournee.id, 'modifier']">Modifier</a>
+            <button type="button" class="danger" (click)="annuler(tournee)">Annuler la tournée</button>
           </div>
         }
       </article>

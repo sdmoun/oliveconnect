@@ -1,147 +1,60 @@
-.page {
-  padding: 1rem 1.25rem;
-}
-
-.entete {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-
-  h1 {
-    font-size: 1.4rem;
-    margin: 0;
-  }
-
-  button {
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-  }
-}
-
-.vide {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: -0.5rem 0 1rem;
-}
-
+// En-tête, filtres, tableau, badges, messages : styles communs (styles.scss).
 .formulaire-inline {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.9rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
 
-  select,
-  input {
-    padding: 0.5rem 0.7rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-color);
+  select {
+    width: auto;
   }
 
   input {
     flex: 1;
-  }
-
-  button {
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    cursor: pointer;
+    min-width: 12rem;
+    width: auto;
   }
 }
 
-.tableau {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface-color);
-  border-radius: 0.75rem;
-  overflow: hidden;
-
-  th,
-  td {
-    padding: 0.6rem 0.9rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 0.875rem;
-  }
-
-  th {
-    color: var(--text-muted);
-  }
-}
-
-.filtres {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem 1rem;
-  margin-bottom: 1rem;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  input,
-  select {
-    padding: 0.45rem 0.6rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-color);
-    font: inherit;
-    font-size: 0.875rem;
-  }
-
-  .resume {
-    margin: 0 0 0.35rem;
-    font-size: 0.875rem;
-  }
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+.filtres .resume {
+  margin: 0 0 0.45rem;
+  font-size: var(--taille-sm);
 }
 
 .badge-libre {
-  background: rgba(85, 107, 47, 0.14);
-  color: var(--accent-color);
+  background: var(--accent-doux);
+  color: var(--accent-survol);
 }
 
 .badge-prise {
-  background: rgba(168, 67, 47, 0.12);
-  color: var(--danger-color);
+  background: var(--danger-doux);
+  color: var(--danger);
 }
 
 .motif {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-size: var(--taille-xs);
+  color: var(--texte-secondaire);
 }
 
 .tableau td button {
-  padding: 0.3rem 0.65rem;
-  border-radius: 0.4rem;
-  border: 1px solid var(--border-color);
-  background: transparent;
-  color: var(--text-color);
-  cursor: pointer;
+  background: var(--surface);
+  border-color: var(--bordure-forte);
+  color: var(--texte);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-attenuee);
+    border-color: var(--bordure-forte);
+  }
+}
+
+.calendrier {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: var(--taille-sm);
 }

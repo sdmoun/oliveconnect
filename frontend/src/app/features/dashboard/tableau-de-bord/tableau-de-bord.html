@@ -15,7 +15,7 @@
 
   @if (statistiqueGlobale()) {
     <article class="carte-globale">
-      <span class="icone-badge">🪣</span>
+      <span class="icone-badge"><app-icone nom="recolte" [taille]="22" /></span>
       <div class="contenu">
         <span class="libelle">Taux de remplissage moyen des bennes</span>
         <p class="valeur">
@@ -38,7 +38,7 @@
   <div class="grille">
     @for (stat of statistiquesVergers(); track stat.id) {
       <article class="carte">
-        <h2><span class="icone-badge">🌳</span>{{ nomVerger(stat.vergerId) }}</h2>
+        <h2><span class="icone-badge"><app-icone nom="verger" [taille]="18" /></span>{{ nomVerger(stat.vergerId) }}</h2>
 
         <div class="indicateur">
           <span class="libelle">Rendement moyen</span>

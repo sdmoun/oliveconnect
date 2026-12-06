@@ -1,61 +1,30 @@
-.page {
-  padding: 1rem 1.25rem;
-}
-
-.entete {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-
-  h1 {
-    font-size: 1.4rem;
-    margin: 0;
-  }
-}
-
-.bouton {
-  padding: 0.5rem 0.9rem;
-  border-radius: 0.5rem;
-  background: var(--accent-color);
-  color: #fff;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.vide {
-  color: var(--text-muted);
-}
-
+// En-tête, cartes, état vide : styles communs (styles.scss).
 .grille {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
   gap: 1rem;
 }
 
 .carte {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-
   h2 {
     margin: 0 0 0.4rem;
-    font-size: 1.1rem;
   }
 
   p {
     margin: 0.2rem 0;
-    font-size: 0.875rem;
-    color: var(--text-muted);
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
   }
 
   .lien-detail {
     display: inline-block;
-    margin-top: 0.5rem;
-    font-size: 0.875rem;
+    margin-top: 0.6rem;
+    font-size: var(--taille-sm);
     font-weight: 600;
-    color: var(--accent-color);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }

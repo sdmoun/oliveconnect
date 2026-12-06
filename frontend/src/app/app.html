@@ -1,5 +1,45 @@
-<app-navbar />
-<main class="contenu">
-  <router-outlet />
-</main>
+@if (authService.estConnecte()) {
+  <app-barre-laterale [ouverte]="menuOuvert()" (fermer)="menuOuvert.set(false)" />
+  @if (menuOuvert()) {
+    <div class="voile" (click)="menuOuvert.set(false)" aria-hidden="true"></div>
+  }
+
+  <div class="zone-principale">
+    <header class="barre-haut">
+      <button
+        type="button"
+        class="discret bouton-menu"
+        (click)="menuOuvert.set(!menuOuvert())"
+        [attr.aria-expanded]="menuOuvert()"
+        aria-label="Ouvrir le menu"
+      >
+        <app-icone nom="menu" [taille]="20" />
+      </button>
+      <span class="marque-mobile">OliveConnect</span>
+      <div class="espace"></div>
+      <app-notifications-menu />
+    </header>
+
+    <main class="contenu">
+      <router-outlet />
+    </main>
+  </div>
+} @else {
+  <header class="barre-publique">
+    <a class="marque" routerLink="/carte">
+      <img src="/images/logo-icone.png" alt="" width="28" height="28" />
+      OliveConnect
+    </a>
+    <nav class="liens-publics" aria-label="Navigation">
+      <a routerLink="/carte" routerLinkActive="actif">Carte des vergers</a>
+      <a routerLink="/connexion" routerLinkActive="actif">Connexion</a>
+      <a class="btn" routerLink="/inscription">Créer un compte</a>
+    </nav>
+  </header>
+
+  <main class="contenu contenu-public">
+    <router-outlet />
+  </main>
+}
+
 <app-toasts />

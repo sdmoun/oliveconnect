@@ -1,65 +1,46 @@
-.page {
-  padding: 1rem 1.25rem;
-
-  h1 {
-    font-size: 1.4rem;
-    margin-bottom: 0.2rem;
-  }
-}
-
+// Cartes, état vide : styles communs (styles.scss).
 .sous-titre {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  margin-top: 0;
-  margin-bottom: 1.25rem;
+  margin: -0.75rem 0 1.25rem;
+  font-size: var(--taille-sm);
+  color: var(--texte-secondaire);
 }
 
 .selecteur-periode {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--text-color);
+  gap: 0.6rem;
   margin-bottom: 1.25rem;
+  font-size: var(--taille-sm);
 
   input[type='month'] {
-    padding: 0.35rem 0.5rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-color);
-    background: var(--surface-color);
-    color: var(--text-color);
-    font-family: inherit;
+    width: auto;
   }
 }
 
-.vide {
-  color: var(--text-muted);
-}
-
-// Badge d'icône rond, même esprit que les cartes de l'accueil (docs/design) : un repère
-// visuel coloré, pas un simple emoji flottant dans le texte.
 .icone-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  flex: none;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 50%;
-  background: var(--olive-creme, #eae3d0);
-  font-size: 1.25rem;
+  border-radius: 0.8rem;
+  background: var(--sauge-clair);
+  color: var(--olive-fonce);
 }
 
+/* Indicateur principal (KPI) */
 .carte-globale {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1.1rem 1.25rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-  margin-bottom: 1.25rem;
   max-width: 24rem;
+  margin-bottom: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--degrade-sauge);
+  box-shadow: var(--ombre);
 
   .contenu {
     flex: 1;
@@ -68,18 +49,19 @@
 
   .libelle {
     display: block;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-muted);
     margin-bottom: 0.15rem;
+    font-size: var(--taille-xs);
+    font-weight: 600;
+    color: var(--texte-secondaire);
   }
 
   .valeur {
     margin: 0 0 0.4rem;
-    font-family: var(--font-titre);
-    font-size: 1.6rem;
+    font-size: 2rem;
     font-weight: 700;
-    color: var(--text-color);
+    color: var(--titre);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -89,18 +71,19 @@
   gap: 1rem;
 }
 
-.carte {
-  padding: 1.1rem 1.25rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+.grille .carte:nth-child(even) {
+  background: var(--degrade-tan);
+}
 
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0 0 0.9rem;
-    font-size: 1.05rem;
+.carte h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+
+  .icone-badge {
+    width: 2rem;
+    height: 2rem;
   }
 }
 
@@ -111,32 +94,31 @@
   margin-bottom: 0.9rem;
 
   .libelle {
-    font-size: 0.75rem;
+    font-size: var(--taille-xs);
     font-weight: 600;
-    color: var(--text-muted);
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
+    color: var(--texte-secondaire);
   }
 
   .valeur {
-    font-family: var(--font-titre);
+    margin-bottom: 0.3rem;
     font-size: 1.25rem;
     font-weight: 700;
-    color: var(--text-color);
-    margin-bottom: 0.3rem;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 .barre {
-  height: 0.6rem;
-  border-radius: 999px;
-  background: var(--border-color);
+  height: 0.5rem;
   overflow: hidden;
+  border-radius: 999px;
+  background: rgba(195, 174, 131, 0.25);
 }
 
 .remplissage {
   height: 100%;
-  background: var(--accent-color);
   border-radius: 999px;
+  background: linear-gradient(90deg, var(--sauge), var(--olive));
   transition: width 0.3s ease;
 }

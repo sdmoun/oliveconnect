@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 4rem);
+  min-height: calc(100vh - var(--hauteur-barre-haut));
   padding: 3rem 1rem;
   background:
     linear-gradient(135deg, rgba(63, 77, 43, 0.88), rgba(96, 119, 67, 0.55)),

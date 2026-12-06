@@ -1,0 +1,40 @@
+<a class="marque" routerLink="/accueil" (click)="fermer.emit()">
+  <img src="/images/logo-icone.png" alt="" width="30" height="30" />
+  <span>OliveConnect</span>
+</a>
+
+<nav class="navigation" aria-label="Navigation principale">
+  @for (rubrique of rubriques(); track rubrique.titre) {
+    <p class="rubrique">{{ rubrique.titre }}</p>
+    <ul>
+      @for (lien of rubrique.liens; track lien.route) {
+        <li>
+          <a
+            [routerLink]="lien.route"
+            routerLinkActive="actif"
+            [routerLinkActiveOptions]="{ exact: lien.route === '/tournees' || lien.route === '/alertes' }"
+            ariaCurrentWhenActive="page"
+            (click)="fermer.emit()"
+          >
+            <app-icone [nom]="lien.icone" />
+            <span>{{ lien.libelle }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</nav>
+
+<div class="pied">
+  <a class="utilisateur" routerLink="/profil" routerLinkActive="actif" (click)="fermer.emit()" title="Mon profil">
+    <span class="avatar" aria-hidden="true">{{ initiales() }}</span>
+    <span class="identite">
+      <span class="nom">{{ utilisateur()?.prenom }} {{ utilisateur()?.nom }}</span>
+      <span class="role">{{ libelleRole() }}</span>
+    </span>
+  </a>
+  <button type="button" class="discret deconnexion" (click)="deconnexion()">
+    <app-icone nom="deconnexion" />
+    Déconnexion
+  </button>
+</div>

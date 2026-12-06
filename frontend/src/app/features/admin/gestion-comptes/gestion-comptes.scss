@@ -1,223 +1,103 @@
-.page {
-  padding: 1rem 1.25rem;
-}
+// En-tête, filtres, tableau, champs, messages : styles communs (styles.scss).
 
-.entete {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-
-  h1 {
-    font-size: 1.4rem;
-    margin: 0;
-  }
-
-  button {
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-  }
-}
-
+/* Formulaire de création de compte : champs en ligne */
 .formulaire {
-  display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 0.75rem;
-  margin-bottom: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--surface-color);
+  max-width: none;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre);
 
   label {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-color);
     flex: 1 1 12rem;
-  }
-
-  input,
-  select {
-    padding: 0.5rem 0.7rem;
-    border-radius: 0.4rem;
-    border: 1px solid var(--border-color);
-    font-size: 0.9rem;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    font-size: var(--taille-xs);
   }
 
   button[type='submit'] {
-    align-self: flex-end;
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
+    margin-top: 0;
   }
 }
 
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: 0 0 1rem;
-}
-
-.erreur-champ {
-  color: var(--danger-color);
-  font-size: 0.8rem;
-  margin: 0.2rem 0 0;
-}
-
+.erreur-champ,
 .aide-champ {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  margin: 0.2rem 0 0;
-}
-
-.vide {
-  color: var(--text-muted);
+  margin: 0.15rem 0 0;
 }
 
 .demandes {
-  margin-bottom: 1.5rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--bordure);
 
   h2 {
-    font-size: 1.1rem;
-    margin: 0 0 0.6rem;
-  }
-}
-
-.filtres {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-
-  select {
-    padding: 0.45rem 0.6rem;
-    border-radius: 0.4rem;
-    border: 1px solid var(--border-color);
+    margin: 0 0 0.75rem;
   }
 }
 
 .tableau {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface-color);
-  border-radius: 0.75rem;
-  overflow: hidden;
-
-  th,
-  td {
-    padding: 0.6rem 0.9rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 0.875rem;
-  }
-
-  th {
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-
   .badge {
-    display: inline-block;
-    padding: 0.15rem 0.6rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    background: rgba(75, 122, 61, 0.15);
-    color: var(--accent-color);
+    background: var(--accent-doux);
+    color: var(--accent-survol);
 
     &.inactif {
-      background: rgba(179, 38, 30, 0.12);
-      color: var(--danger-color);
+      background: var(--danger-doux);
+      color: var(--danger);
     }
   }
 
   .actions {
     display: flex;
-    gap: 0.4rem;
     flex-wrap: wrap;
+    gap: 0.4rem;
 
     button {
-      padding: 0.3rem 0.6rem;
-      border-radius: 0.4rem;
-      border: 1px solid var(--border-color);
-      background: transparent;
-      cursor: pointer;
-      font-size: 0.75rem;
+      background: var(--surface);
+      border-color: var(--bordure-forte);
+      color: var(--texte);
+
+      &:hover:not(:disabled) {
+        background: var(--surface-attenuee);
+        border-color: var(--bordure-forte);
+      }
     }
   }
 }
 
 .ligne-formulaire td {
-  background: var(--surface-color);
+  background: var(--surface-attenuee);
 }
 
 .formulaire-inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
   align-items: flex-end;
+  gap: 0.75rem;
   padding: 0.75rem 0;
 
   label {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-color);
     flex: 1 1 10rem;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: var(--taille-xs);
   }
 
   input,
   select {
-    padding: 0.4rem 0.6rem;
-    border-radius: 0.4rem;
-    border: 1px solid var(--border-color);
-    font-size: 0.85rem;
+    font-size: var(--taille-sm);
   }
 
   .actions-formulaire {
     display: flex;
     gap: 0.5rem;
-
-    button {
-      padding: 0.4rem 0.8rem;
-      border-radius: 0.4rem;
-      border: none;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.8rem;
-      background: var(--accent-color);
-      color: #fff;
-
-      &.secondaire {
-        background: transparent;
-        border: 1px solid var(--border-color);
-        color: var(--text-color);
-      }
-    }
   }
 }

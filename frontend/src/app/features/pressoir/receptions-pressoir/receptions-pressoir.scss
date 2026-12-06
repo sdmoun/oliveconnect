@@ -1,105 +1,38 @@
-.page {
-  padding: 1rem 1.25rem;
-  max-width: 36rem;
-
-  h1 {
-    font-size: 1.4rem;
-  }
-
-  h2 {
-    font-size: 1.1rem;
-    margin-top: 1.5rem;
-  }
+// Formulaire, tableau, messages : styles communs (styles.scss).
+.page h2 {
+  margin-top: 2rem;
 }
 
 .mon-pressoir {
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
+  margin: -0.5rem 0 1.25rem;
+  color: var(--texte-secondaire);
 }
 
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-}
-
-.vide {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
+/* Choix du pressoir (administrateur) : boutons segmentés */
 .selecteur-pressoir {
   display: flex;
-  gap: 0.6rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
 
   button {
-    padding: 0.5rem 0.9rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-color);
-    background: var(--surface-color);
-    cursor: pointer;
-    font-size: 0.85rem;
+    background: var(--surface);
+    border-color: var(--bordure-forte);
+    color: var(--texte);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-attenuee);
+      border-color: var(--bordure-forte);
+    }
 
     &.actif {
-      background: var(--accent-color);
-      color: #fff;
-      border-color: var(--accent-color);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--sur-accent);
     }
   }
 }
 
-.formulaire {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-
-  label {
-    font-weight: 600;
-    font-size: 0.85rem;
-  }
-
-  input,
-  select {
-    padding: 0.55rem 0.7rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-color);
-  }
-
-  button {
-    padding: 0.6rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .erreur {
-    color: var(--danger-color);
-    font-size: 0.85rem;
-    margin: 0;
-  }
-}
-
 .tableau {
-  width: 100%;
-  border-collapse: collapse;
   margin-top: 0.75rem;
-  background: var(--surface-color);
-  border-radius: 0.75rem;
-  overflow: hidden;
-
-  th,
-  td {
-    padding: 0.5rem 0.75rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 0.85rem;
-  }
-
-  th {
-    color: var(--text-muted);
-  }
 }

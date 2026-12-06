@@ -9,22 +9,21 @@
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
+  padding: 0;
   border: none;
   border-radius: 999px;
   background: transparent;
-  font: inherit;
-  font-size: 1.1rem;
+  color: var(--texte-secondaire);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 
-  &:hover,
+  &:hover:not(:disabled),
   &[aria-expanded='true'] {
-    background: rgba(255, 255, 255, 0.15);
-  }
-
-  &:focus-visible {
-    outline: 2px solid #f3efe0;
-    outline-offset: 2px;
+    background: var(--surface-attenuee);
+    border: none;
+    color: var(--texte);
   }
 
   .compteur {
@@ -35,8 +34,9 @@
     height: 1.1rem;
     padding: 0 0.3rem;
     border-radius: 999px;
-    background: #a8432f;
+    background: var(--danger);
     color: #fff;
+    box-shadow: 0 0 0 2px var(--fond);
     font-size: 0.65rem;
     font-weight: 700;
     line-height: 1.1rem;

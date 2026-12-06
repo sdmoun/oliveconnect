@@ -18,7 +18,7 @@
       @if (parcelles().length === 0) {
         <p class="vide">Aucune parcelle.</p>
       } @else {
-        <table>
+        <table class="tableau">
           <thead>
             <tr>
               <th>Nom</th>
@@ -60,7 +60,7 @@
       @if (d.dixDerniersMaturite.length === 0) {
         <p class="vide">Aucun relevé de maturité disponible.</p>
       } @else {
-        <table>
+        <table class="tableau">
           <thead>
             <tr>
               <th>Date</th>
@@ -86,7 +86,7 @@
       @if (d.dixDerniersMeteo.length === 0) {
         <p class="vide">Aucun relevé météo disponible.</p>
       } @else {
-        <table>
+        <table class="tableau">
           <thead>
             <tr>
               <th>Date</th>

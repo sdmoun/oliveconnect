@@ -1,65 +1,15 @@
-.page {
-  padding: 1rem 1.25rem;
-  max-width: 48rem;
-}
-
-.entete {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-
-  h1 {
-    font-size: 1.4rem;
-    margin: 0;
-  }
-
-  button {
-    padding: 0.55rem 1rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-  }
-}
-
+// En-tête, cartes, badges, messages : styles communs (styles.scss).
 .sous-titre {
-  margin: 0 0 1rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: 0 0 1rem;
-}
-
-.vide {
-  color: var(--text-muted);
-  font-size: 0.9rem;
+  margin: -0.75rem 0 1.25rem;
+  font-size: var(--taille-sm);
+  color: var(--texte-secondaire);
 }
 
 .liste {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.carte {
-  padding: 0.9rem 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
+  max-width: 52rem;
 }
 
 .entete-carte {
@@ -69,54 +19,37 @@
   gap: 0.75rem;
 
   h2 {
-    font-size: 0.95rem;
     margin: 0;
-    font-family: var(--font-corps, inherit);
+    font-size: var(--taille-base);
   }
 
   .date {
-    font-size: 0.75rem;
-    color: var(--text-muted);
+    font-size: var(--taille-xs);
+    color: var(--texte-secondaire);
     white-space: nowrap;
   }
 }
 
 .compteurs {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
   flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
 }
 
 .badge {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border-radius: 1rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-
   &.cree {
-    background: rgba(96, 119, 67, 0.15);
-    color: var(--accent-color-fonce, var(--accent-color));
-  }
-
-  &.maj {
-    background: var(--border-color);
-    color: var(--text-color);
-  }
-
-  &.ignore {
-    background: var(--border-color);
-    color: var(--text-muted);
+    background: var(--accent-doux);
+    color: var(--accent-survol);
   }
 
   &.rejet {
-    background: rgba(168, 67, 47, 0.15);
-    color: var(--danger-color);
+    background: var(--danger-doux);
+    color: var(--danger);
 
     &.vide-rejet {
-      background: var(--border-color);
-      color: var(--text-muted);
+      background: var(--surface-attenuee);
+      color: var(--texte-secondaire);
     }
   }
 }
@@ -124,8 +57,8 @@
 .rejets {
   margin: 0.6rem 0 0;
   padding-left: 1.1rem;
-  font-size: 0.8rem;
-  color: var(--danger-color);
+  font-size: var(--taille-sm);
+  color: var(--danger);
 
   li {
     margin-bottom: 0.2rem;

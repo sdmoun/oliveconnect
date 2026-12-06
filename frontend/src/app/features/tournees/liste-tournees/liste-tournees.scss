@@ -1,130 +1,58 @@
-.page {
-  padding: 1rem 1.25rem;
-
-  h1 {
-    font-size: 1.4rem;
-  }
-}
-
-.filtres {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-
-  select,
-  input {
-    padding: 0.45rem 0.6rem;
-    border-radius: 0.4rem;
-    border: 1px solid var(--border-color);
-  }
-}
-
-.vide,
-.vide-bloc {
-  color: var(--text-muted);
-}
-
-.vide-bloc {
-  font-size: 0.8rem;
-  margin: 0.2rem 0;
-}
-
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: 0 0 1rem;
-}
-
+// Filtres, cartes, liste, badges de statut : styles communs (styles.scss).
 .liste {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
-  gap: 1rem;
 }
 
-.carte {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-
-  > p {
-    margin: 0.25rem 0;
-    font-size: 0.875rem;
-    color: var(--text-muted);
-  }
+.carte > p {
+  margin: 0.2rem 0;
+  font-size: var(--taille-sm);
+  color: var(--texte-secondaire);
 }
 
 .entete-carte {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 0.4rem;
 
   h2 {
-    font-size: 1rem;
     margin: 0;
   }
 }
 
 .bloc {
-  margin-top: 0.6rem;
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--bordure);
 
   h3 {
-    font-size: 0.8rem;
+    margin: 0 0 0.3rem;
+    font-size: var(--taille-xs);
     font-weight: 600;
-    margin: 0 0 0.25rem;
-    color: var(--text-color);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texte-secondaire);
   }
 
   ul {
     margin: 0;
     padding-left: 1.1rem;
-    font-size: 0.8rem;
-    color: var(--text-muted);
+    font-size: var(--taille-sm);
   }
 }
 
-.secondaire {
-  margin-top: 0.75rem;
-  width: 100%;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--danger-color);
-  background: transparent;
-  color: var(--danger-color);
-  font-weight: 600;
-  cursor: pointer;
+.vide-bloc {
+  margin: 0.2rem 0;
+  font-size: var(--taille-sm);
+  color: var(--texte-secondaire);
 }
 
 .actions-carte {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin-top: 1rem;
 
   > * {
     flex: 1;
-    margin-top: 0;
   }
-}
-
-.bouton-lien {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  background: var(--accent-color);
-  color: #fff;
-  font-weight: 600;
-  font-size: 0.875rem;
-  text-decoration: none;
 }

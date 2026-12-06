@@ -1,61 +1,18 @@
-.page {
-  padding: 1rem 1.25rem;
-
-  h1 {
-    font-size: 1.4rem;
-  }
-}
-
-.vide,
-.vide-bloc {
-  color: var(--text-muted);
-}
-
-.vide-bloc {
-  font-size: 0.8rem;
-  margin: 0.2rem 0;
-}
-
-.erreur {
-  color: var(--danger-color);
-  font-size: 0.85rem;
-  margin: 0 0 1rem;
-}
-
+// Cartes, liste, champs, messages : styles communs (styles.scss).
 .liste {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
 }
 
 .carte {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-
   p {
-    margin: 0.25rem 0;
-    font-size: 0.875rem;
-    color: var(--text-muted);
+    margin: 0.2rem 0;
+    font-size: var(--taille-sm);
+    color: var(--texte-secondaire);
   }
 
   > button {
-    margin-top: 0.6rem;
     width: 100%;
-    padding: 0.5rem;
-    border-radius: 0.5rem;
-    border: none;
-    background: var(--accent-color);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:disabled {
-      background: var(--border-color);
-      color: var(--text-muted);
-      cursor: not-allowed;
-    }
+    margin-top: 0.9rem;
   }
 }
 
@@ -63,77 +20,74 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 0.4rem;
 
   h2 {
-    font-size: 1rem;
     margin: 0;
   }
 }
 
 .bloc {
-  margin-top: 0.6rem;
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--bordure);
 
   h3 {
-    font-size: 0.8rem;
+    margin: 0 0 0.3rem;
+    font-size: var(--taille-xs);
     font-weight: 600;
-    margin: 0 0 0.25rem;
-    color: var(--text-color);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--texte-secondaire);
   }
 
   ul {
     margin: 0;
     padding-left: 1.1rem;
-    font-size: 0.8rem;
-    color: var(--text-muted);
+    font-size: var(--taille-sm);
   }
 
   li {
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
   }
+}
+
+.vide-bloc {
+  margin: 0.2rem 0;
+  font-size: var(--taille-sm);
+  color: var(--texte-secondaire);
 }
 
 .quantite-recoltee {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-top: 0.15rem;
-  font-size: 0.75rem;
+  margin-top: 0.2rem;
+  font-size: var(--taille-xs);
   font-weight: 600;
-  color: var(--text-color);
 
   input {
-    width: 5rem;
-    padding: 0.15rem 0.4rem;
-    border-radius: 0.3rem;
-    border: 1px solid var(--border-color);
+    width: 6rem;
+    padding: 0.25rem 0.45rem;
+    font-size: var(--taille-sm);
   }
 }
 
 .erreur-champ {
-  color: var(--danger-color);
-  font-size: 0.75rem;
-  margin: 0.1rem 0 0.3rem;
+  margin: 0.15rem 0 0.3rem;
 }
 
 .formulaire-avancement {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-top: 0.6rem;
+  margin-top: 0.8rem;
 
   label {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-
-  input {
-    padding: 0.4rem 0.6rem;
-    border-radius: 0.4rem;
-    border: 1px solid var(--border-color);
+    gap: 0.25rem;
+    font-size: var(--taille-xs);
   }
 
   .actions {
@@ -142,20 +96,6 @@
 
     button {
       flex: 1;
-      padding: 0.5rem;
-      border-radius: 0.5rem;
-      border: none;
-      background: var(--accent-color);
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.8rem;
-
-      &.secondaire {
-        background: transparent;
-        border: 1px solid var(--border-color);
-        color: var(--text-color);
-      }
     }
   }
 }

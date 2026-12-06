@@ -543,7 +543,11 @@ capacité réduite pendant une maintenance, 0 = fermé ce jour-là).
   | `RECOLTE_RETIREE` | `TourneeService.modifier` (récolte retirée de la tournée) | agriculteur |
   | `RECOLTE_EN_COURS` | `TourneeService.demarrer` | agriculteur |
   | `RECOLTE_TERMINEE` | `TourneeService.terminer` | agriculteur |
-  | `TOURNEE_ANNULEE` | `TourneeService.annuler` | agriculteur |
+  | `TOURNEE_ANNULEE` | `TourneeService.annuler` ; `modifier` (tournée confiée à un autre chef) | agriculteur ; chef d'équipe |
+  | `TOURNEE_ASSIGNEE` | `TourneeService.planifier`, `modifier` (nouveau chef) | chef d'équipe |
+  | `TOURNEE_MODIFIEE` | `TourneeService.modifier` (vergers ajoutés/retirés) | chef d'équipe |
+  | `PROBLEME_TERRAIN` | `TourneeService.mettreAJourStatutVerger` (PROBLEME_SIGNALE, avec motif) | responsables de collecte actifs ; agriculteur du verger |
+  | `REPRISE_RECOLTE` | `TourneeService.mettreAJourStatutVerger` (retour en EN_COURS_RECOLTE après un problème) | responsables de collecte actifs |
   | `INVITATION_RECOLTE` | `AlerteVergerService.inviterDeclaration` (alerte sans demande de récolte) | agriculteur |
   | `ALERTE_TRAITEE` | `AlerteVergerService.traiter` (TRAITEE/IGNOREE) | agriculteur |
 

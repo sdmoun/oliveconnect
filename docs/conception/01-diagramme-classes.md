@@ -167,6 +167,7 @@ classDiagram
 
     ResponsableCollecte "1" --> "0..*" Tournee : planifie
     ChefEquipeRecolte "1" --> "0..*" Tournee : supervise
+    ChefEquipeRecolte ..> Verger : met à jour le statut (vergers de sa tournée en cours)
     Tournee "1" --> "1..*" Recolte : regroupe
     Tournee --> StatutTournee : statut
 

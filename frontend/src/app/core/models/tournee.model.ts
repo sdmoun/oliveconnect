@@ -1,4 +1,4 @@
-import { StatutTournee, TypeRessource } from './enums';
+import { StatutTournee, StatutVerger, TypeRessource } from './enums';
 import { GeoPoint } from './geo.model';
 
 export interface AffectationRessource {
@@ -60,10 +60,15 @@ export interface TerminerTourneeRequest {
 /** Récolte d'une tournée, déjà enrichie côté serveur (verger + agriculteur résolus). */
 export interface RecolteDetail {
   id: string;
+  vergerId: string | null;
   vergerNom: string;
   vergerLocalisation: GeoPoint | null;
+  /** Statut actuel du verger (le chef d'équipe le fait évoluer pendant la tournée). */
+  vergerStatut: StatutVerger | null;
   agriculteurNom: string;
   quantiteEstimee: number;
+  /** Quantité déjà constatée (saisie progressive), null tant que rien n'est saisi. */
+  quantiteRecoltee: number | null;
 }
 
 /** Ressource affectée à une tournée, déjà enrichie côté serveur (libellé résolu). */

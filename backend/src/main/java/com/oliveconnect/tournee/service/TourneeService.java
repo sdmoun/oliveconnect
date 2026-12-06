@@ -152,7 +152,19 @@ public class TourneeService {
             });
         }
 
-        return tourneeRepository.save(saved);
+        Tournee planifiee = tourneeRepository.save(saved);
+        // Dans la transaction, comme les notifications aux agriculteurs : annulée si la planification échoue.
+        notificationService.envoyer(planifiee.getChefEquipeId(), "TOURNEE_ASSIGNEE",
+                "Nouvelle tournée le " + dateFormatee + " : " + resumeVergers(recoltesAffectees, nomsVergers) + ".");
+        return planifiee;
+    }
+
+    /** « 3 vergers (Sioud, Zitouna, …) » : contenu lisible d'une tournée pour le chef d'équipe. */
+    private static String resumeVergers(List<Recolte> recoltes, Map<String, String> nomsVergers) {
+        List<String> noms = recoltes.stream()
+                .map(r -> nomsVergers.getOrDefault(r.getVergerId(), r.getVergerId())).distinct().toList();
+        String liste = noms.size() <= 3 ? String.join(", ", noms) : String.join(", ", noms.subList(0, 3)) + ", …";
+        return noms.size() + " verger" + (noms.size() > 1 ? "s" : "") + " (" + liste + ")";
     }
 
     /** Règle métier : une tournée ne peut pas être planifiée dans le passé (jour calculé dans le fuseau Africa/Tunis). */
@@ -195,6 +207,7 @@ public class TourneeService {
         if (tournee.getStatut() != StatutTournee.PLANIFIEE) {
             throw new BusinessRuleException("Seule une tournée PLANIFIEE peut être modifiée");
         }
+        String ancienChefId = tournee.getChefEquipeId();
         LocalDate jourTournee = tournee.getDateTournee().atZone(FuseauMetier.ZONE).toLocalDate();
         String dateFormatee = FuseauMetier.formaterJour(tournee.getDateTournee());
 
@@ -265,6 +278,20 @@ public class TourneeService {
                 "Votre récolte du verger « " + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
                         + " » a été retirée de la tournée du " + dateFormatee
                         + ". Elle reste validée et sera replanifiée."));
+
+        // --- 4. Chef d'équipe : nouveau chef, chef retiré, ou composition modifiée ----
+        String nouveauChefId = sauvegardee.getChefEquipeId();
+        if (!nouveauChefId.equals(ancienChefId)) {
+            notificationService.envoyer(ancienChefId, "TOURNEE_ANNULEE",
+                    "La tournée du " + dateFormatee + " a été confiée à un autre chef d'équipe.");
+            List<Recolte> recoltesTournee = recolteService.findAllById(sauvegardee.getRecolteIds());
+            notificationService.envoyer(nouveauChefId, "TOURNEE_ASSIGNEE", "Nouvelle tournée le " + dateFormatee
+                    + " : " + resumeVergers(recoltesTournee, nomsVergers(recoltesTournee)) + ".");
+        } else if (!ajoutees.isEmpty() || !retirees.isEmpty()) {
+            notificationService.envoyer(nouveauChefId, "TOURNEE_MODIFIEE", "Votre tournée du " + dateFormatee
+                    + " a été modifiée : " + ajoutees.size() + " verger(s) ajouté(s), "
+                    + retirees.size() + " retiré(s).");
+        }
         return sauvegardee;
     }
 
@@ -352,14 +379,16 @@ public class TourneeService {
                 .map(id -> {
                     Recolte recolte = recoltesParId.get(id);
                     if (recolte == null) {
-                        return new RecolteDetailDto(id, id, null, id, 0);
+                        return new RecolteDetailDto(id, null, id, null, null, id, 0, null);
                     }
                     Verger verger = vergersParId.get(recolte.getVergerId());
                     String vergerNom = verger != null ? verger.getNom() : recolte.getVergerId();
                     GeoPointDto vergerLocalisation = verger != null ? GeoPointDto.from(verger.getLocalisation()) : null;
                     return new RecolteDetailDto(
-                            id, vergerNom, vergerLocalisation, nomComplet(utilisateursParId, recolte.getAgriculteurId()),
-                            recolte.getQuantiteEstimee()
+                            id, recolte.getVergerId(), vergerNom, vergerLocalisation,
+                            verger != null ? verger.getStatut() : null,
+                            nomComplet(utilisateursParId, recolte.getAgriculteurId()),
+                            recolte.getQuantiteEstimee(), recolte.getQuantiteRecoltee()
                     );
                 })
                 .toList();
@@ -489,6 +518,7 @@ public class TourneeService {
     public Tournee mettreAJourAvancement(String id, AvancementRequest request) {
         Tournee tournee = findById(id);
         verifierAccesChefEquipe(tournee);
+        verifierNonCloturee(tournee);
         if (tournee.getStatut() != StatutTournee.EN_COURS) {
             throw new BusinessRuleException("La tournée doit être EN_COURS pour mettre à jour l'avancement");
         }
@@ -522,6 +552,7 @@ public class TourneeService {
     public Tournee terminer(String id, TerminerTourneeRequest request) {
         Tournee tournee = findById(id);
         verifierAccesChefEquipe(tournee);
+        verifierNonCloturee(tournee);
         if (tournee.getStatut() != StatutTournee.EN_COURS) {
             throw new BusinessRuleException("Seule une tournée EN_COURS peut être terminée");
         }
@@ -595,6 +626,83 @@ public class TourneeService {
         vergerService.updateStatut(vergerId, nouveauStatut);
     }
 
+    /**
+     * Statuts qu'un chef d'équipe peut constater sur le terrain. RECOLTE n'en fait pas
+     * partie : il est posé par terminer(), qui vérifie qu'aucune autre récolte du verger
+     * n'est encore active. EN_ATTENTE / MATURITE_OPTIMALE relèvent du suivi de maturité.
+     */
+    private static final Set<StatutVerger> STATUTS_VERGER_TERRAIN =
+            Set.of(StatutVerger.EN_COURS_RECOLTE, StatutVerger.PROBLEME_SIGNALE);
+
+    /**
+     * Le chef d'équipe met à jour le statut d'un verger de SA tournée EN_COURS (ex. pluie,
+     * accès impossible → PROBLEME_SIGNALE ; reprise → EN_COURS_RECOLTE). Moindre
+     * privilège : il n'a plus accès à PATCH /api/vergers/{id}/statut, qui permettait de
+     * modifier n'importe quel verger à n'importe quel moment.
+     */
+    public Verger mettreAJourStatutVerger(String tourneeId, String vergerId, StatutVerger statut, String motif) {
+        Tournee tournee = findById(tourneeId);
+        verifierAccesChefEquipe(tournee);
+        verifierNonCloturee(tournee);
+        if (tournee.getStatut() != StatutTournee.EN_COURS) {
+            throw new BusinessRuleException("Le statut d'un verger se met à jour pendant la tournée (EN_COURS)");
+        }
+        if (!STATUTS_VERGER_TERRAIN.contains(statut)) {
+            throw new RequeteInvalideException(
+                    "Sur le terrain, un verger passe « en cours de récolte » ou « problème signalé » ; "
+                            + "« récolté » est fixé automatiquement à la fin de la tournée");
+        }
+        List<Recolte> recoltesDuVerger = recolteService.findAllById(tournee.getRecolteIds()).stream()
+                .filter(recolte -> vergerId.equals(recolte.getVergerId())).toList();
+        if (recoltesDuVerger.isEmpty()) {
+            throw new RequeteInvalideException("Ce verger ne fait pas partie de cette tournée");
+        }
+        String motifNettoye = motif != null && !motif.isBlank() ? motif.strip() : null;
+        if (statut == StatutVerger.PROBLEME_SIGNALE && motifNettoye == null) {
+            throw new RequeteInvalideException("Précisez le problème rencontré (pluie, accès impossible…)");
+        }
+        StatutVerger precedent = vergerService.findById(vergerId).getStatut();
+        Verger verger = vergerService.updateStatut(vergerId, statut);
+        notifierChangementTerrain(tournee, verger, precedent, motifNettoye, recoltesDuVerger);
+        return verger;
+    }
+
+    /**
+     * Problème signalé : la coopérative (tous les responsables de collecte, comme pour une
+     * alerte terrain) doit réagir, et l'agriculteur apprend pourquoi sa récolte est
+     * interrompue. Reprise après un problème : les responsables sont prévenus que c'est réglé.
+     */
+    private void notifierChangementTerrain(Tournee tournee, Verger verger, StatutVerger precedent, String motif,
+                                           List<Recolte> recoltesDuVerger) {
+        String chef = utilisateurService.findAllById(List.of(tournee.getChefEquipeId())).stream()
+                .map(u -> u.getPrenom() + " " + u.getNom()).findFirst().orElse("Le chef d'équipe");
+        if (verger.getStatut() == StatutVerger.PROBLEME_SIGNALE) {
+            notificationService.notifierResponsablesCollecte("PROBLEME_TERRAIN", "Problème signalé par " + chef
+                    + " sur le verger « " + verger.getNom() + " » (tournée du "
+                    + FuseauMetier.formaterJour(tournee.getDateTournee()) + ") : " + motif);
+            recoltesDuVerger.stream().map(Recolte::getAgriculteurId).distinct()
+                    .forEach(agriculteurId -> notificationService.envoyer(agriculteurId, "PROBLEME_TERRAIN",
+                            "La récolte de votre verger « " + verger.getNom() + " » est interrompue : " + motif
+                                    + ". L'équipe reprendra dès que possible."));
+        } else if (precedent == StatutVerger.PROBLEME_SIGNALE) {
+            notificationService.notifierResponsablesCollecte("REPRISE_RECOLTE", chef
+                    + " a repris la récolte du verger « " + verger.getNom() + " ».");
+        }
+    }
+
+    /**
+     * Une tournée TERMINEE est clôturée : avancement, quantités et statuts des vergers sont
+     * figés (ce sont les chiffres transmis à l'agriculteur, au pressoir et au tableau de
+     * bord). Message explicite plutôt que le générique « doit être EN_COURS ».
+     */
+    private static void verifierNonCloturee(Tournee tournee) {
+        if (tournee.getStatut() == StatutTournee.TERMINEE) {
+            String jour = tournee.getDateFin() != null ? FuseauMetier.formaterJour(tournee.getDateFin()) : "";
+            throw new BusinessRuleException("Cette tournée a été clôturée" + (jour.isEmpty() ? "" : " le " + jour)
+                    + " : plus aucune modification n'est possible");
+        }
+    }
+
     /** Anti-tampering : un chef ne doit pas pouvoir renseigner la quantité d'une récolte hors de sa tournée. */
     private void verifierRecolteIdsDeLaTournee(Tournee tournee, List<QuantiteRecolteeDto> quantites) {
         Set<String> recolteIdsValides = new HashSet<>(tournee.getRecolteIds());
@@ -621,6 +729,8 @@ public class TourneeService {
                 "La tournée du " + jour + " prévue sur votre verger « "
                         + nomsVergers.getOrDefault(recolte.getVergerId(), recolte.getVergerId())
                         + " » a été annulée. Votre récolte reste validée et sera replanifiée."));
+        notificationService.envoyer(tournee.getChefEquipeId(), "TOURNEE_ANNULEE",
+                "Votre tournée du " + jour + " a été annulée par le responsable de collecte.");
         return sauvegardee;
     }
 

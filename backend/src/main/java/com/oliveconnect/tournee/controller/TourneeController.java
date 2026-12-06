@@ -1,6 +1,8 @@
 package com.oliveconnect.tournee.controller;
 
 import com.oliveconnect.common.enums.StatutTournee;
+import com.oliveconnect.common.enums.StatutVerger;
+import com.oliveconnect.tournee.dto.StatutVergerTerrainRequest;
 import com.oliveconnect.tournee.dto.AvancementRequest;
 import com.oliveconnect.tournee.dto.ModifierTourneeRequest;
 import com.oliveconnect.tournee.dto.PlanifierTourneeRequest;
@@ -104,6 +106,14 @@ public class TourneeController {
     @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
     public TourneeResponse mettreAJourAvancement(@PathVariable String id, @Valid @RequestBody AvancementRequest request) {
         return TourneeResponse.from(tourneeService.mettreAJourAvancement(id, request));
+    }
+
+    /** Statut constaté sur le terrain pour un verger de la tournée (voir TourneeService.mettreAJourStatutVerger). */
+    @PatchMapping("/{id}/vergers/{vergerId}/statut")
+    @PreAuthorize("hasAnyRole('CHEF_EQUIPE','ADMINISTRATEUR')")
+    public StatutVerger mettreAJourStatutVerger(@PathVariable String id, @PathVariable String vergerId,
+                                                @Valid @RequestBody StatutVergerTerrainRequest request) {
+        return tourneeService.mettreAJourStatutVerger(id, vergerId, request.statut(), request.motif()).getStatut();
     }
 
     @PatchMapping("/{id}/terminer")

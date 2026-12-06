@@ -22,6 +22,11 @@ const ICONES_EVENEMENT: Record<string, string> = {
   RECOLTE_DECLAREE: '🧺',
   RECOLTE_ANNULEE: '❌',
   ALERTE_SIGNALEE: '⚠️',
+  PROBLEME_TERRAIN: '🚧',
+  REPRISE_RECOLTE: '▶️',
+  // Reçues par le chef d'équipe (TOURNEE_ANNULEE ci-dessus aussi)
+  TOURNEE_ASSIGNEE: '🗓️',
+  TOURNEE_MODIFIEE: '✏️',
   // Reçues par les administrateurs
   DEMANDE_COMPTE: '🙋',
 };

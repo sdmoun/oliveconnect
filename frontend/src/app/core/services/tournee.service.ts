@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { StatutTournee } from '../models/enums';
+import { StatutTournee, StatutVerger } from '../models/enums';
 import {
   AvancementRequest,
   ModifierTourneeRequest,
@@ -48,6 +48,11 @@ export class TourneeService {
 
   mettreAJourAvancement(id: string, request: AvancementRequest): Observable<Tournee> {
     return this.http.patch<Tournee>(`${this.baseUrl}/${id}/avancement`, request);
+  }
+
+  /** Statut constaté sur le terrain pour un verger de la tournée (EN_COURS_RECOLTE ou PROBLEME_SIGNALE). */
+  mettreAJourStatutVerger(id: string, vergerId: string, statut: StatutVerger, motif?: string): Observable<StatutVerger> {
+    return this.http.patch<StatutVerger>(`${this.baseUrl}/${id}/vergers/${vergerId}/statut`, { statut, motif });
   }
 
   terminer(id: string, request: TerminerTourneeRequest): Observable<Tournee> {

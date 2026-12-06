@@ -148,8 +148,14 @@ class TourneePlanifierTransactionTest {
                         new AffectationRequest(benne.getId(), dateTournee, dateTournee.plusSeconds(3600)))
         );
 
+        long notificationsChefAvant = notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc("chef-equipe-1")
+                .stream().filter(n -> n.getTypeEvenement().equals("TOURNEE_ASSIGNEE")).count();
+
         tourneeService.planifier("responsable-1", request);
 
+        assertEquals(notificationsChefAvant + 1, notificationRepository.findByDestinataireIdOrderByDateEnvoiDesc("chef-equipe-1")
+                .stream().filter(n -> n.getTypeEvenement().equals("TOURNEE_ASSIGNEE")).count(),
+                "le chef d'équipe est notifié de sa nouvelle tournée");
         assertTrue(ressourceService.estDisponible(ressource.getId(), demain.minusDays(1)));
         assertFalse(ressourceService.estDisponible(ressource.getId(), demain));
         assertTrue(ressourceService.estDisponible(ressource.getId(), demain.plusDays(1)));

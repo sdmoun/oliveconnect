@@ -1,89 +1,246 @@
 <section class="page">
-  <h1>Mes tournées</h1>
-
-  @if (tournees().length === 0) {
-    <p class="vide">Aucune tournée assignée.</p>
-  }
+  <header class="entete-formulaire">
+    <span class="pastille-formulaire"><app-icone nom="tournee" [taille]="24" /></span>
+    <div>
+      <h1>Mes tournées</h1>
+      <p>Sur le terrain : suivez l’avancement, saisissez les quantités récoltées et l’état de chaque verger.</p>
+    </div>
+  </header>
 
   @if (erreur()) {
     <p class="erreur" role="alert">{{ erreur() }}</p>
   }
 
-  <div class="liste">
-    @for (tournee of tournees(); track tournee.id) {
-      <article class="carte">
-        <div class="entete-carte">
-          <h2>{{ tournee.dateTournee | date: 'mediumDate' }}</h2>
-          <span class="badge">{{ labelsStatut[tournee.statut] }}</span>
-        </div>
-        <p>Avancement : {{ (tournee.avancement * 100) | number: '1.0-0' }}%</p>
-        <p>Quantité récoltée : {{ tournee.quantiteTotaleRecoltee }} kg</p>
+  @if (chargement()) {
+    <p class="vide">Chargement…</p>
+  } @else if (enCours().length === 0 && aVenir().length === 0 && cloturees().length === 0) {
+    <p class="vide">Aucune tournée ne vous est assignée pour le moment.</p>
+  }
 
-        <div class="bloc">
-          <h3>Récoltes</h3>
-          @if (tournee.recoltes.length === 0) {
-            <p class="vide-bloc">Aucune récolte.</p>
+  <!-- ===================== EN COURS : saisie de terrain ===================== -->
+  @for (tournee of enCours(); track tournee.id) {
+    <article class="tournee-terrain" [formGroup]="saisie(tournee.id)">
+      <header class="entete-tournee">
+        <div>
+          <span class="surtitre">Tournée en cours</span>
+          <h2>{{ tournee.dateTournee | date: 'EEEE d MMMM' : '' : 'fr-FR' }}</h2>
+          @if (tournee.dateDebut) {
+            <span class="detail">Démarrée à {{ tournee.dateDebut | date: 'HH:mm' : '' : 'fr-FR' }}</span>
           }
-          <ul [formGroup]="quantitesForm(tournee.id)">
+        </div>
+        <span class="badge badge-EN_COURS">{{ labelsStatut[tournee.statut] }}</span>
+      </header>
+
+      <!-- Avancement : curseur + jauge -->
+      <div class="avancement">
+        <label for="avancement-{{ tournee.id }}">
+          Avancement <strong>{{ saisie(tournee.id).controls.avancement.value }} %</strong>
+        </label>
+        <input
+          id="avancement-{{ tournee.id }}"
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          formControlName="avancement"
+          [style.--progression.%]="saisie(tournee.id).controls.avancement.value"
+        />
+        <div class="totaux">
+          <span>
+            <strong>{{ totalSaisi(tournee) | number: '1.0-1' : 'fr-FR' }} kg</strong> récoltés
+            sur {{ totalEstime(tournee) | number: '1.0-0' : 'fr-FR' }} kg estimés
+          </span>
+          <span>{{ tournee.recoltes.length }} verger{{ tournee.recoltes.length > 1 ? 's' : '' }}</span>
+        </div>
+      </div>
+
+      <!-- Une ligne par récolte : quantité constatée + état du verger -->
+      <ol class="vergers" formGroupName="quantites">
+        @for (recolte of tournee.recoltes; track recolte.id; let i = $index) {
+          <li class="verger" [class.probleme]="recolte.vergerStatut === 'PROBLEME_SIGNALE'">
+            <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
+            <div class="identite">
+              <span class="nom">{{ recolte.vergerNom }}</span>
+              <span class="detail">
+                {{ recolte.agriculteurNom }} · estimé {{ recolte.quantiteEstimee | number: '1.0-0' : 'fr-FR' }} kg
+                @if (recolte.vergerLocalisation) {
+                  · <a [href]="lienCarte(recolte.vergerLocalisation)" target="_blank" rel="noopener">
+                    <app-icone nom="repere" [taille]="14" /> Itinéraire
+                  </a>
+                }
+              </span>
+            </div>
+
+            <label class="champ-quantite">
+              <span class="visuellement-cache">Quantité récoltée à {{ recolte.vergerNom }} (kg)</span>
+              <input type="number" min="0" step="0.1" placeholder="0" [formControlName]="recolte.id" />
+              <span class="unite">kg</span>
+            </label>
+            @if (ecart(tournee.id, recolte); as e) {
+              <span class="ecart" [class.negatif]="e < 0">{{ e > 0 ? '+' : '' }}{{ e * 100 | number: '1.0-0' }} %</span>
+            } @else {
+              <span class="ecart vide-ecart">—</span>
+            }
+
+            <div class="statut-verger" role="group" [attr.aria-label]="'État du verger ' + recolte.vergerNom">
+              @for (statut of statutsTerrain; track statut) {
+                <button
+                  type="button"
+                  class="pastille-statut"
+                  [class.actif]="recolte.vergerStatut === statut"
+                  [class.alerte]="statut === 'PROBLEME_SIGNALE'"
+                  [attr.aria-pressed]="recolte.vergerStatut === statut"
+                  (click)="changerStatutVerger(tournee, recolte, statut)"
+                >
+                  {{ labelsStatutVerger[statut] }}
+                </button>
+              }
+            </div>
+            @if (quantite(tournee.id, recolte.id).invalid && quantite(tournee.id, recolte.id).touched) {
+              <p class="erreur-champ">Quantité positive attendue.</p>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (tournee.ressources.length > 0) {
+        <p class="ressources">
+          @for (ressource of tournee.ressources; track ressource.ressourceId) {
+            <span class="puce-ressource">{{ ressource.libelle }}</span>
+          }
+        </p>
+      }
+
+      <div class="actions-tournee">
+        <button type="button" (click)="enregistrer(tournee)" [disabled]="envoiEnCours() === tournee.id">
+          {{ envoiEnCours() === tournee.id ? 'Enregistrement…' : 'Enregistrer l’avancement' }}
+        </button>
+        <button type="button" class="bouton-secondaire" (click)="demanderCloture(tournee)" [disabled]="envoiEnCours() === tournee.id">
+          <app-icone nom="cadenas" [taille]="16" /> Terminer la tournée…
+        </button>
+      </div>
+    </article>
+  }
+
+  <!-- ===================== À VENIR ===================== -->
+  @if (aVenir().length > 0) {
+    <h2 class="titre-section">À venir</h2>
+    <div class="grille">
+      @for (tournee of aVenir(); track tournee.id) {
+        <article class="carte-tournee">
+          <header>
+            <h3>{{ tournee.dateTournee | date: 'EEEE d MMMM' : '' : 'fr-FR' }}</h3>
+            <span class="badge badge-PLANIFIEE">{{ labelsStatut[tournee.statut] }}</span>
+          </header>
+          <ul class="liste-simple">
             @for (recolte of tournee.recoltes; track recolte.id) {
               <li>
-                {{ recolte.vergerNom }}
-                @if (recolte.vergerLocalisation) {
-                  (<a [href]="lienCarte(recolte.vergerLocalisation)" target="_blank" rel="noopener">Voir sur la carte</a>)
-                }
-                — {{ recolte.agriculteurNom }} — estimé {{ recolte.quantiteEstimee }} kg
-
-                @if (tournee.statut === 'EN_COURS') {
-                  <label class="quantite-recoltee">
-                    Quantité récoltée (kg)
-                    <input type="number" min="0" step="0.1" [formControlName]="recolte.id" />
-                  </label>
-                  @if (quantitesForm(tournee.id).get(recolte.id)?.invalid && quantitesForm(tournee.id).get(recolte.id)?.touched) {
-                    <p class="erreur-champ">Quantité récoltée obligatoire (&gt; 0).</p>
-                  }
-                }
+                <span>{{ recolte.vergerNom }}</span>
+                <span class="detail">{{ recolte.quantiteEstimee | number: '1.0-0' : 'fr-FR' }} kg estimés</span>
               </li>
             }
           </ul>
-        </div>
-
-        <div class="bloc">
-          <h3>Ressources</h3>
-          @if (tournee.ressources.length === 0) {
-            <p class="vide-bloc">Aucune ressource affectée.</p>
-          }
-          <ul>
-            @for (ressource of tournee.ressources; track ressource.ressourceId) {
-              <li>{{ ressource.type }} — {{ ressource.libelle }}</li>
-            }
-          </ul>
-        </div>
-
-        @if (tournee.statut === 'PLANIFIEE') {
           @if (estPrevuDansLeFutur(tournee)) {
-            <button type="button" disabled title="Cette tournée ne peut pas encore démarrer">
-              Prévue le {{ datePrevue(tournee) }}
+            <button type="button" disabled title="Une tournée démarre le jour prévu">
+              Prévue le {{ tournee.dateTournee | date: 'dd/MM/yyyy' : '+0100' }}
             </button>
           } @else {
-            <button type="button" (click)="demarrer(tournee)">Démarrer la tournée</button>
+            <button type="button" (click)="demarrer(tournee)" [disabled]="envoiEnCours() === tournee.id">
+              Démarrer la tournée
+            </button>
           }
-        }
+        </article>
+      }
+    </div>
+  }
 
-        @if (tournee.statut === 'EN_COURS') {
-          <form class="formulaire-avancement" [formGroup]="form" (ngSubmit)="mettreAJour(tournee)">
-            <label>
-              Avancement (%)
-              <input type="number" step="1" min="0" max="100" formControlName="avancement" />
-            </label>
-            <div class="actions">
-              <button type="submit">Mettre à jour</button>
-              <button type="button" class="secondaire" (click)="terminer(tournee)">
-                Terminer la tournée
-              </button>
-            </div>
-          </form>
+  <!-- ===================== CLÔTURÉES : lecture seule ===================== -->
+  @if (cloturees().length > 0) {
+    <h2 class="titre-section">Clôturées</h2>
+    <div class="grille">
+      @for (tournee of cloturees(); track tournee.id) {
+        <article class="carte-tournee cloturee">
+          <header>
+            <h3>{{ tournee.dateTournee | date: 'EEEE d MMMM' : '' : 'fr-FR' }}</h3>
+            <span class="badge badge-TERMINEE">{{ labelsStatut[tournee.statut] }}</span>
+          </header>
+          <p class="verrou">
+            <app-icone nom="cadenas" [taille]="15" />
+            Clôturée
+            @if (tournee.dateFin) {
+              le {{ tournee.dateFin | date: "d MMM 'à' HH:mm" : '' : 'fr-FR' }}
+            }
+            — plus aucune modification possible
+          </p>
+          <ul class="liste-simple">
+            @for (recolte of tournee.recoltes; track recolte.id) {
+              <li>
+                <span>{{ recolte.vergerNom }}</span>
+                <span class="detail">
+                  <strong>{{ recolte.quantiteRecoltee ?? 0 | number: '1.0-1' : 'fr-FR' }} kg</strong>
+                  / {{ recolte.quantiteEstimee | number: '1.0-0' : 'fr-FR' }} estimés
+                </span>
+              </li>
+            }
+          </ul>
+          <p class="total">Total : <strong>{{ tournee.quantiteTotaleRecoltee | number: '1.0-1' : 'fr-FR' }} kg</strong></p>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Problème sur un verger : motif transmis aux responsables de collecte et à l'agriculteur -->
+  <dialog #dialogueProbleme class="dialogue" aria-labelledby="titre-probleme" (close)="problemeEnCours.set(null)">
+    @if (problemeEnCours(); as p) {
+      <h2 id="titre-probleme">Problème sur « {{ p.recolte.vergerNom }} »</h2>
+      <p>Les responsables de collecte et l’agriculteur ({{ p.recolte.agriculteurNom }}) seront notifiés.</p>
+      <div class="motifs-rapides">
+        @for (m of motifsRapides; track m) {
+          <button type="button" class="pastille-statut" [class.actif]="motif.value === m" (click)="choisirMotif(m)">{{ m }}</button>
         }
-      </article>
+      </div>
+      <label class="champ-motif">
+        Motif
+        <textarea rows="2" maxlength="200" placeholder="Décrivez le problème…" [formControl]="motif"></textarea>
+      </label>
+      @if (motif.invalid && motif.touched) {
+        <p class="erreur-champ">Indiquez le problème rencontré.</p>
+      }
+      <div class="actions-dialogue">
+        <button type="button" class="bouton-secondaire" autofocus (click)="fermerProbleme()">Annuler</button>
+        <button type="button" class="bouton-danger-plein" (click)="confirmerProbleme()">Signaler le problème</button>
+      </div>
     }
-  </div>
+  </dialog>
+
+  <!-- Confirmation de clôture : <dialog> natif (focus piégé, Échap pour fermer). -->
+  <dialog #dialogueCloture class="dialogue" aria-labelledby="titre-cloture" (close)="surFermetureDialogue()">
+    @if (tourneeACloturer(); as tournee) {
+      <h2 id="titre-cloture">Clôturer la tournée ?</h2>
+      <p>Quantités qui seront transmises aux agriculteurs, au pressoir et au tableau de bord :</p>
+      <ul class="recapitulatif">
+        @for (q of quantitesSaisies(tournee.id); track q.recolteId) {
+          <li>
+            <span>{{ nomVerger(tournee, q.recolteId) }}</span>
+            <strong>{{ q.quantiteRecoltee | number: '1.0-1' : 'fr-FR' }} kg</strong>
+          </li>
+        }
+        <li class="ligne-total">
+          <span>Total</span><strong>{{ totalSaisi(tournee) | number: '1.0-1' : 'fr-FR' }} kg</strong>
+        </li>
+      </ul>
+      <p class="avertissement">
+        <app-icone nom="cadenas" [taille]="16" />
+        Une fois clôturée, la tournée est verrouillée : plus aucune modification ne sera possible.
+      </p>
+      <div class="actions-dialogue">
+        <button type="button" class="bouton-secondaire" autofocus (click)="annulerCloture()" [disabled]="envoiEnCours() === tournee.id">
+          Revenir à la saisie
+        </button>
+        <button type="button" (click)="confirmerCloture()" [disabled]="envoiEnCours() === tournee.id">
+          {{ envoiEnCours() === tournee.id ? 'Clôture…' : 'Oui, clôturer' }}
+        </button>
+      </div>
+    }
+  </dialog>
 </section>

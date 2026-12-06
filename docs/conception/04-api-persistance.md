@@ -88,6 +88,36 @@ vérifiées *avant* la première écriture, donc rien à annuler).
   (500) à cause d'un problème sur la vue pré-calculée, qui sera de toute
   façon recalculée par le job planifié (`0 0,30 * * * *`, toutes les 30 min).
 
+## Chef d'équipe sur le terrain et clôture d'une tournée
+
+| Route | Rôles | Règle |
+|---|---|---|
+| `PATCH /api/tournees/{id}/demarrer` | CHEF_EQUIPE (sa tournée), ADMIN | tournée `PLANIFIEE`, jour prévu atteint ; vergers → `EN_COURS_RECOLTE` |
+| `PATCH /api/tournees/{id}/avancement` | CHEF_EQUIPE (sa tournée), ADMIN | tournée `EN_COURS` ; avancement 0–1 et quantités partielles par récolte |
+| `PATCH /api/tournees/{id}/vergers/{vergerId}/statut` | CHEF_EQUIPE (sa tournée), ADMIN | tournée `EN_COURS`, verger d'une récolte de la tournée, statut `EN_COURS_RECOLTE` ou `PROBLEME_SIGNALE` (motif obligatoire, notifié aux responsables de collecte et à l'agriculteur) |
+| `PATCH /api/tournees/{id}/terminer` | CHEF_EQUIPE (sa tournée), ADMIN | quantité obligatoire pour chaque récolte ; vergers → `RECOLTE` (sauf autre récolte active) |
+
+- **Moindre privilège** : le chef d'équipe n'a plus accès à la route
+  générique `PATCH /api/vergers/{id}/statut` (réservée au responsable de
+  collecte et à l'administrateur), qui lui permettait de modifier n'importe
+  quel verger à tout moment. Le statut `RECOLTE` n'est jamais saisi : il est
+  calculé par `terminer`, qui vérifie qu'aucune autre récolte du verger n'est
+  encore active.
+- **Clôture = verrouillage** : une tournée `TERMINEE` est figée (avancement,
+  quantités, statuts des vergers) puisque ses chiffres ont été notifiés aux
+  agriculteurs et alimentent le pressoir et le tableau de bord. Toute
+  tentative renvoie 409 « Cette tournée a été clôturée le … : plus aucune
+  modification n'est possible » (`TourneeService.verifierNonCloturee`).
+  L'écran « Mes tournées » demande une confirmation récapitulant les
+  quantités avant la clôture, puis affiche la tournée en lecture seule.
+- **Notifications du chef d'équipe** : tournée assignée (planification ou
+  changement de chef), modifiée (vergers ajoutés/retirés) ou annulée. La
+  notification de planification est écrite dans la transaction de
+  `planifier` : elle disparaît si la planification échoue.
+- `GET /api/tournees/mes-tournees` renvoie pour chaque récolte la quantité
+  déjà constatée et le statut actuel du verger (lectures groupées `$in`,
+  pas de N+1) : la saisie reprend là où elle s'était arrêtée.
+
 ## Import périodique de données externes (III.2)
 
 Le sujet (III.2) demande que les données proviennent de **deux sources

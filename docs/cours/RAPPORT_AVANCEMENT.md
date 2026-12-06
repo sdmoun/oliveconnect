@@ -126,6 +126,11 @@ le cahier des charges : **Controller → Service → Repository → Entity**.
   `DISPONIBLE` (→ `AFFECTE`), puis envoie une `Notification` à chaque
   agriculteur concerné. `demarrer()` bascule aussi les récoltes liées en
   `EN_COURS`. `terminer()`/`annuler()` libèrent les ressources.
+- **Chef d'équipe** (« Mes tournées ») : démarre sa tournée le jour prévu,
+  enregistre l'avancement et les quantités au fil de l'eau, signale l'état de
+  chaque verger (`EN_COURS_RECOLTE` / `PROBLEME_SIGNALE`, route limitée à sa
+  tournée en cours), puis clôture après confirmation. Une tournée `TERMINEE`
+  est verrouillée : toute modification est refusée (409).
 - **Pressoir** : la capacité est journalière (`capaciteJournaliere`).
   `reserverCapacite` incrémente le compteur du jour (`chargesPressoir`, un
   document par pressoir et par jour, motif Computed) par un `updateOne` dont le

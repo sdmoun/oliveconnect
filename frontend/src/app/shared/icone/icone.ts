@@ -24,6 +24,8 @@ const TRACES: Record<string, string> = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   fermer: 'M6 6l12 12M18 6 6 18',
   cloche: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4h4',
+  cadenas: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5V11Zm7 4v2',
+  repere: 'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
 };
 
 @Component({

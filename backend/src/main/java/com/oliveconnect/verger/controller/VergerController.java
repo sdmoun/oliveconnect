@@ -72,8 +72,9 @@ public class VergerController {
         return vergerService.findParcellesVisibles(id).stream().map(ParcelleResponse::from).toList();
     }
 
+    /** Le chef d'équipe passe par PATCH /api/tournees/{id}/vergers/{vergerId}/statut (limité à sa tournée en cours). */
     @PatchMapping("/{id}/statut")
-    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','CHEF_EQUIPE','ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE','ADMINISTRATEUR')")
     public VergerResponse updateStatut(@PathVariable String id, @RequestParam StatutVerger statut) {
         return versReponse(vergerService.updateStatut(id, statut));
     }

@@ -225,13 +225,17 @@ erreur.
 src/app/
 ├── core/
 │   ├── models/        → interfaces TypeScript miroir des DTO backend
-│   ├── services/      → un service HTTP par domaine (VergerService, AlerteService, ...)
+│   ├── aide/          → fiches-aide.ts : contenu de l'aide en ligne et étapes de la visite guidée
+│   ├── services/      → un service HTTP par domaine (VergerService, AlerteService, ...) + AideService
 │   ├── guards/         → authGuard, roleGuard([...]) fonctionnels
 │   └── interceptors/   → jwtInterceptor (ajoute le Bearer token, gère le 401)
 ├── layout/
-│   ├── navbar/             → menu adapté au rôle connecté
-│   └── notifications-menu/ → cloche de notifications (compteur non-lues)
+│   ├── barre-laterale/     → menu adapté au rôle connecté
+│   ├── notifications-menu/ → cloche de notifications (compteur non-lues)
+│   ├── aide-panneau/       → panneau d'aide contextuelle (bouton « ? »)
+│   └── visite-guidee/      → visite guidée des nouveaux utilisateurs
 └── features/
+    ├── aide/{centre-aide}
     ├── auth/{login,inscription}
     ├── vergers/{carte-vergers,liste-vergers,nouveau-verger}
     ├── alertes/{signaler-alerte,liste-alertes}
@@ -279,6 +283,57 @@ pointe déjà vers `http://localhost:8083/api`.
 
 `ng build` passe (`Application bundle generation complete`), seul
 avertissement : Leaflet est en CommonJS (normal, sans impact en mode non-SSR).
+
+### 4.6 Aide en ligne (exigence de qualité III.1)
+
+Le sujet demande une « aide en ligne permanente : pages d'aide contextuelles
+et visite guidée proposée aux nouveaux utilisateurs ». Trois éléments y
+répondent :
+
+- **Aide contextuelle** : un bouton **« ? »** dans la barre du haut (et dans
+  l'en-tête public des visiteurs) ouvre un panneau avec la fiche d'aide de
+  **l'écran courant**, adaptée au **rôle** (ex. sur la carte, le visiteur et
+  le responsable de collecte n'ont pas la même aide). Le bouton est présent
+  sur tous les écrans, d'où le caractère « permanent ».
+- **Page `/aide`** (publique, comme la carte) : toutes les fiches utiles au
+  rôle connecté, avec une recherche tolérante aux accents (« tournee »
+  trouve « Tournée »), et un lien vers chaque écran décrit.
+- **Visite guidée** : à la connexion, un nouvel utilisateur se voit proposer
+  « Commencer la visite / Plus tard / Non merci ». Chaque étape met en
+  surbrillance un élément de l'interface (liens du menu marqués
+  `data-visite`, cloche, bouton d'aide) avec une bulle Précédent / Suivant /
+  Passer ; les étapes dépendent du rôle (7 pour un agriculteur). Sur
+  téléphone, le menu s'ouvre de lui-même. Relançable depuis le panneau
+  d'aide. Écrite sans bibliothèque (signals + un cadre en position fixe dont
+  l'ombre assombrit le reste de l'écran).
+
+**Choix de conception.**
+- Le **contenu** des fiches est statique, dans
+  `core/aide/fiches-aide.ts` : il change avec les écrans, pas avec les
+  données, il n'a donc pas sa place en base. Pour modifier un texte d'aide,
+  c'est ce seul fichier.
+- Savoir si un utilisateur est **« nouveau »** est en revanche un état du
+  **compte** : champ `Utilisateur.visiteGuideeVue` (booléen), renvoyé par
+  `POST /api/auth/login` et passé à `true` par
+  `PATCH /api/utilisateurs/moi/visite-guidee` (visite terminée, passée ou
+  refusée). Stocké en base plutôt que dans le navigateur pour que la visite
+  ne soit proposée qu'une fois, même en passant du téléphone au PC.
+  **Imbriqué** dans le document utilisateur (lu avec lui à chaque
+  connexion) et **sans index** (règle R11 : aucune requête ne filtre
+  dessus). Un ancien document sans la clé se lit `false` : la visite est
+  proposée une fois aux comptes existants. Répercuté dans
+  `01-diagramme-classes.md`, `02-schema-nosql.md` et `04-api-persistance.md`.
+- « Plus tard » ne touche pas la base : la visite est reproposée à la
+  session suivante du navigateur (`sessionStorage`, par utilisateur).
+
+**Tests.** `VisiteGuideeTest` (backend) : un nouveau compte reçoit
+`visiteGuideeVue = false` à la connexion, le passe à « vu », reçoit `true`
+à la connexion suivante ; la route exige une connexion (401 sinon).
+Vérifié aussi à l'écran, sur ordinateur (1440 px) et téléphone (360 et
+390 px).
+
+**Après un `git pull`** : redémarrer le backend, sinon la connexion ne
+renvoie pas `visiteGuideeVue` et la visite n'est jamais proposée.
 
 ---
 

@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Icone } from '../../../shared/icone/icone';
 import { DatePipe, formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -40,7 +41,7 @@ interface RecolteChoix {
  * exacte ce jour-là (les indisponibles sont grisées, avec le motif).
  */
 @Component({
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [Icone, DatePipe, ReactiveFormsModule, RouterLink],
   selector: 'app-planifier-tournee',
   styleUrl: './planifier-tournee.scss',
   templateUrl: './planifier-tournee.html',

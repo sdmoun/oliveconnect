@@ -1,9 +1,10 @@
 import { Component, DestroyRef, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Icone } from '../../../shared/icone/icone';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GeoPoint } from '../../../core/models/geo.model';
-import { TypeAlerte } from '../../../core/models/enums';
+import { LABELS_TYPE_ALERTE, TypeAlerte } from '../../../core/models/enums';
 import { Verger } from '../../../core/models/verger.model';
 import { AlerteService } from '../../../core/services/alerte.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -13,7 +14,7 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
-  imports: [ReactiveFormsModule, CarteSelectionPosition],
+  imports: [Icone, ReactiveFormsModule, CarteSelectionPosition],
   selector: 'app-signaler-alerte',
   styleUrl: './signaler-alerte.scss',
   templateUrl: './signaler-alerte.html',
@@ -33,6 +34,7 @@ export class SignalerAlerte implements OnInit {
   /** Champs encore incomplets, nommés en clair (mis à jour pendant la saisie). */
   readonly champsManquants = signal<string[]>([]);
 
+  readonly labelsType = LABELS_TYPE_ALERTE;
   readonly types: TypeAlerte[] = ['MATURITE_OPTIMALE', 'PLUIE', 'RAVAGEUR', 'AUTRE'];
 
   readonly form = this.fb.group({

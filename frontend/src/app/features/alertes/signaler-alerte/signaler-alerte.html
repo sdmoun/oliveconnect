@@ -1,5 +1,11 @@
 <section class="page">
-  <h1>Signaler un problème ou une maturité</h1>
+  <header class="entete-formulaire">
+    <span class="pastille-formulaire"><app-icone nom="signaler" [taille]="24" /></span>
+    <div>
+      <h1>Signaler un problème ou une maturité</h1>
+      <p>Pluie, ravageurs, olives mûres… Prévenez la coopérative : elle vous proposera une solution adaptée.</p>
+    </div>
+  </header>
 
   <form class="formulaire" [formGroup]="form" (ngSubmit)="soumettre()">
     <label for="vergerId">Verger concerné</label>
@@ -23,7 +29,7 @@
     <label for="type">Type de signalement</label>
     <select id="type" formControlName="type">
       @for (type of types; track type) {
-        <option [value]="type">{{ type }}</option>
+        <option [value]="type">{{ labelsType[type] }}</option>
       }
     </select>
     @if (champEnErreur('type')) {

@@ -718,3 +718,172 @@ fieldset.bloc {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// -----------------------------------------------------------------------------
+// Formulaires « vivants » : carte ivoire avec liseré sauge → tan, apparition douce,
+// libellé qui s'allume quand son champ est actif, cases cochées surlignées,
+// bouton d'envoi en dégradé qui se soulève. Les animations sont coupées par
+// prefers-reduced-motion (plus haut).
+// -----------------------------------------------------------------------------
+:root {
+  --halo-formulaire: rgba(201, 216, 197, 0.6);
+  --champ-fond: color-mix(in srgb, var(--fond) 40%, var(--surface));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --halo-formulaire: rgba(125, 143, 105, 0.18);
+  }
+}
+
+@keyframes apparition-formulaire {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* En-tête d'un formulaire : pastille d'icône + titre + phrase d'aide */
+.entete-formulaire {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 44rem;
+  margin-bottom: 1.5rem;
+  animation: apparition-formulaire 0.4s ease both;
+
+  // .page .entete-formulaire : plus spécifique que « .page > header h1 » (marge basse).
+  .page & h1 {
+    margin: 0;
+  }
+
+  p {
+    margin: 0.3rem 0 0;
+    font-size: var(--taille-sm);
+    line-height: 1.5;
+    color: var(--texte-secondaire);
+  }
+}
+
+.pastille-formulaire {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(140deg, var(--sauge-clair), rgba(195, 174, 131, 0.65));
+  color: var(--olive-fonce);
+  box-shadow:
+    var(--ombre),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transform: rotate(-4deg);
+}
+
+.formulaire {
+  position: relative;
+  padding: 1.6rem 1.75rem 1.75rem;
+  border: 1px solid var(--bordure);
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(90deg, var(--sauge), var(--tan)) top / 100% 4px no-repeat,
+    radial-gradient(circle at 100% 0%, var(--halo-formulaire), transparent 15rem),
+    var(--surface);
+  box-shadow: var(--ombre);
+  animation: apparition-formulaire 0.45s 0.05s ease both;
+
+  label {
+    transition: color 0.2s ease;
+  }
+
+  // Le libellé du champ actif prend la couleur olive.
+  label:has(+ input:focus, + select:focus, + textarea:focus, + * input:focus) {
+    color: var(--olive);
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    background: var(--champ-fond);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease,
+      transform 0.2s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--sauge);
+    }
+
+    // Champ déjà rempli correctement : petit liseré sauge à gauche.
+    &.ng-valid.ng-dirty {
+      box-shadow: inset 3px 0 0 var(--sauge);
+    }
+
+    &:focus {
+      background: var(--surface);
+      border-color: var(--olive);
+      box-shadow: 0 0 0 4px var(--halo-formulaire);
+      transform: translateY(-1px);
+    }
+  }
+
+  fieldset {
+    border-color: color-mix(in srgb, var(--sauge) 35%, var(--bordure));
+    background: var(--degrade-sauge);
+
+    legend {
+      padding: 0.2rem 0.75rem;
+      border-radius: 999px;
+      background: var(--sauge-clair);
+      color: var(--olive-fonce);
+      font-size: var(--taille-xs);
+      letter-spacing: 0.02em;
+    }
+  }
+
+  // Cases à cocher : toute la ligne réagit, la ligne cochée reste surlignée.
+  .case {
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--rayon);
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: rgba(201, 216, 197, 0.35);
+    }
+
+    &:has(input:checked) {
+      background: var(--accent-doux);
+      color: var(--titre);
+      font-weight: 500;
+    }
+
+    &.indisponible:hover {
+      background: transparent;
+    }
+  }
+
+  button[type='submit'] {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--olive), var(--olive-fonce));
+    box-shadow: 0 3px 10px rgba(63, 77, 43, 0.22);
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease,
+      filter 0.15s ease;
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--olive), var(--olive-fonce));
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(63, 77, 43, 0.3);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(0);
+      box-shadow: 0 2px 6px rgba(63, 77, 43, 0.25);
+    }
+  }
+}

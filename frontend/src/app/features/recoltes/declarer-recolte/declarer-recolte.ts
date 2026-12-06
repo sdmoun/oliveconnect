@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Icone } from '../../../shared/icone/icone';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,7 +12,7 @@ import { messageErreurHttp } from '../../../core/utils/http-erreur';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [Icone, ReactiveFormsModule],
   selector: 'app-declarer-recolte',
   styleUrl: './declarer-recolte.scss',
   templateUrl: './declarer-recolte.html',

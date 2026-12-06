@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Icone } from '../../../shared/icone/icone';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GeoPoint } from '../../../core/models/geo.model';
@@ -8,7 +9,7 @@ import { CarteSelectionPosition } from '../../../shared/carte-selection-position
 import { messageErreurHttp } from '../../../core/utils/http-erreur';
 
 @Component({
-  imports: [ReactiveFormsModule, CarteSelectionPosition],
+  imports: [Icone, ReactiveFormsModule, CarteSelectionPosition],
   selector: 'app-nouveau-verger',
   styleUrl: './nouveau-verger.scss',
   templateUrl: './nouveau-verger.html',
